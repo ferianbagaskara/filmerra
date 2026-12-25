@@ -1,0 +1,17 @@
+---
+name: ui-unslop
+description: Implements or reviews Filmerra UI and UX using the shared Fer Design System, cover-free anti-slop visual hierarchy, accessible controls, responsive navigation and meaningful data feedback. Use for pages, components, CSS, visualizations and UI copy.
+---
+
+# Filmerra UI unslop
+
+Read DESIGN.md and product flow in PRD.md. Review the current UI first; reuse tokens and controls.
+
+1. Determine the primary task for the screen and the actual data needed. Render only implemented controls; no decorative placeholder or invented metrics.
+2. Use compact typography-first layouts, 90/8/2 color discipline, 1px borders, restrained lavender primary action, shared nav and text-based content. Category and experience are readable metadata; do not make chip clouds.
+3. Implement native accessible actions; dialog focus, dark-mode contrast, meaningful empty/error/loading state, 44px mobile controls and safe-area nav. Remove false player behavior and any cover imagery; use real progress.
+4. Review the diff for heavy shadows, glass/blur, gradients, oversized headings, unnecessary repeated icons, motivational copy, raw emoji icons, white-on-bright pills and unapproved remote assets. Check spacing and alignment manually; do not replace a banned class with visually identical CSS.
+5. Run npm run check:slop when present and inspect the affected screen in both themes at desktop/mobile; report any unverified visual or interaction states.
+
+Done when the primary task is clear at a glance, no decorative controls exist, and keyboard/touch interactions work. A passing scanner is necessary once scaffolded, not sufficient.
+

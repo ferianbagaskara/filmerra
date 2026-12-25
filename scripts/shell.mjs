@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { env } from 'node:process'
+import { URL } from 'node:url'
+import { preview } from 'vite'
+import { chromium } from 'playwright-core'
+import { verifyRecovery } from './recovery.mjs'
+
+const browser = await chromium.launch({ executablePath: env.CHROMIUM_PATH })
+const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+const url = server.resolvedUrls.local[0]
+try {
+  assert(url.endsWith('/filmmi-web/'))
+  await verifyRecovery(browser, url)
+  await mkdir('.local', {recursive: true})
+  const page = await browser.newPage({ colorScheme: 'light' })
+  page.setDefaultTimeout(4000)
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.on('request', r => { if (!r.url().startsWith(url)) errors.push(r.url()) })
+  await Promise.all([
+    page.waitForResponse(response => response.ok() && response.url().startsWith(url)
+      && response.request().resourceType() === 'font' && response.url().endsWith('.woff2')),
+    page.goto(url),
+  ])
+  await page.locator('nav').waitFor()
+  assert.equal(await page.title(), 'Overview · Filmerra')
+  await page.locator('header').getByText('Filmerra', { exact: true }).waitFor()
+  assert(await page.evaluate(async () => {
+    await document.fonts.ready
+    const family = 'Plus Jakarta Sans Variable'
+    return window.getComputedStyle(document.body).fontFamily.includes(family)
+      && [...document.fonts].some(font => font.family.replaceAll('"', '') === family && font.status === 'loaded')
+  }))
+  const logo = page.locator('header img')
+  const frameUrl = new URL('frame.svg', url).href
+  assert.equal(await logo.evaluate(async image => {
+    await image.decode()
+    return image.currentSrc
+  }), frameUrl)
+  const faviconUrl = await page.locator('link[rel="icon"]').evaluate(link => link.href)
+  assert.equal(faviconUrl, frameUrl)
+  const favicon = await page.request.get(faviconUrl)
+  assert(favicon.ok())
+  assert.match(favicon.headers()['content-type'], /^image\/svg\+xml(?:;|$)/)
+  await page.keyboard.press('Tab')
+  assert(await page.locator('nav a:focus-visible').count())
+  await page.keyboard.press('Enter')
+  await page.waitForURL(url + '#overview')
+  await page.getByRole('link', {name: 'View library'}).click()
+  await page.getByRole('heading', {name: 'Library', exact: true}).waitFor()
+  assert.equal(await page.title(), 'Library · Filmerra')
+  assert.equal(page.url(), url + '#library')
+  await page.goBack()
+  await page.getByRole('heading', {name: 'Overview', exact: true}).waitFor()
+  assert.equal(page.url(), url + '#overview')
+  await page.goForward()
+  await page.getByRole('heading', {name: 'Library', exact: true}).waitFor()
+  assert.equal(page.url(), url + '#library')
+  await page.evaluate(() => localStorage.setItem('sibling', 'safe'))
+  for (const width of [1440, 768, 390, 320]) {
+    await page.setViewportSize({width, height: 800})
+    for (const theme of ['light', 'dark']) {
+      if (await page.locator('html').getAttribute('data-theme') !== theme)
+        await page.getByRole('button',{name:/Switch to/}).click()
+      await page.reload()
+      await page.locator('html[data-theme=' + theme + '] nav').waitFor()
+      for (const name of ['Overview','Library','Watchlist','Insights']) {
+        const link = page.getByRole('link', {name, exact: true})
+        await link.click()
+        await page.getByRole('heading', {name, exact:true}).waitFor()
+        assert.equal(await link.getAttribute('aria-current'), 'page')
+        assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth))
+        if (width < 768) {
+          assert((await link.boundingBox()).height >= 44)
+          assert(await page.evaluate(() => document.querySelector('section:not([hidden])').getBoundingClientRect().bottom <= document.querySelector('nav').getBoundingClientRect().top))
+        }
+        await page.screenshot({path: '.local/' + [width, theme, name].join('-') + '.png'})
+      }
+    }
+  }
+  await page.emulateMedia({colorScheme: 'dark'})
+  await page.evaluate(() => localStorage.setItem('filmmi:theme', 'legacy-theme'))
+  await page.reload()
+  await page.locator('html[data-theme=dark] nav').waitFor()
+  assert.equal(await page.evaluate(() => localStorage.getItem('filmmi:theme')), 'legacy-theme')
+  assert.deepEqual(errors, [])
+  let attempts = 0
+  await page.route('**/assets/*.js', route => { attempts++; return route.abort() })
+  await page.reload()
+  await page.getByText(/could not start/).waitFor()
+  assert.equal(attempts, 1)
+  const retry = page.getByRole('link', {name: 'Retry startup'})
+  await retry.click()
+  await page.getByText(/could not start/).waitFor()
+  assert.equal(attempts, 2)
+  await assert.rejects(page.waitForEvent('request', {
+    predicate: request => request.isNavigationRequest(),
+    timeout: 8500, // Keep observing through the startup fallback's eight-second timer.
+  }), {name: 'TimeoutError'})
+  assert.equal(attempts, 2)
+  await page.unroute('**/assets/*.js')
+  await retry.click()
+  await page.locator('html[data-theme=dark] nav').waitFor()
+  assert.equal(await page.evaluate(() => localStorage.getItem('sibling')), 'safe')
+  assert.equal(await page.evaluate(() => localStorage.getItem('filmmi:theme')), 'legacy-theme')
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
+    get() { throw Error('blocked') }
+  }))
+  await page.reload()
+  await page.getByRole('button',{name:/Switch to/}).click()
+  await page.getByRole('status').waitFor()
+  await page.addInitScript(() => { window.matchMedia = () => { throw Error('synthetic failure') } })
+  await page.reload()
+  await page.getByRole('alert').waitFor()
+} finally {
+  await browser.close()
+  server.httpServer.close()
+}

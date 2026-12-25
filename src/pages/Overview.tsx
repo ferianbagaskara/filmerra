@@ -1,0 +1,114 @@
+import { useRef, useState } from 'react'
+import { episodeOptions, summarize } from '../domain/overview'
+import type { Title } from '../domain/document'
+import type { LibraryState } from '../store/useLibrary'
+import { ProgressDialog } from '../components/ProgressDialog'
+
+const minutes = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 })
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' })
+
+export function Overview({ library }: { library: LibraryState }) {
+  const [progress, setProgress] = useState<Title | null>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const continueHeading = useRef<HTMLHeadingElement>(null)
+  const { doc, phase, candidate } = library
+  const disabled = phase !== 'ready' || !!candidate
+
+  if (!doc && phase !== 'ready') return null
+  if (!doc?.titles.length) return <section className="panel text-center py-16">
+    <h2>No viewing activity yet</h2>
+    <p>{doc ? 'Add a movie or series to start your viewing log.' : 'Create or open a library to start your viewing log.'}</p>
+    {doc ? <button className="primary mt-6" disabled={disabled} onClick={() => library.setEditor('new')}>
+      Add your first title
+    </button> : <a href="#library" className="primary mt-6">View library</a>}
+  </section>
+
+  const stats = summarize(doc.titles)
+  const watchTime = stats.movieMinutes + stats.seriesMinutes
+  const metrics = [
+    ['Total titles', stats.total],
+    ['Completed', stats.completed],
+    ['Watching', stats.active.length],
+    ['Known watch time', watchTime > 0 ? minutes.format(watchTime) + ' min' : '—'],
+  ] as const
+
+  return <>
+    <section className="panel" aria-label="Viewing summary">
+      <dl className="overview-metrics">
+        {metrics.map(([label, value]) => <div key={label}>
+          <dt>{label}</dt>
+          <dd className="text-xl font-bold tabular-nums">{value}</dd>
+        </div>)}
+      </dl>
+      <p className="text-xs">
+        Runtime coverage · {stats.coveredMovies} of {stats.completedMovies} completed movies ·{' '}
+        {stats.coveredEpisodes} of {stats.watchedEpisodes} watched episodes
+        {stats.coveredEpisodes > 0 && <> · Includes {minutes.format(stats.seriesMinutes)} min estimated for series</>}
+      </p>
+    </section>
+
+    <section className="panel" aria-labelledby="continue-heading">
+      <h2 id="continue-heading" ref={continueHeading} tabIndex={-1}>Continue watching</h2>
+      {stats.active.length === 0 ? <p>No titles are marked Watching.</p> : <ul className="overview-list">
+        {stats.active.map(title => {
+          const season = title.type === 'Series' ? title.seasonProgress.at(-1) : undefined
+          const action = title.type === 'Movie' ? 'Mark watched' : 'Log episode'
+          const canLog = title.type === 'Movie' || episodeOptions(title).length > 0
+          return <li key={title.id} className="flex flex-wrap items-center justify-between gap-2">
+            <div className="min-w-0">
+              <button aria-label={'Edit ' + title.title} className="px-0 text-start font-semibold"
+                disabled={disabled} onClick={() => library.setEditor(title)}>{title.title}</button>
+              <div className="text-xs text-ink-muted">
+                {season ? <>Season {season.seasonNumber} · {season.episodesWatched}
+                  {season.episodeCount !== null && ' of ' + season.episodeCount}{' '}
+                  {(season.episodeCount ?? season.episodesWatched) === 1 ? 'episode' : 'episodes'} watched</> :
+                  title.type === 'Series' ? 'No episodes logged' : 'Movie'}
+              </div>
+            </div>
+            {canLog && <button className="editor-secondary" disabled={disabled} aria-label={action + ' · ' + title.title}
+              onClick={event => { trigger.current = event.currentTarget; setProgress(title) }}>{action}</button>}
+          </li>
+        })}
+      </ul>}
+    </section>
+
+    <div className="grid gap-x-5 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <section className="panel" aria-labelledby="recent-heading">
+        <h2 id="recent-heading">Recently watched</h2>
+        {stats.recent.length === 0 ? <p>No viewing dates recorded yet.</p> : <ol className="overview-list">
+          {stats.recent.slice(0, 5).map(title => <li key={title.id}>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span className="font-semibold">{title.title}</span>
+              <time className="text-xs text-ink-muted tabular-nums" dateTime={title.lastWatchedOn}>
+                {dateFormat.format(new Date(title.lastWatchedOn + 'T00:00:00Z'))}
+              </time>
+            </div>
+            <dl className="overview-meta">
+              {title.myRating && <div><dt>Rating</dt><dd>{title.myRating}</dd></div>}
+              {title.category.length > 0 && <div><dt>Category</dt><dd>{title.category.join(', ')}</dd></div>}
+              {title.watchingExperience.length > 0 &&
+                <div><dt>Watching experience</dt><dd>{title.watchingExperience.join(', ')}</dd></div>}
+            </dl>
+          </li>)}
+        </ol>}
+      </section>
+
+      <section className="panel" aria-labelledby="breakdown-heading">
+        <h2 id="breakdown-heading">Viewing breakdown</h2>
+        <dl className="count-breakdown">
+          {([['Movies', stats.movies], ['Series', stats.series]] as const).map(([label, count]) =>
+            <div key={label}>
+              <dt>{label}</dt><dd className="tabular-nums">{count}</dd>
+              <meter aria-hidden="true" value={count} max={stats.total} />
+            </div>)}
+        </dl>
+      </section>
+    </div>
+
+    {progress && <ProgressDialog title={progress} disabled={disabled} onSave={library.change}
+      onClose={() => setProgress(null)} restoreFocus={() => {
+        if (trigger.current?.isConnected && !trigger.current.disabled) trigger.current.focus()
+        else continueHeading.current?.focus()
+      }} />}
+  </>
+}

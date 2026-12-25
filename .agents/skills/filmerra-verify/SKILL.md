@@ -1,0 +1,17 @@
+---
+name: filmerra-verify
+description: Verifies a Filmerra implementation, regression fix or release against product scope, runtime schema, typecheck, tests, production build, anti-slop and responsive data-safety checks.
+---
+
+# Verification gate
+
+Start from package.json, PRD.md and DESIGN.md. Do not claim commands passed unless run.
+
+1. Run project typecheck (verify referenced tsconfigs are actually checked), unit tests, production build, anti-slop scanner and synthetic JSON validator when available. For the scaffold, establish these scripts and wire them into CI.
+2. For domain edits, verify canonical schema, expected status/progress, tags and derived metrics. For storage edits, load filmerra-local-json and run its failure/conflict/isolation matrix. For AI Sync changes, load filmerra-llm-sync and verify blank-only enrichment, diff, approval, rejected tampering and stale responses.
+3. For UI changes verify desktop, tablet and narrow mobile, light/dark, keyboard, focus and meaningful empty/error/disabled states. Confirm filters and editing using a synthetic title through the real entry point; check no overflow or bottom-nav overlap.
+4. For release, preview built output under target base path; verify app asset requests and optional offline/scope handling. Run the existing-browser upgrade regression in filmerra-startup-recovery (old/new build, same persistent profile); a fresh browser alone is not adequate. Inspect network requests for unintended outbound calls and inspect build/commit for personal data or secrets. Run dependency advisory scan and review material findings.
+5. Report commands + pass/fail, manual checks, limitations. Fix failures within scope or record the exact blocker; never waive a data-safety or build gate to claim completion.
+
+No deploy or public repo change is implied by verification.
+

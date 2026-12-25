@@ -1,0 +1,156 @@
+@import "tailwindcss" source("../");
+
+@theme {
+  --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --color-canvas: #f6f7f9;
+  --color-surface: #fff;
+  --color-elevated: #fff;
+  --color-subtle: #eef0f3;
+  --color-hairline: #e6e8ec;
+  --color-ink-primary: #111;
+  --color-ink-muted: #6b7280;
+  --color-pill-active: #1f2937;
+  --color-pill-ink: #fff;
+  --color-cta-primary: #a78bfa;
+  --color-cta-hover: #9677ef;
+  --color-on-bright: #111;
+}
+:root {
+  color-scheme: light;
+  scroll-padding-block: 4.5rem calc(5rem + env(safe-area-inset-bottom));
+}
+[data-theme=dark] {
+  color-scheme: dark;
+  --color-canvas: #0f1115;
+  --color-surface: #171a21;
+  --color-elevated: #1e222b;
+  --color-subtle: #222731;
+  --color-hairline: #2a303c;
+  --color-ink-primary: #f3f4f6;
+  --color-ink-muted: #9ca3af;
+  --color-pill-active: #f3f4f6;
+  --color-pill-ink: #111;
+  --color-cta-hover: #b7a2ff;
+}
+body { @apply bg-canvas text-ink-primary text-sm tabular-nums }
+.wrap { @apply mx-auto max-w-7xl px-4 lg:px-6 }
+main { @apply pt-6 md:pt-8; padding-bottom: calc(6rem + env(safe-area-inset-bottom)) }
+h1 { @apply text-2xl md:text-[28px] font-bold leading-tight }
+#startup, main[role=alert] { @apply max-w-lg mx-auto p-6 }
+#startup a { @apply underline }
+#startup p { @apply my-4 }
+:focus-visible { outline: 2px solid var(--color-pill-active); outline-offset: 2px }
+button, .primary, nav a {
+  @apply inline-flex items-center justify-center rounded-full font-semibold cursor-pointer;
+}
+button, .primary { @apply min-h-11 min-w-11 }
+button:hover, nav a:hover { @apply bg-subtle }
+button:disabled { @apply opacity-50 cursor-not-allowed }
+button:active, a:active { text-decoration: underline; outline: 1px solid currentColor }
+.primary { @apply px-5 bg-cta-primary text-on-bright }
+.primary:hover { @apply bg-cta-hover }
+nav {
+  @apply fixed inset-x-0 bottom-0 flex p-2 gap-1 border-t border-hairline bg-surface
+    md:static md:border-0 md:p-0;
+  padding-bottom: calc(.5rem + env(safe-area-inset-bottom));
+}
+nav a { @apply flex-1 flex-col gap-1 text-[11px] min-h-14 md:min-h-9 md:text-[13px] md:px-4 }
+nav a[aria-current] { @apply bg-pill-active text-pill-ink }
+@media (width >= 48rem) {
+  :root { scroll-padding-block-end: 0 }
+  nav { padding-bottom: 0 }
+}
+.panel, .records { @apply mt-5 rounded-2xl md:rounded-3xl border border-hairline bg-surface p-5 md:p-6; overflow-wrap: anywhere }
+.panel h2 { @apply text-base font-semibold }
+.overview-metrics { @apply grid grid-cols-2 md:grid-cols-4 gap-y-3 }
+.overview-metrics > div { @apply px-3 border-l border-hairline }
+.overview-metrics > div:first-child { @apply border-l-0 pl-0 }
+@media (width < 48rem) {
+  .overview-metrics > div:nth-child(3) { @apply border-l-0 pl-0 }
+}
+.overview-metrics dt, .overview-meta { @apply text-xs text-ink-muted }
+.overview-list { @apply mt-3 divide-y divide-hairline border-t border-hairline }
+.overview-list > li { @apply py-2 }
+.overview-meta { @apply flex flex-wrap gap-x-4 gap-y-1 mt-1 }
+.overview-meta > div { @apply flex flex-wrap gap-x-1 }
+.overview-meta dd { @apply text-ink-primary }
+.count-breakdown { @apply mt-4 space-y-3 text-sm }
+.count-breakdown > div { @apply grid grid-cols-[1fr_auto] gap-1 }
+.count-breakdown meter { @apply col-span-2 w-full h-2 appearance-none }
+.count-breakdown meter::-webkit-meter-bar {
+  @apply border-0 rounded-full;
+  background: var(--color-subtle);
+}
+.count-breakdown meter::-webkit-meter-optimum-value { background: var(--color-ink-muted) }
+.count-breakdown meter::-moz-meter-bar { background: var(--color-ink-muted) }
+.panel p { @apply text-ink-muted mt-2 leading-relaxed }
+.actions { @apply mt-4 flex flex-wrap gap-2 }
+.actions button:not(.primary) { @apply border border-hairline px-4 }
+.records { @apply p-0 md:p-0 overflow-hidden }
+.records table { @apply w-full text-left table-fixed }
+.records th, .records td { @apply px-5 py-4 }
+.records thead { @apply bg-surface text-xs text-ink-muted }
+.records th:first-child { width: 30% }
+.records th:last-child { width: 12% }
+.records tbody tr { @apply border-t border-hairline }
+.records button { @apply text-left rounded-lg justify-start w-full }
+.records button:hover { @apply underline }
+.records small { @apply block font-medium text-xs mt-1 text-ink-muted }
+.records .start-title { @apply text-[13px] underline underline-offset-4 }
+.catalog-controls { @apply mt-5 }
+.catalog-results > :is(.records, .panel) { @apply mt-0 }
+.catalog-bar, .catalog-extra {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  align-items: center;
+}
+.catalog-search, .catalog-type, .catalog-more { grid-column: 1 / -1 }
+.catalog-search, .catalog-choice, .catalog-more {
+  @apply flex min-h-11 min-w-0 items-center rounded-xl border border-hairline bg-surface px-3 gap-2;
+}
+.catalog-search input, .catalog-choice select {
+  @apply min-w-0 w-full h-11 bg-transparent text-ink-primary;
+}
+.catalog-search input::placeholder { @apply text-ink-muted }
+.catalog-search:focus-within, .catalog-choice:focus-within {
+  outline: 2px solid var(--color-pill-active);
+  outline-offset: 2px;
+}
+.catalog-search input:focus-visible, .catalog-choice select:focus-visible { outline: none }
+.catalog-type { @apply flex rounded-full bg-subtle p-1 }
+.catalog-type button { @apply flex-1 px-4 text-[13px] }
+.catalog-type button[aria-pressed=true] { @apply bg-pill-active text-pill-ink }
+.catalog-type button[aria-pressed=false]:hover { @apply bg-surface }
+.catalog-choice { @apply text-xs font-medium text-ink-muted flex-col items-stretch gap-0 pt-2 }
+.catalog-choice select { @apply text-sm cursor-pointer }
+.catalog-choice option { @apply bg-surface }
+.catalog-more { @apply justify-center text-[13px] }
+.catalog-check { @apply flex min-h-11 items-center gap-2 text-[13px] font-medium cursor-pointer }
+.catalog-check input { @apply size-4 accent-pill-active }
+.catalog-extra { @apply mt-3 }
+@media (width >= 48rem) {
+  .catalog-bar { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .catalog-search { grid-column: span 2 }
+  .catalog-type, .catalog-more { grid-column: auto }
+  .catalog-extra { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+  .catalog-bar .catalog-choice { @apply flex-row items-center gap-2 pt-0 whitespace-nowrap }
+  .catalog-type button { @apply min-h-10 }
+  .records th, .records td { @apply px-3 }
+}
+@media (width >= 70rem) {
+  .catalog-bar { grid-template-columns: minmax(0, 1fr) auto 12rem 14rem auto }
+  .catalog-search { grid-column: auto }
+  .catalog-extra { grid-template-columns: 1fr 1fr 1.5fr 1.5fr auto }
+  .records th, .records td { @apply px-5 }
+}
+@media (width < 48rem) {
+  .records { @apply bg-transparent border-0 rounded-none }
+  .records thead { @apply sr-only }
+  .records table, .records tbody { display: block }
+  .records tbody tr { @apply block mb-3 rounded-2xl p-4 border border-hairline bg-surface }
+  .records th:first-child { @apply block w-full p-0 pb-2 }
+  .records td { @apply grid grid-cols-2 gap-2 text-[13px] p-0 py-1 }
+  .records td span { @apply text-ink-muted }
+  header .primary { @apply px-0 }
+}

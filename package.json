@@ -1,0 +1,43 @@
+{
+  "name": "filmerra",
+  "description": "A local-first personal tracker for movies and series.",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "preview": "vite preview",
+    "build": "vite build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "check:json": "vitest run tests/fixture.test.ts",
+    "check:slop": "node scripts/slop.mjs",
+    "check:shell": "node scripts/shell.mjs && node scripts/journey.mjs && node scripts/catalog.mjs && node scripts/overview.mjs && node scripts/enrichment.mjs && node scripts/upgrade.mjs",
+    "verify": "npm run typecheck && npm run lint && npm test && npm run check:json && npm run check:slop && npm run build"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@radix-ui/react-dialog": "^1.3.6",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "eslint": "^10.17.0",
+    "fake-indexeddb": "^6.2.9",
+    "playwright-core": "^1.66.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

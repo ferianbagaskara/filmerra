@@ -1,0 +1,108 @@
+# Filmerra — Visual Design System
+
+Status: v0.3 draft | Shared family: Fer Design System
+
+## 1. Identity and purpose
+
+Filmerra is a calm, curated personal cinema log: cinematic in identity, data-first in presentation. Match FINANS/Gimme's Soft Modern Consumer visual grammar. **Same design family, different personality.** Filmerra's signature is the Cinema Frame mark (selected concept 06), lavender accent and text-first season/episode progress. Cover art is intentionally absent in v1.
+
+Shared foundation: Plus Jakarta Sans, neutral surfaces, hairline borders, rounded geometry, familiar header/mobile navigation, predictable controls and accessible states. Filmerra-specific: its logo, lavender CTA and movie/series vocabulary, text-based viewing summaries. Preserve product functionality defined in PRD.md.
+
+### Approved brand mark: Cinema Frame (06)
+Use a minimal horizontal cinema frame formed by four separated rounded dark-slate corner strokes, with two short centered lavender subtitle lines (upper line longer). No play symbol, film perforations, filled box, cover art, or gradients. Use slate #1F2937 on light surfaces, light neutral #F3F4F6 on dark surfaces, lavender #A78BFA for the two lines. Wordmark: Filmerra, Plus Jakarta Sans bold, normal title case. The shape should remain legible at 16px/favicon and 24px/header. Create a clean vector SVG with safe padding and consistent rounded strokes; adapt foreground by theme, not the underlying geometry. Keep a single source of truth for the icon and favicon. The chosen mark supersedes the play-triangle mark in earlier mockups.
+
+## 2. Color tokens and contrast
+
+Apply CSS semantic tokens in `src/styles/index.css` using Tailwind v4 CSS-first theme. Use explicit light/dark tokens; avoid raw color literals in components.
+
+| Role / token | Light | Dark |
+|---|---|---|
+| Canvas / bg-canvas | #F6F7F9 | #0F1115 |
+| Surface / bg-surface | #FFFFFF | #171A21 |
+| Elevated / bg-elevated | #FFFFFF | #1E222B |
+| Subtle / bg-subtle | #EEF0F3 | #222731 |
+| Hairline / border-hairline | #E6E8EC | #2A303C |
+| Primary ink / ink-primary | #111111 | #F3F4F6 |
+| Muted ink / ink-muted | #6B7280 | #9CA3AF |
+| Active nav / pill-active | #1F2937 | #F3F4F6 |
+| Active nav ink | #FFFFFF | #111111 |
+| Filmerra CTA / cta-primary | #A78BFA | #A78BFA |
+| CTA hover | #9677EF | #B7A2FF |
+| Ink on bright | #111111 | #111111 |
+
+Status pairings (proposed, verify contrast for all states):
+- Completed: pale emerald #DCFCE7 with #065F46 text; dark #163D2B with #A7F3D0 text.
+- Watching: pale sky #DBEAFE with #1E40AF text; dark #1E3A5F with #BFDBFE text.
+- On Hold: pale amber #FEF3C7 with #92400E text; dark #523616 with #FDE68A text.
+- Dropped: pale rose #FFE4E6 with #9F1239 text; dark #4C1D2B with #FECDD3 text.
+- Not Started: neutral subtle surface + primary/muted ink.
+- Personal ratings and user-approved priorities: neutral letters/labels by default; make their meaning visible and use restrained semantic colors only if necessary.
+- Charts and episode progress: muted neutral bars, use semantic color for actual status distinctions. Add text counts; avoid encoding meaning by hue alone.
+
+**90/8/2:** about 90% cool neutrals / 8% meaningful semantic color / 2% lavender CTA and brand. This is a visual budget, not a literal pixel measurement. Never white text on bright lavender or semantic fills; use #111111. Text and essential controls meet WCAG AA contrast. Subtle borders may be visually quiet but focus/selected states are unmistakable.
+
+## 3. Typography, geometry, spacing
+
+- Locally bundled Plus Jakarta Sans weights 400/500/600/700, system sans fallback.
+- Page title 24–28px / 700; metric 28–32px / 700; section/card heading 15–16px / 600; body & controls 13–14px / 400–500; supporting labels 11–12px / 500. Use readable mobile line heights and increase where necessary.
+- Tabular lining numerals for counts, episode numbers, fractions, dates and durations. Align numeric columns; don't use monospace except actual technical text.
+- Desktop cards 24px radius, mobile cards 16px, inputs/table wrappers 12px, nav/button/badge pills fully rounded; 1px subtle borders, no heavy shadows.
+- 4/8/12/16/20/24/32px spacing; 16–20px section gaps, card padding 16–24px. Clear heading hierarchy and scan lines.
+- Lucide line icons 16–20px with consistent stroke; use only to identify actions or meaningful statuses.
+
+## 4. App shell
+
+Desktop: sticky top header, thin bottom divider, 1280px centered content, 24px gutters. Left: Filmerra Cinema Frame mark (24px) and wordmark (16px bold). Center: compact four-tab pill navigation Overview / Library / Watchlist / Insights; dark neutral active pill on light theme, inverted on dark. Right: file status menu, settings gear, single lavender + Add title CTA. No privacy eye toggle unless a genuine masking requirement is added.
+
+Tablet 768–1023px: compact navigation, reduce gutters and adjust columns; switch to mobile shell if items cannot fit. Mobile <768px: brand, file status/essential utility and add button in top bar; fixed full-width bottom tab bar with icon above label, safe-area padding, 44px targets; reserve space so no content is hidden. Avoid horizontal page overflow; table becomes structured cards. Use consistent header on every screen.
+
+## 5. Page patterns
+
+### Overview
+- One white/slate summary strip with four metrics separated by hairlines (Total titles, Completed, Watching, Known watch time).
+- Continue watching: calm stacked rows, title, last recorded season/episode, episode count/progress only when known, one meaningful quick action ("Log episode" or "Update progress"). No player controls or fake real-time remaining time.
+- Recently watched: title, date, rating, category and watching experience. No image or empty cover placeholder. Use concise metadata and separate category/experience when necessary.
+- Viewing breakdown: compact labeled count bars; no ornamental charts or gradients. Desktop lower sections side by side, stack mobile.
+
+### Library
+- Heading and search, All/Movies/Series segmented filter, status + other filters in one coherent group, sort. Reveal secondary filters on demand; provide clear reset and result count.
+- Compact typography-first table: Title (type/year and series progress), Category, Watching experience, Status, Rating. Priority visible where useful. Row edit affordance is a real keyboard-accessible button/link. No bogus grid switch; mobile cards present same content, no repeated icon clutter.
+- Empty state: "No titles yet" + Add title; filtered empty state: "No matching titles" + Clear filters.
+
+### Watchlist
+- Same library visual grammar with title, type, user-controlled priority, categories, experience, status and relevant edit/start action. No automatic ranking or recommendation feed. Only one source of library rows.
+
+### Insights
+- Few useful, labeled visuals: completion and status breakdown, rating distribution, known viewing duration, top categories and experiences. Prefer simple accessible progress/bar components and explicit values; only add a chart library if needed. Avoid dashboards filled with small ornamental tiles. If Recharts used, explicit parent height, flat strokes, no gradients and accessible text alternatives.
+
+### AI Sync (enrichment dialog)
+- Entry point: secondary AI Sync action in the file status menu, plus a quiet Library Needs enrichment filter/count and shortcut. Keep + Add title as the only prominent top-bar CTA; do not add a fifth navigation tab or decorative AI KPI.
+- Step 1 Export & prompt: compact eligible-title and missing-field count, privacy explanation, readable prompt preview, Copy prompt and Download enrichment JSON secondary buttons, primary Copy prompt + JSON.
+- Step 2 Import & review: paste JSON or choose file, clear validation errors, stale response guidance and counts for eligible, blocked and new vocabulary. Display title/field/before/after diff, individual selection and separate category/experience new-tag checkboxes. Blocked changes are read-only and labeled with the reason. Final lavender Apply approved fills action shows the number selected; disable when none or response stale.
+- Mobile: stacked before/after rows in a scrollable accessible dialog, clear focus and persistent footer; preserve text legibility and no horizontal overflow. No chat UI, AI mascots, gradients, recommendation cards or unnecessary animations.
+- On apply, show approved count and truthful file/working-copy status. Failed writes preserve recoverability and show an actionable error.
+
+## 6. Components and interactions
+
+- One primary action per region; lavender pill with dark ink. Secondary action neutral outline or text; destructive action clearly labeled and confirmed.
+- Inputs 12px radius, visible labels and field errors; responsive modal/drawer built on accessible Radix primitives, with focus trap, Escape and focus restoration.
+- Table/mobile card/filters draw on shared primitives; avoid one-off styling. Native controls preferred.
+- File menu shows accurate state (working copy saved, file saved, saving, unsaved, error, export-only); show backup/switch actions. Never substitute decorative success for actual persistence.
+- Startup fallback: plain neutral surface, Filmerra branding when available, concise loading/failure copy and real retry/recovery action; no blank root, spinner forever or decorative animation. ErrorBoundary is accessible and must not offer an unsafe one-click data wipe.
+- Toasts and inline feedback short and actionable; loading stable, no layout jumps. Disable submit during pending operation when necessary; preserve draft on error. Provide explicit hover/focus-visible/pressed/disabled states.
+- Support keyboard navigation, screen-reader semantics, 200% zoom, reduced motion, long title/translated text, safe mobile target sizes. Avoid labels accessible only by hover.
+
+## 7. Anti-slop review (hard rules)
+
+- Typography before decoration; compact meaningfully grouped metrics instead of repeated colorful icon cards.
+- One accent color; no pastel-flooded cards, repeating colored category chips, gradients, glass, neon rings, heavy drop shadows, stock illustrations, emojis as UI icons, greetings, motivational copy, or arbitrary oversized headlines.
+- No cover art, thumbnails, image placeholders, decorative film stills, streaming playback UI, AI recommendation banners, or franchise sections.
+- Only render features that work. Remove dead controls, fake metrics, empty widgets and redundant copy. Sample screenshots are not an instruction to invent data.
+- Keep alignment, contrast and density consistent across views and themes; favor familiar interactions over novelty.
+
+## 8. Verification checklist
+
+Review each changed screen in light/dark, at desktop 1440px, tablet, and mobile 390px. Check scroll, focus, active states, real data/empty/error, long titles and no overflow; confirm header and bottom nav; verify AI Sync export/import, rejected changes, vocabulary approval and cancellation with synthetic data; inspect one keyboard flow and click target size. Run anti-slop scanner plus manual design review; scanner pass alone does not prove good UX.
+
+References: FINANS `docs/DESIGN.md`, Gimme `DESIGN.md`, approved Fer Design System draft, Filmerra anti-slop Overview and Library mockups. These are visual references, not mandates to copy finance/game functionality.
+

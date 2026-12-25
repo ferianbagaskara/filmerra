@@ -1,0 +1,88 @@
+# Filmerra progress
+
+Status: Filmerra branding is implemented. The renamed repository and GitHub Pages URL are awaiting verification.
+
+## Filmerra rebrand
+
+- Updated the wordmark, page titles, metadata, startup and recovery copy, download names, package metadata, README, product docs, and repo skill descriptions. Kept the Cinema Frame and lavender accent.
+- Kept the legacy IndexedDB and theme keys and the v1 backup and enrichment contracts. Existing working copies, dataset IDs, and revisions require no migration. The app still uses explicit JSON import and export.
+- Local verification passed typecheck, lint, 85 unit tests, synthetic JSON validation, anti-slop, and production build.
+- A same-origin Chromium check opened a retained pre-rename build, saved a library, and opened Filmerra in the same profile. The working-copy JSON matched byte for byte, including dataset ID and revision. The theme preference and sibling storage and cache survived.
+- `npm run check:shell` passed on the production build. Checked startup recovery, library import and export, AI Sync, and the wordmark in both themes at desktop and mobile widths.
+- This checkout has no remote and the connected GitHub account did not expose a matching repository. The current build still uses the historical `/filmmi-web/` base. Confirm the renamed repository and its Pages URL before updating the deployment base or publishing.
+
+## Rename compatibility review
+
+- Reproduced a cached pre-rename page referencing a removed entry bundle. Manual retry reached Filmerra but dropped the Library route. The startup script now reloads the current URL, preserving the view and the existing pending-edit prompt.
+- `node scripts/rebrand.mjs .local/phase5-dist` passed in Chromium using the retained pre-rename production build. Same-profile recovery preserved the exact exported JSON, theme, and synthetic sibling storage and cache. A backup from the pre-rename build imported onto a different local origin and exported byte for byte after reload.
+- A separate build at the test-only `/filmerra-review/` base passed the same-origin path move and the cross-origin backup import. The README documents manual migration. Live Pages routing, redirects, and cache behavior remain unverified without a confirmed target.
+- Renamed the repo skills, synthetic fixture, and internal document type. The old spelling remains only in legacy storage identifiers, deployment path references, and compatibility checks. `npm run verify` and the retained-build migration check passed again.
+
+## Decisions
+- Four pages: Overview, Library, Watchlist, Insights.
+- Cover-free, no recommendation dashboard or franchise tracking.
+- BYO-LLM blank-only JSON enrichment included: watch priority, category and watching experience, with review and approval.
+- FINANS technical foundation; Gimme library workflows; lavender anti-slop visual identity.
+- Selected logo 06 Cinema Frame (four frame corners, two lavender subtitle lines).
+- Existing-session upgrade reliability, static startup fallback and scoped non-destructive recovery are mandatory.
+- Portable versioned local JSON; no backend or remote API.
+
+## Library journey
+- Strict v1 movie and series schema, separate vocabularies and synthetic example. Validated import previews the filename, ID, revision and count. UTF-8 JSON limit is 10 MiB.
+- Add/edit, duplicate warning, confirmed delete, series seasons, responsive Library and a derived Not Started Watchlist. No AI integration.
+- Browser-only working copy with atomic IndexedDB comparison against the original snapshot. Previous slot holds one replaced document, not edit history. Conflicts require export/reopen. Malformed JSON stays downloadable.
+- File mode is explicit import/export. A browser save does not update an opened file. Export backups before clearing storage. No worker or automatic reload.
+- Schema and storage tests preceded implementation. Browser journey initially failed at Create library. Independent review prompted visible row edit icons.
+- Earlier dependency audit found zero vulnerabilities. No dependency changes for catalog controls.
+
+## Library and Watchlist controls
+- Combined normalized title search, media type, status, rating, priority, category and experience filters. Needs enrichment counts titles missing priority or either tag set. No proposals or network access.
+- Title A–Z is the Library default. Watchlist defaults to S through D then unassigned, with optional On Hold. Five sorts, deterministic ties, live count and clear filters. Filters reset on view or dataset change and never enter the document.
+- Start watching and Resume use the existing revisioned save path. Neither action infers progress, ratings or viewing dates.
+- npm run verify passed locally including strict TypeScript, ESLint, 67 Vitest tests, synthetic JSON, anti-slop and production build.
+
+## Browser evidence
+- Chromium catalog tests passed with seven synthetic records. Combined filters, all five sorts, empty results, keyboard reset, filtered editor access and export equality passed. Start and Resume each persisted one revision across reload.
+- Reviewed both themes on desktop and mobile. Checked tablet overflow, long title wrapping and mobile navigation clearance. Full shell, storage failure and same-profile upgrade regressions passed again.
+- npm run check:shell passed against the legacy base in Chromium. Shell at 1440, 768, 390 and 320px in both themes. Inspected populated desktop and mobile Library and light/dark editor captures.
+- Created a library, added and edited both types, reloaded, exported JSON, opened the synthetic fixture, restored the previous library, compared exported data and reopened the export. Checked duplicate, validation, type change, discard and deletion flows.
+- Verified invalid version rejection, injected quota failure with export and retry, stale tab conflict, damaged copy download, blocked IndexedDB, missing scripts and manual recovery. Browser console checks caught and verified fixes for CSP font and dialog style errors.
+- Swapped two same-schema production builds at the same origin in one persistent profile. Edited title, theme and sibling storage/cache survived refresh. This simulates new assets, not a migration.
+
+## Phase 3 · Overview and viewing progress
+- Overview derives title counts, active titles, the five most recent titles with recorded viewing dates, and the movie/series breakdown from the working copy.
+- Known watch time combines completed movie runtime and estimated series minutes. Coverage counts completed movies and watched episodes separately. Missing runtimes are excluded.
+- Log episode confirms a local viewing date and advances one episode. Unknown totals require a choice between continuing and starting the next season. Known season ends require confirming the next season. Series completion stays manual. Mark watched explicitly completes an active movie.
+- Quick actions use the existing revisioned save and recovery path. No schema migration. The title editor remains available for corrections and seasons outside the quick-log choices.
+- Targeted tests went from failing to six passing. npm run verify passed strict TypeScript, ESLint, 73 tests, JSON validation, anti-slop and production build.
+- Chromium verified Overview in both themes at 1440, 768, 390 and 320px, keyboard focus return, local date defaults, explicit season selection, and saved revisions across reload. A forced quota failure preserved the pending episode for export and retry. npm run check:shell passed the full browser suite including same-profile production upgrade.
+
+## Phase 4 · Insights and resilience
+- Insights derives completion from all library titles and shows status, media type, known viewing time by type and personal rating counts. Series time is estimated with explicit runtime coverage.
+- Taste shows the top five tags per family among S/A-rated titles, with sample and tagged-title counts. Each normalized tag counts once per title. Categories and watching experiences remain independent.
+- Targeted Insights and Overview tests passed (9). npm run verify passed strict TypeScript, ESLint, 76 tests, JSON validation, anti-slop and production build.
+- Chromium verified empty Insights, keyboard access, metric updates after a Library rating edit, and light/dark layouts at 1440, 768, 390 and 320px. Inspected populated desktop and mobile renders. Shell, import/export, conflict and recovery regressions passed. The initial Insights browser assertion timed out on the percentage alone. After pinning the test locale and asserting the full completion summary, the targeted browser run and same-profile production upgrade passed.
+- Existing import/export and recovery satisfy this phase through the current working copy. Optional offline support remains deferred.
+
+## Phase 5 · AI Sync
+- Files and the Library enrichment filter open AI Sync. The minimal snapshot includes stable IDs, revision, rating and classification context, eligible fields and both vocabularies. The prompt and JSON can be copied together or exported separately. Users share them manually.
+- Pasted or uploaded JSON is validated against the active export. Review shows blank-to-filled proposals and reasons for blocked fields. Apply requires selecting each fill and independently approving any new tags it uses. Existing values and protected fields survive. An approved batch saves as one library revision with the existing conflict and recovery flow.
+- Six focused tests passed after the initial missing-module failure. npm run verify passed strict TypeScript, ESLint, 82 tests, synthetic JSON, anti-slop and the production build.
+- npm run check:shell passed against the production build, including the same-profile upgrade regression. Chromium exercised copying, downloading, pasted/fenced and file responses, cancellation, stale responses and independent approvals. Verified both themes at 1440, 768, 390 and 320px, keyboard focus return, and inspected desktop/mobile renders. Replacing the inline-style overlay with the existing overlay cleared the production CSP violation.
+- A simulated quota error left the durable document identical to the original and the approved changes exportable. Retry persisted exactly one revision, verified after reload. An edit from another tab between preview and apply triggered conflict recovery and preserved the newer copy.
+- Focused data-integrity review fixed two reproduced defects. Duplicate JSON members were collapsed by parsing, including repeated revision keys, title IDs within a fill, and escaped equivalents of field names. Review and apply now reject them. Same-name records are distinguished by type and year, with the stable ID shown when those also match.
+- Three focused regression tests were added. npm run verify passed 85 tests and all project gates. The data-only Chromium journey verified duplicate-member rejection, approval reset on re-import, stale responses, quota retry, reload and conflict protection. General visual review was outside this follow-up.
+
+## Phase 6 · Parity QA and deployment review
+- Fixed three reproduced defects. Library and Watchlist edit buttons now expose title metadata as a description so their accessible names match their visible labels. Scroll clearance keeps focused rows above the mobile navigation. Zod no longer probes runtime code generation under the production CSP. The catalog regression covers all three. The AI Sync browser test now waits for focus restoration before asserting it.
+- npm run verify passed strict TypeScript, lint, 85 tests, synthetic JSON, anti-slop and the production build. An isolated npm ci from the lockfile passed. npm audit reported zero known vulnerabilities.
+- Chromium, Firefox and WebKit passed all four views at 1440, 768, 720, 390 and 320px in both themes. Checked long titles, keyboard focus, dialog trapping, mobile navigation clearance, and import/export after reload. Inspected desktop and mobile captures. Axe reported zero automated WCAG A/AA violations across the audited Chromium states. Dialog focus trapping was checked separately with the keyboard.
+- npm run check:shell passed under the legacy base. Verified missing entry, preload failure, manual retry without a reload loop, blocked or damaged storage, quota failure, stale-tab conflict, and AI Sync. A retained Phase 5 build upgraded to Phase 6 in one persistent profile. Its library, theme and sibling storage survived. Cancelling a retry with pending changes preserved the exportable edit, which persisted after retrying the save.
+- Production assets loaded locally under the intended base path and restrictive CSP. Browser checks observed no outbound requests, and the artifact scan found no fixture records or private-key markers.
+- Playwright setup pruned older cached browser binaries under D:/ai-tools. Chromium verification used Chrome 159 under D:/ai-tools/tmp.
+
+## Limits and next milestone
+- Unsubmitted drafts and failed writes remain in memory. Navigation prompts cannot protect against a process crash. Export unsaved changes before leaving. Storage access is required to start a library.
+- Browser coverage was headless on Windows. Physical mobile, native browser zoom and screen-reader sessions remain unverified. Direct file handles, schema migration and offline support remain deferred.
+- AI Sync keeps the active export in the initiating tab. Reloading or closing the tab requires a fresh export. No provider was contacted in verification.
+- Remote CI and a hosted smoke test remain pending. No push or deployment occurred.

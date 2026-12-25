@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="application-name" content="Filmerra">
+  <meta name="description" content="A local-first personal tracker for movies and series.">
+  <link rel="icon" href="%BASE_URL%frame.svg" type="image/svg+xml">
+  <title>Filmerra</title>
+</head>
+<body>
+  <section id="startup" aria-live="polite">
+    <h1>Filmerra</h1>
+    <p id="message">Loading Filmerra… If this page stays here, check your connection and retry.</p>
+    <noscript>Enable JavaScript to open Filmerra.</noscript>
+    <a href="./">Retry startup</a>
+  </section>
+  <div id="root"></div>
+  <script vite-ignore src="%BASE_URL%startup.js"></script>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

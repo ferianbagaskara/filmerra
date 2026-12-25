@@ -1,0 +1,223 @@
+import * as Dialog from '@radix-ui/react-dialog'
+import { useEffect, useRef, useState } from 'react'
+import { priorityLabels, type FilmerraDocument } from '../domain/document'
+import {
+  canApply, fieldLabels, isCurrentExport, MAX_PROPOSAL_BYTES, reviewProposal,
+  type Approvals, type EnrichmentSession, type ProposalReview,
+} from '../enrichment/proposal'
+import { downloadJSON } from '../lib/downloadJSON'
+import '../styles/editor.css'
+
+type Props = {
+  doc: FilmerraDocument
+  session: EnrichmentSession
+  onRefresh: () => void
+  onClose: () => void
+  restoreFocus: () => void
+  onApply: (raw: string, approvals: Approvals, count: number) => void
+}
+
+function toggle(previous: Set<string>, key: string) {
+  const next = new Set(previous)
+  if (next.has(key)) next.delete(key)
+  else next.add(key)
+  return next
+}
+
+function diffValue(fill: ProposalReview['fills'][number]) {
+  return fill.field === 'watchPriority' ? fill.value + ' — ' + priorityLabels[fill.value] : fill.value.join(', ')
+}
+
+export function EnrichmentDialog({doc, session, onRefresh, onClose, restoreFocus, onApply}: Props) {
+  const [step, setStep] = useState<'export' | 'import'>('export')
+  const [pasted, setPasted] = useState('')
+  const [reviewed, setReviewed] = useState<{raw: string; review: ProposalReview} | null>(null)
+  const [selected, setSelected] = useState(new Set<string>())
+  const [tags, setTags] = useState(new Set<string>())
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const [reading, setReading] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const reviewHeading = useRef<HTMLHeadingElement>(null)
+  const paste = useRef<HTMLTextAreaElement>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const stale = !isCurrentExport(doc, session)
+  const eligibleTitles = session.snapshot.titles.filter(title => title.eligibleFields.length > 0)
+  const fieldCount = eligibleTitles.reduce((count, title) => count + title.eligibleFields.length, 0)
+  const approvals = {selected, tags}
+  const count = reviewed?.review.fills.filter(fill => canApply(fill, approvals)).length ?? 0
+
+  useEffect(() => {
+    if (reviewed) reviewHeading.current?.focus()
+  }, [reviewed])
+  useEffect(() => {
+    if (step === 'import') paste.current?.focus()
+    else heading.current?.focus()
+  }, [step])
+
+  function resetReview() {
+    setReviewed(null)
+    setSelected(new Set())
+    setTags(new Set())
+    setError('')
+  }
+
+  function review(raw: string) {
+    resetReview()
+    try {
+      setReviewed({raw, review: reviewProposal(doc, session, raw)})
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not review the response.')
+    }
+  }
+
+  async function read(file: File) {
+    resetReview()
+    if (file.size > MAX_PROPOSAL_BYTES) {
+      setError('Choose a response up to 10 MiB.')
+      return
+    }
+    setReading(true)
+    setPasted('')
+    try {
+      const raw = new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer())
+      review(raw)
+    } catch {
+      setError('Could not read this file as UTF-8 JSON.')
+    } finally {
+      setReading(false)
+    }
+  }
+
+  async function copy(combined: boolean) {
+    setError('')
+    setNotice('')
+    try {
+      const text = combined
+        ? session.prompt + '\n\nFilmerra enrichment JSON:\n' + JSON.stringify(session.snapshot, null, 2)
+        : session.prompt
+      await navigator.clipboard.writeText(text)
+      setNotice(combined ? 'Prompt and enrichment JSON copied.' : 'Prompt copied.')
+    } catch {
+      setError('Clipboard unavailable. Select the prompt text and download the enrichment JSON.')
+    }
+  }
+
+  function apply() {
+    if (stale || !reviewed || !count) return
+    try {
+      onApply(reviewed.raw, approvals, count)
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Could not apply the approved fills.')
+    }
+  }
+
+  return <Dialog.Root open onOpenChange={open => { if (!open) onClose() }}>
+    <Dialog.Portal>
+      <div className="editor-overlay" aria-hidden/>
+      <Dialog.Content className="editor-panel" onInteractOutside={event => event.preventDefault()}
+        onOpenAutoFocus={event => { event.preventDefault(); heading.current?.focus() }}
+        onCloseAutoFocus={event => { event.preventDefault(); restoreFocus() }}>
+        <header className="editor-header">
+          <Dialog.Title ref={heading} tabIndex={-1}>AI Sync</Dialog.Title>
+          <Dialog.Description>Complete blank fields using JSON from an LLM you choose.</Dialog.Description>
+        </header>
+        <div className="editor-body">
+          <div className="editor-wide grid min-w-0 gap-4">
+          {stale ? <p role="alert">The library changed. Create a fresh export to continue.</p> :
+          step === 'export' ? <>
+            <h3 className="font-semibold">Export and prompt</h3>
+            <p>{eligibleTitles.length} eligible {eligibleTitles.length === 1 ? 'title' : 'titles'} · {fieldCount} blank {fieldCount === 1 ? 'field' : 'fields'}</p>
+            {fieldCount > 0 ? <>
+              <p>The export includes title names, ratings, priorities and tags. If you share it, the external service can read that information. Notes and viewing dates are omitted.</p>
+              <p>Keep this tab open while you get a response.</p>
+              <label className="editor-field">
+                <span className="font-semibold">Enrichment prompt</span>
+                <textarea readOnly rows={7} value={session.prompt}/>
+              </label>
+              <div className="actions">
+                <button onClick={() => void copy(false)}>Copy prompt</button>
+                <button onClick={() => downloadJSON(JSON.stringify(session.snapshot, null, 2),
+                  'filmerra-enrichment-' + session.snapshot.exportId + '.json')}>Download enrichment JSON</button>
+                <button className="primary" onClick={() => void copy(true)}>Copy prompt + JSON</button>
+              </div>
+              {notice && <p role="status">{notice}</p>}
+            </> : <p>There are no blank priorities, categories or watching experiences to fill.</p>}
+          </> : <>
+            <h3 className="font-semibold">Import and review</h3>
+            <label className="editor-field">
+              <span className="font-semibold">Paste response JSON</span>
+              <textarea ref={paste} rows={4} value={pasted} disabled={reading}
+                onChange={event => { setPasted(event.target.value); resetReview() }}/>
+            </label>
+            <input hidden type="file" ref={fileInput} accept=".json,application/json"
+              onChange={event => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (file) void read(file)
+              }}/>
+            <div className="actions">
+              <button disabled={reading || !pasted.trim()} onClick={() => review(pasted)}>Review pasted JSON</button>
+              <button disabled={reading} onClick={() => fileInput.current?.click()}>Choose response file</button>
+            </div>
+            {reading && <p role="status">Reading response…</p>}
+            {reviewed && <section className="grid min-w-0 gap-3" aria-labelledby="proposal-heading">
+              <h3 id="proposal-heading" tabIndex={-1} ref={reviewHeading} className="font-semibold">Proposal review</h3>
+              <p>{reviewed.review.fills.length} eligible · {reviewed.review.blocked.length} blocked · {reviewed.review.newTags.length} new vocabulary tags</p>
+              {reviewed.review.fills.length > 0 ? <ul className="grid gap-2">
+                {reviewed.review.fills.map(fill => <li key={fill.key} className="border-t border-hairline pt-1">
+                  <label className="catalog-check">
+                    <input type="checkbox" checked={selected.has(fill.key)}
+                      onChange={() => setSelected(previous => toggle(previous, fill.key))}/>
+                    <span className="min-w-0">{fill.title} · {fieldLabels[fill.field]}</span>
+                  </label>
+                  <div className="flex flex-wrap gap-x-3 pl-6">
+                    <span>Before: Blank</span><span>After: {diffValue(fill)}</span>
+                  </div>
+                  {fill.required.some(tag => !tags.has(tag)) && <p className="pl-6 text-ink-muted">Requires approval for new vocabulary below.</p>}
+                </li>)}
+              </ul> : <p>No eligible fills in this response.</p>}
+              {reviewed.review.blocked.length > 0 && <div>
+                <h4 className="font-semibold">Blocked changes</h4>
+                <ul className="mt-2 grid gap-2">
+                  {reviewed.review.blocked.map(item => <li key={item.id + ':' + item.field}>
+                    {item.title} · {item.field} · {item.reason}
+                  </li>)}
+                </ul>
+              </div>}
+              {(['category','watchingExperience'] as const).map(field => {
+                const items = reviewed.review.newTags.filter(tag => tag.field === field)
+                return items.length > 0 && <fieldset key={field} className="min-w-0 border-t border-hairline">
+                  <legend className="font-semibold">New {fieldLabels[field].toLowerCase()} tags</legend>
+                  {items.map(tag => <label key={tag.key} className="catalog-check">
+                    <input type="checkbox" checked={tags.has(tag.key)}
+                      onChange={() => setTags(previous => toggle(previous, tag.key))}/>
+                    <span className="min-w-0">Approve {fieldLabels[field].toLowerCase()} tag {tag.value}</span>
+                  </label>)}
+                </fieldset>
+              })}
+            </section>}
+          </>}
+          {error && <p className="editor-error" role="alert">{error}</p>}
+          </div>
+        </div>
+        <footer className="editor-footer sync-footer">
+          <Dialog.Close className="editor-text-button">{fieldCount && !stale ? 'Cancel' : 'Close'}</Dialog.Close>
+          <div className="editor-actions">
+            {stale ? <button className="primary sync-secondary" onClick={() => {
+              onRefresh()
+              heading.current?.focus()
+            }}>Create fresh export</button> :
+              step === 'export' ? fieldCount > 0 && <button className="editor-secondary sync-secondary" onClick={() => {
+                setError(''); setNotice(''); setStep('import')
+              }}>Continue to import</button> : <>
+                <button className="editor-text-button sync-secondary" disabled={reading}
+                  onClick={() => { setError(''); setStep('export') }}>Back to export</button>
+                <button className="primary sync-apply" disabled={reading || !count} onClick={apply}>Apply approved fills ({count})</button>
+              </>}
+          </div>
+        </footer>
+      </Dialog.Content>
+    </Dialog.Portal>
+  </Dialog.Root>
+}
