@@ -43,7 +43,7 @@ try {
   await button('Open library').click()
   await saved(page)
   await button('Files').click()
-  await button('AI Sync').click()
+  await page.getByRole('region',{name:'Library file actions'}).getByRole('button',{name:'AI Sync',exact:true}).click()
   await dialog.getByText('2 eligible titles · 3 blank fields').waitFor()
   const exported = await download(page, 'Download enrichment JSON')
   const {contractVersion, datasetId, exportId, baseRevision, titles} = exported
@@ -64,7 +64,6 @@ try {
   await button('Cancel').click()
   assert.deepEqual(await download(page, 'Export JSON'), fixture)
   await button('Files').click()
-  await button('More filters').click()
   await button('AI Sync').focus()
   await page.keyboard.press('Enter')
   await button('Continue to import').click()
@@ -187,7 +186,7 @@ try {
   await button('Files').click()
   assert.deepEqual(await download(page, 'Export JSON'), pending)
 
-  await button('AI Sync').click()
+  await page.getByRole('region',{name:'Library file actions'}).getByRole('button',{name:'AI Sync',exact:true}).click()
   const latest = await download(page, 'Download enrichment JSON')
   await button('Continue to import').click()
   await setFile(dialog.locator('input[type=file]'), 'next-response.json', JSON.stringify({

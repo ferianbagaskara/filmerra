@@ -9,6 +9,7 @@
   --color-hairline: #e6e8ec;
   --color-ink-primary: #111;
   --color-ink-muted: #6b7280;
+  --color-muted-on-subtle: #626b79;
   --color-pill-active: #1f2937;
   --color-pill-ink: #fff;
   --color-cta-primary: #a78bfa;
@@ -17,7 +18,7 @@
 }
 :root {
   color-scheme: light;
-  scroll-padding-block: 4.5rem calc(5rem + env(safe-area-inset-bottom));
+  scroll-padding-block: 1rem calc(6rem + env(safe-area-inset-bottom));
 }
 [data-theme=dark] {
   color-scheme: dark;
@@ -28,14 +29,15 @@
   --color-hairline: #2a303c;
   --color-ink-primary: #f3f4f6;
   --color-ink-muted: #9ca3af;
+  --color-muted-on-subtle: #9ca3af;
   --color-pill-active: #f3f4f6;
   --color-pill-ink: #111;
   --color-cta-hover: #b7a2ff;
 }
-body { @apply bg-canvas text-ink-primary text-sm tabular-nums }
-.wrap { @apply mx-auto max-w-7xl px-4 lg:px-6 }
-main { @apply pt-6 md:pt-8; padding-bottom: calc(6rem + env(safe-area-inset-bottom)) }
-h1 { @apply text-2xl md:text-[28px] font-bold leading-tight }
+body { @apply bg-canvas text-ink-primary text-sm tabular-nums; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums lining-nums }
+.wrap { @apply mx-auto max-w-[1200px] px-4 sm:px-6 }
+main { @apply pt-2; padding-bottom: calc(7rem + env(safe-area-inset-bottom)) }
+h1 { @apply text-2xl md:text-[28px] font-bold leading-tight tracking-tight }
 #startup, main[role=alert] { @apply max-w-lg mx-auto p-6 }
 #startup a { @apply underline }
 #startup p { @apply my-4 }
@@ -50,25 +52,47 @@ button:active, a:active { text-decoration: underline; outline: 1px solid current
 .primary { @apply px-5 bg-cta-primary text-on-bright }
 .primary:hover { @apply bg-cta-hover }
 nav {
-  @apply fixed inset-x-0 bottom-0 flex p-2 gap-1 border-t border-hairline bg-surface
-    md:static md:border-0 md:p-0;
-  padding-bottom: calc(.5rem + env(safe-area-inset-bottom));
+  position: fixed;
+  inset-inline: 1rem;
+  bottom: calc(.75rem + env(safe-area-inset-bottom));
+  z-index: 10;
+  max-width: 28rem;
+  margin-inline: auto;
+  display: flex;
+  gap: .25rem;
+  padding: .375rem;
+  border: 1px solid var(--color-hairline);
+  border-radius: 999px;
+  background: var(--color-elevated);
 }
-nav a { @apply flex-1 flex-col gap-1 text-[11px] min-h-14 md:min-h-9 md:text-[13px] md:px-4 }
+nav a { @apply flex-1 flex-col gap-1 text-[11px] min-h-14 text-muted-on-subtle; min-width: 0 }
 nav a[aria-current] { @apply bg-pill-active text-pill-ink }
-@media (width >= 48rem) {
-  :root { scroll-padding-block-end: 0 }
-  nav { padding-bottom: 0 }
+@media (width >= 60rem) {
+  :root { scroll-padding-block-end: 1rem }
+  main { padding-bottom: 4rem }
+  nav { position: static; max-width: none; padding: .25rem }
+  nav a { @apply flex-none min-h-10 px-4 text-[13px] }
+  .nav-icon { display: none }
 }
 .panel, .records { @apply mt-5 rounded-2xl md:rounded-3xl border border-hairline bg-surface p-5 md:p-6; overflow-wrap: anywhere }
 .panel h2 { @apply text-base font-semibold }
-.overview-metrics { @apply grid grid-cols-2 md:grid-cols-4 gap-y-3 }
-.overview-metrics > div { @apply px-3 border-l border-hairline }
-.overview-metrics > div:first-child { @apply border-l-0 pl-0 }
-@media (width < 48rem) {
-  .overview-metrics > div:nth-child(3) { @apply border-l-0 pl-0 }
+.overview-summary { @apply mt-4 }
+.overview-metrics { @apply grid gap-3 grid-cols-2 lg:grid-cols-4 }
+.metric-card { @apply flex min-w-0 flex-col items-start rounded-2xl md:rounded-3xl border border-hairline bg-surface p-4 md:p-5; overflow-wrap: anywhere }
+.metric-card dt { @apply text-xs font-medium text-ink-muted }
+.metric-card > dd:not(.metric-detail) { @apply mt-2 text-2xl sm:text-3xl font-bold tracking-tight }
+.metric-card .metric-detail { @apply mt-2 w-full text-xs leading-relaxed text-ink-muted }
+.metric-detail meter { @apply block w-full h-2 mb-1 }
+.overview-meta { @apply text-xs text-ink-muted }
+.section-heading { @apply flex items-center gap-2 }
+.continue-list { @apply mt-4 grid gap-3 md:grid-cols-2 }
+.continue-card { @apply flex flex-col items-start justify-between gap-3 rounded-2xl border border-hairline bg-elevated p-4 }
+.continue-card > div { @apply w-full }
+.continue-card > button { @apply self-end }
+.episode-meter { @apply block w-full h-2 mt-3 }
+@media (width < 23rem) {
+  .overview-metrics { grid-template-columns: minmax(0,1fr) }
 }
-.overview-metrics dt, .overview-meta { @apply text-xs text-ink-muted }
 .overview-list { @apply mt-3 divide-y divide-hairline border-t border-hairline }
 .overview-list > li { @apply py-2 }
 .overview-meta { @apply flex flex-wrap gap-x-4 gap-y-1 mt-1 }
@@ -76,39 +100,45 @@ nav a[aria-current] { @apply bg-pill-active text-pill-ink }
 .overview-meta dd { @apply text-ink-primary }
 .count-breakdown { @apply mt-4 space-y-3 text-sm }
 .count-breakdown > div { @apply grid grid-cols-[1fr_auto] gap-1 }
-.count-breakdown meter { @apply col-span-2 w-full h-2 appearance-none }
-.count-breakdown meter::-webkit-meter-bar {
+.count-breakdown meter { @apply col-span-2 w-full h-2 }
+meter { appearance: none; border-radius: 999px; --bar-color: var(--color-ink-muted) }
+meter::-webkit-meter-bar {
   @apply border-0 rounded-full;
   background: var(--color-subtle);
 }
-.count-breakdown meter::-webkit-meter-optimum-value { background: var(--color-ink-muted) }
-.count-breakdown meter::-moz-meter-bar { background: var(--color-ink-muted) }
+meter::-webkit-meter-optimum-value { background: var(--bar-color); border-radius: 999px }
+meter::-moz-meter-bar { background: var(--bar-color); border-radius: 999px }
 .panel p { @apply text-ink-muted mt-2 leading-relaxed }
 .actions { @apply mt-4 flex flex-wrap gap-2 }
 .actions button:not(.primary) { @apply border border-hairline px-4 }
 .records { @apply p-0 md:p-0 overflow-hidden }
 .records table { @apply w-full text-left table-fixed }
-.records th, .records td { @apply px-5 py-4 }
-.records thead { @apply bg-surface text-xs text-ink-muted }
+.records th, .records td { @apply px-4 py-2.5 align-middle }
+.records thead { @apply bg-subtle text-xs text-muted-on-subtle }
+.records thead th { @apply font-semibold }
 .records th:first-child { width: 30% }
-.records th:last-child { width: 12% }
+.records th:nth-child(4) { width: 17% }
+.records th:last-child { width: 9% }
 .records tbody tr { @apply border-t border-hairline }
-.records button { @apply text-left rounded-lg justify-start w-full }
+.records button { @apply text-left rounded-lg justify-start w-full; overflow-wrap: anywhere }
 .records button:hover { @apply underline }
-.records small { @apply block font-medium text-xs mt-1 text-ink-muted }
-.records .start-title { @apply text-[13px] underline underline-offset-4 }
-.catalog-controls { @apply mt-5 }
+.records small { @apply block font-medium text-xs text-ink-muted }
+.records .start-title { @apply text-xs font-semibold underline underline-offset-4 }
+.cell-label { display: none }
+.row-status { @apply flex flex-col items-start }
+.catalog-controls { @apply mt-4 mb-4 p-4 md:p-5 }
 .catalog-results > :is(.records, .panel) { @apply mt-0 }
 .catalog-bar, .catalog-extra {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .75rem;
+  gap: .625rem;
   align-items: center;
 }
-.catalog-search, .catalog-type, .catalog-more { grid-column: 1 / -1 }
+.catalog-search, .catalog-type, .catalog-more, .catalog-sync { grid-column: 1 / -1 }
 .catalog-search, .catalog-choice, .catalog-more {
-  @apply flex min-h-11 min-w-0 items-center rounded-xl border border-hairline bg-surface px-3 gap-2;
+  @apply flex min-h-11 min-w-0 items-center rounded-xl border border-hairline bg-elevated px-3 gap-2;
 }
+.catalog-search { @apply text-ink-muted }
 .catalog-search input, .catalog-choice select {
   @apply min-w-0 w-full h-11 bg-transparent text-ink-primary;
 }
@@ -118,63 +148,114 @@ nav a[aria-current] { @apply bg-pill-active text-pill-ink }
   outline-offset: 2px;
 }
 .catalog-search input:focus-visible, .catalog-choice select:focus-visible { outline: none }
-.catalog-type { @apply flex rounded-full bg-subtle p-1 }
-.catalog-type button { @apply flex-1 px-4 text-[13px] }
+.catalog-type { @apply flex rounded-full border border-hairline bg-subtle p-1 }
+.catalog-type button { @apply flex-1 px-3 text-xs text-muted-on-subtle whitespace-nowrap; flex-basis: auto }
 .catalog-type button[aria-pressed=true] { @apply bg-pill-active text-pill-ink }
 .catalog-type button[aria-pressed=false]:hover { @apply bg-surface }
 .catalog-choice { @apply text-xs font-medium text-ink-muted flex-col items-stretch gap-0 pt-2 }
-.catalog-choice select { @apply text-sm cursor-pointer }
+.catalog-choice select { @apply text-[13px] cursor-pointer }
 .catalog-choice option { @apply bg-surface }
 .catalog-more { @apply justify-center text-[13px] }
-.catalog-check { @apply flex min-h-11 items-center gap-2 text-[13px] font-medium cursor-pointer }
-.catalog-check input { @apply size-4 accent-pill-active }
+.catalog-check { @apply flex min-h-11 items-center gap-2 text-xs font-medium cursor-pointer; min-width: 0 }
+.catalog-check input { @apply size-4 accent-pill-active shrink-0 }
+.catalog-sync { @apply flex flex-wrap items-center justify-between gap-x-3 }
+.catalog-sync-action { @apply gap-1.5 border border-hairline bg-elevated px-3 text-xs whitespace-nowrap }
 .catalog-extra { @apply mt-3 }
+#extra-filters:not(.filters-expanded) { display: none }
+.catalog-count { @apply flex min-h-11 items-center justify-between text-xs text-ink-muted mt-3 pt-1 border-t border-hairline }
+.catalog-count button { @apply px-2 underline underline-offset-2 text-ink-primary }
 @media (width >= 48rem) {
   .catalog-bar { grid-template-columns: repeat(3, minmax(0, 1fr)) }
   .catalog-search { grid-column: span 2 }
   .catalog-type, .catalog-more { grid-column: auto }
   .catalog-extra { grid-template-columns: repeat(4, minmax(0, 1fr)) }
-  .catalog-bar .catalog-choice { @apply flex-row items-center gap-2 pt-0 whitespace-nowrap }
-  .catalog-type button { @apply min-h-10 }
+  .catalog-type button { @apply min-h-9 }
   .records th, .records td { @apply px-3 }
 }
-@media (width >= 70rem) {
-  .catalog-bar { grid-template-columns: minmax(0, 1fr) auto 12rem 14rem auto }
-  .catalog-search { grid-column: auto }
-  .catalog-extra { grid-template-columns: 1fr 1fr 1.5fr 1.5fr auto }
-  .records th, .records td { @apply px-5 }
+@media (width >= 60rem) {
+  .catalog-bar { grid-template-columns: minmax(0, 1fr) auto minmax(8rem, .6fr) minmax(9rem, .75fr) }
+  .catalog-search { grid-column: 1 / 3 }
+  .catalog-sync { grid-column: 3 / -1; justify-content: flex-end }
+  .catalog-type { grid-column: 1 / 3; justify-self: start; min-width: 13rem }
+  .records button { min-height: 36px }
+  .catalog-bar .catalog-choice { @apply flex-row items-center gap-2 pt-0 whitespace-nowrap }
+  .catalog-bar .catalog-choice select { @apply h-9 }
+  .catalog-search input { @apply h-10 }
+  .catalog-more { display: none }
+  #extra-filters { display: block !important }
+  .catalog-extra .catalog-choice select { @apply h-9 }
+  .catalog-count { @apply mt-3 }
 }
 @media (width < 48rem) {
   .records { @apply bg-transparent border-0 rounded-none }
   .records thead { @apply sr-only }
   .records table, .records tbody { display: block }
   .records tbody tr { @apply block mb-3 rounded-2xl p-4 border border-hairline bg-surface }
-  .records th:first-child { @apply block w-full p-0 pb-2 }
-  .records td { @apply grid grid-cols-2 gap-2 text-[13px] p-0 py-1 }
-  .records td span { @apply text-ink-muted }
+  .records th:first-child { @apply block w-full p-0 pb-3 }
+  .records td { @apply grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2 text-[13px] p-0 py-1 }
+  .cell-label { @apply block text-ink-muted text-xs }
   header .primary { @apply px-0 }
 }
-
+.status-pill, .priority-badge, .rating-badge {
+  @apply inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold;
+}
+.status-pill, .priority-badge { @apply border border-hairline bg-elevated; }
+.semantic-dot, .tier-dot { @apply inline-block size-2 shrink-0 rounded-full; background: var(--bar-color, var(--color-ink-muted)) }
+[data-status="Completed"] { --bar-color: #169b70 }
+[data-status="Watching"] { --bar-color: #b98915 }
+[data-status="Not Started"] { --bar-color: #3988ba }
+[data-status="On Hold"] { --bar-color: #9b8069 }
+[data-status="Dropped"] { --bar-color: #d96178 }
+[data-tier="S"] { --tier-color: #fde047; --bar-color: #b98915 }
+[data-tier="A"] { --tier-color: #34d399; --bar-color: #169b70 }
+[data-tier="B"] { --tier-color: #38bdf8; --bar-color: #3988ba }
+[data-tier="C"] { --tier-color: #d6c2ae; --bar-color: #9b8069 }
+[data-tier="D"] { --tier-color: #fda4af; --bar-color: #d96178 }
+.rating-badge { @apply justify-center min-w-7; background: var(--tier-color); color: var(--color-on-bright) }
+.tier-empty { @apply text-ink-muted }
+.title-tags { @apply flex flex-wrap gap-1; min-width: 0 }
+.title-tags span { @apply rounded-lg bg-subtle text-muted-on-subtle px-2 py-1 text-xs; max-width: 100%; overflow-wrap: anywhere }
+.insight-rate { @apply text-2xl font-bold text-ink-primary tracking-tight }
 /* Shared app-family chrome and first-run connection gate. */
-.shell-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-@media (width >= 48rem) {
-  .shell-grid { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); }
-  .shell-grid nav { @apply rounded-full border border-hairline bg-canvas p-1; }
-}
-@media (width >= 48rem) and (width < 65rem) {
-  .shell-grid { grid-template-columns: auto auto 1fr; gap: .5rem; }
-  .shell-grid nav a { padding-inline: .5rem; }
-  .file-status > span:nth-child(2) { max-width: 6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-}
-.header-icon { @apply bg-surface border border-hairline; }
-.file-status { @apply bg-surface border border-hairline px-3 gap-2 text-xs; white-space: nowrap; }
+.app-header { @apply bg-canvas relative z-10 }
+.welcome-header { @apply flex items-center justify-between py-5 }
+.shell-grid { @apply flex items-center justify-between gap-2 py-5 }
+.brand-lockup { @apply flex items-center gap-2 text-base font-bold whitespace-nowrap; flex-shrink: 0 }
+.header-utilities { @apply flex items-center justify-end gap-1.5 min-w-0 }
+.header-icon { @apply bg-elevated border border-hairline text-ink-muted; }
+.header-icon:hover { @apply text-ink-primary }
+.file-status { @apply bg-elevated border border-hairline px-3 gap-2 text-xs font-medium; }
 .file-dot { @apply size-2 rounded-full bg-ink-muted shrink-0; }
-.header-menu { @apply absolute right-0 top-full mt-2 z-20 rounded-2xl border border-hairline bg-surface p-3; width: min(19rem, calc(100vw - 2rem)); }
-.settings-menu { width: max-content; max-width: calc(100vw - 2rem); }
-.menu-row { @apply w-full justify-start rounded-xl px-3 gap-2 text-left; }
+.file-dot[data-tone="saved"] { background: #169b70 }
+.file-dot[data-tone="local"] { background: #3988ba }
+.file-dot[data-tone="pending"] { background: #b98915 }
+.file-dot[data-tone="warning"] { background: #d96178 }
+.file-status > span:nth-child(2) { line-height: 1.25; min-width: 0 }
+.header-menu { @apply absolute right-0 top-full mt-2 z-20 rounded-2xl border border-hairline bg-elevated p-3; width: min(18rem, calc(100vw - 2rem)); max-height: min(70dvh, 38rem); overflow-y: auto }
+.settings-menu { @apply p-4; }
+.menu-label { @apply text-xs font-medium text-ink-muted mb-1.5 }
+.appearance-segments { @apply grid grid-cols-2 gap-1 p-1 rounded-full border border-hairline bg-subtle }
+.appearance-segments button { @apply gap-1.5 text-xs text-muted-on-subtle }
+.appearance-segments button[aria-pressed=true] { @apply bg-pill-active text-pill-ink }
+.appearance-segments button[aria-pressed=false]:hover { @apply bg-elevated text-ink-primary }
+.file-menu h2 { @apply text-sm font-semibold; overflow-wrap: anywhere }
 .file-menu p { @apply text-xs text-ink-muted leading-relaxed mt-1; overflow-wrap: anywhere; }
-.file-menu .actions { @apply grid gap-1 mt-2; }
-.file-menu .actions button { @apply w-full justify-start rounded-xl border-0 px-3; }
+.file-menu .actions { @apply grid gap-0 mt-3 pt-2 border-t border-hairline; }
+.file-menu .actions button { @apply w-full justify-start rounded-xl border-0 px-2 gap-2 text-sm text-start; }
+.file-menu .actions svg { @apply text-ink-muted shrink-0 }
+.file-menu .actions .file-group-start { @apply border-t border-hairline mt-1 pt-1 rounded-none }
+.header-utilities .primary { @apply shrink-0 px-4 }
+.page-heading { @apply mb-1 }
+@media (width >= 60rem) {
+  .shell-grid { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); }
+  .shell-grid .file-status { @apply whitespace-nowrap }
+  .header-utilities button { @apply min-h-10 }
+  .header-icon { @apply min-w-10 }
+}
+@media (width >= 60rem) and (width < 70rem) {
+  .shell-grid { grid-template-columns: auto auto 1fr; gap: .75rem }
+  nav a { @apply px-3 }
+}
 .gate-wrap { @apply flex justify-center items-start; min-height: calc(100dvh - 4rem); padding-top: clamp(2rem, 10vh, 6rem); padding-bottom: 2rem; }
 .gate-card { @apply w-full max-w-lg rounded-2xl md:rounded-3xl border border-hairline bg-surface p-6 md:p-8; }
 .gate-card h1 { @apply text-xl md:text-2xl; }
@@ -182,17 +263,21 @@ nav a[aria-current] { @apply bg-pill-active text-pill-ink }
 .gate-card .actions button { @apply w-full px-4; }
 .gate-card .actions button:not(.primary) { @apply bg-canvas; }
 .gate-privacy { @apply mt-5 pt-4 border-t border-hairline text-xs leading-relaxed text-ink-muted; }
-@media (width < 48rem) {
-  .file-status { @apply px-2 gap-1; }
-  .file-status > span:nth-child(2) { max-width: 5.5rem; overflow: hidden; text-overflow: ellipsis; }
-  .file-menu { position: fixed; inset-inline: 1rem; top: 4rem; width: auto; }
+@media (width < 60rem) {
+  .file-menu, .settings-menu { position: fixed; inset-inline: auto 1rem; top: 4.75rem; }
+  .file-status { @apply px-2.5 gap-1.5 }
+}
+@media (width < 40rem) {
+  .header-utilities .primary { @apply px-0 }
+  .add-label { display: none }
+  .file-status > span:nth-child(2) { max-width: 6rem; overflow-wrap: anywhere }
 }
 @media (width < 24rem) {
-  .shell-grid > div:first-child { font-size: 12px; gap: .25rem; }
-  .shell-grid > div:first-child img { width: 20px; height: 20px; }
+  .brand-lockup { font-size: 12px; gap: .25rem }
+  .brand-lockup img { width: 20px; height: 20px }
   .file-status > span:nth-child(2) { max-width: 4rem; }
-  .file-status { padding-inline: .375rem; }
-  .shell-grid > div:last-child { gap: 0; }
-  .shell-grid .file-status { min-width: 0; }
+  .file-status { padding-inline: .375rem; gap: .25rem; min-width: 0 }
+  .header-utilities { gap: .25rem }
+  .shell-grid { gap: .25rem }
 }
 .gate-link { @apply text-xs font-medium text-ink-muted underline underline-offset-4; }

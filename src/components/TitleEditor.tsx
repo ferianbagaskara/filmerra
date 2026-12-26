@@ -1,4 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog'
+import { X } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, InputHTMLAttributes, ReactNode } from 'react'
 import { hasDuplicateTitle, priorityLabels, statuses, tiers, titleSchema } from '../domain/document'
@@ -374,7 +375,7 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
   return <Dialog.Root open onOpenChange={(open) => { if (!open) dismiss() }}>
     <Dialog.Portal>
       <div className="editor-overlay" aria-hidden />
-      <Dialog.Content className="editor-panel"
+      <Dialog.Content className="editor-panel title-editor-panel"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           titleInput.current?.focus()
@@ -384,9 +385,14 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
           if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
         }}>
         <form className="editor-form" ref={form} noValidate onSubmit={submit}>
-          <header className="editor-header">
-            <Dialog.Title>{title ? 'Edit title' : 'Add title'}</Dialog.Title>
-            <Dialog.Description>Title and media type are required.</Dialog.Description>
+          <header className="editor-header title-editor-header">
+            <div>
+              <Dialog.Title>{title ? 'Edit title' : 'Add title'}</Dialog.Title>
+              <Dialog.Description>Title and media type are required.</Dialog.Description>
+            </div>
+            <button type="button" className="editor-close" aria-label="Close editor" onClick={dismiss}>
+              <X size={16} strokeWidth={1.75} aria-hidden/>
+            </button>
           </header>
           <div className="editor-body">
             {Object.keys(errors).length > 0 && <p className="editor-error editor-wide" ref={summary}

@@ -33,28 +33,34 @@ export function Overview({ library }: { library: LibraryState }) {
   ] as const
 
   return <>
-    <section className="panel" aria-label="Viewing summary">
+    <section className="overview-summary" aria-label="Viewing summary">
       <dl className="overview-metrics">
-        {metrics.map(([label, value]) => <div key={label}>
+        {metrics.map(([label, value], index) => <div className="metric-card" key={label}>
           <dt>{label}</dt>
-          <dd className="text-xl font-bold tabular-nums">{value}</dd>
+          <dd>{value}</dd>
+          {index === 0 && <dd className="metric-detail">{stats.movies} movies · {stats.series} series</dd>}
+          {index === 1 && <dd className="metric-detail">
+            <meter data-status="Completed" min={0} max={stats.total} value={stats.completed} aria-label="Completion progress"/>
+            {stats.completed} of {stats.total} titles
+          </dd>}
+          {index === 2 && <dd className="metric-detail">{stats.active.length === 1 ? 'Title' : 'Titles'} in progress</dd>}
+          {index === 3 && <dd className="metric-detail">
+            {stats.coveredMovies} of {stats.completedMovies} completed movies ·{' '}
+            {stats.coveredEpisodes} of {stats.watchedEpisodes} watched episodes
+            {stats.coveredEpisodes > 0 && <> · Includes {minutes.format(stats.seriesMinutes)} min estimated for series</>}
+          </dd>}
         </div>)}
       </dl>
-      <p className="text-xs">
-        Runtime coverage · {stats.coveredMovies} of {stats.completedMovies} completed movies ·{' '}
-        {stats.coveredEpisodes} of {stats.watchedEpisodes} watched episodes
-        {stats.coveredEpisodes > 0 && <> · Includes {minutes.format(stats.seriesMinutes)} min estimated for series</>}
-      </p>
     </section>
 
     <section className="panel" aria-labelledby="continue-heading">
-      <h2 id="continue-heading" ref={continueHeading} tabIndex={-1}>Continue watching</h2>
-      {stats.active.length === 0 ? <p>No titles are marked Watching.</p> : <ul className="overview-list">
+      <h2 id="continue-heading" ref={continueHeading} tabIndex={-1} className="section-heading"><span className="semantic-dot" data-status="Watching" aria-hidden/>Continue watching</h2>
+      {stats.active.length === 0 ? <p>No titles are marked Watching.</p> : <ul className="continue-list">
         {stats.active.map(title => {
           const season = title.type === 'Series' ? title.seasonProgress.at(-1) : undefined
           const action = title.type === 'Movie' ? 'Mark watched' : 'Log episode'
           const canLog = title.type === 'Movie' || episodeOptions(title).length > 0
-          return <li key={title.id} className="flex flex-wrap items-center justify-between gap-2">
+          return <li key={title.id} className="continue-card">
             <div className="min-w-0">
               <button aria-label={'Edit ' + title.title} className="px-0 text-start font-semibold"
                 disabled={disabled} onClick={() => library.setEditor(title)}>{title.title}</button>
@@ -64,6 +70,8 @@ export function Overview({ library }: { library: LibraryState }) {
                   {(season.episodeCount ?? season.episodesWatched) === 1 ? 'episode' : 'episodes'} watched</> :
                   title.type === 'Series' ? 'No episodes logged' : 'Movie'}
               </div>
+              {season?.episodeCount != null && <meter className="episode-meter" aria-label="Season progress"
+                min={0} max={season.episodeCount} value={season.episodesWatched}/>}
             </div>
             {canLog && <button className="editor-secondary" disabled={disabled} aria-label={action + ' · ' + title.title}
               onClick={event => { trigger.current = event.currentTarget; setProgress(title) }}>{action}</button>}
