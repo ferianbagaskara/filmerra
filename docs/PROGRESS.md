@@ -1,6 +1,9 @@
 # Filmerra progress
 
-Status: Filmerra builds for the requested `/filmerra/` GitHub Pages path. Hosted verification is pending.
+Status: The GitHub Pages workflow is ready for review. The Pages publishing source and first hosted run still need verification.
+
+- CI uploads `dist` only after verification and browser tests pass on a push to `main`. The separate deployment job uses the same artifact and the `github-pages` environment. Set the repository's Pages publishing source to GitHub Actions if needed before the first deployment.
+- Workflow YAML and the branch/event gates passed local checks. `npm run verify` passed with 85 tests, `npm run check:shell` passed against `/filmerra/`, and the retained-build regression preserved the existing library, theme, and sibling data. The dependency advisory check could not reach the npm registry.
 
 - The catalog browser test now waits for the Watchlist results region after hash navigation and checks the exact ordered rows within it. With hash-change delivery held, the old test read the Library rows.
 - `npm run verify`, the standalone production catalog test, and `npm run check:shell` passed. The shell check loaded the production assets under `/filmerra/`, and the retained-build upgrade reopened the same library after the path change.
