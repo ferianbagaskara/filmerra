@@ -7,3 +7,6 @@ dist/
 !package*.json
 !tsconfig*.json
 !example-filmerra-data.json
+
+# Synthetic migration regression fixture only.
+!tests/fixtures/legacy-v1.json

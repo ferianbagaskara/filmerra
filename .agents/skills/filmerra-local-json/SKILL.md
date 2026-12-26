@@ -22,3 +22,5 @@ Read PRD.md storage requirements and inspect actual storage adapters before edit
 ## Verification matrix
 Test valid/invalid import, future schema, duplicate IDs, rapid repeated saves, reload between edits, write failure, storage quota, permission denial, externally edited file and concurrent session; verify sibling storage survives reset. Use fake adapters and synthetic data. Confirm what is covered by unit vs real browser tests. No loss or false saved UI is acceptable.
 
+
+Current migration: strict v1 reader maps priority S–D to P1–P5 and retains removed nonnull historical values under validated v2 legacy metadata. Do not rewrite raw baseline or linked disk on read, advance revision only for committed mutations, retain exact previous raw before replacement, and reject over-limit conversion without truncation. Writers accept canonical v2 only. Preserve original IDs, dates, revisions, custom labels and historic archives. Verify seeded and actual prior-profile upgrades.

@@ -4,8 +4,7 @@ import type { Title } from '../domain/document'
 import type { LibraryState } from '../store/useLibrary'
 import { ProgressDialog } from '../components/ProgressDialog'
 
-const minutes = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 })
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' })
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 
 export function Overview({ library }: { library: LibraryState }) {
   const [progress, setProgress] = useState<Title | null>(null)
@@ -24,12 +23,11 @@ export function Overview({ library }: { library: LibraryState }) {
   </section>
 
   const stats = summarize(doc.titles)
-  const watchTime = stats.movieMinutes + stats.seriesMinutes
   const metrics = [
     ['Total titles', stats.total],
     ['Completed', stats.completed],
     ['Watching', stats.active.length],
-    ['Known watch time', watchTime > 0 ? minutes.format(watchTime) + ' min' : '—'],
+    ['Watchlist', stats.watchlist],
   ] as const
 
   return <>
@@ -44,11 +42,7 @@ export function Overview({ library }: { library: LibraryState }) {
             {stats.completed} of {stats.total} titles
           </dd>}
           {index === 2 && <dd className="metric-detail">{stats.active.length === 1 ? 'Title' : 'Titles'} in progress</dd>}
-          {index === 3 && <dd className="metric-detail">
-            {stats.coveredMovies}/{stats.completedMovies} completed movies ·{' '}
-            {stats.coveredEpisodes}/{stats.watchedEpisodes} watched episodes
-            {stats.coveredEpisodes > 0 && <> · Series est. {minutes.format(stats.seriesMinutes)} min</>}
-          </dd>}
+          {index === 3 && <dd className="metric-detail">Not started titles</dd>}
         </div>)}
       </dl>
     </section>
@@ -84,8 +78,8 @@ export function Overview({ library }: { library: LibraryState }) {
 
     <div className="overview-lower grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <section className="panel" aria-labelledby="recent-heading">
-        <h2 id="recent-heading">Recently watched</h2>
-        {stats.recent.length === 0 ? <p>No viewing dates recorded yet.</p> : <ol className="overview-list">
+        <h2 id="recent-heading">Recently added</h2>
+        {stats.recent.length === 0 ? <p>No titles added yet.</p> : <ol className="overview-list">
           {stats.recent.slice(0, 5).map(title => <li key={title.id}>
             <div className="recent-copy">
               <span className="font-semibold">{title.title}</span>
@@ -96,8 +90,8 @@ export function Overview({ library }: { library: LibraryState }) {
                   <div><dt className="sr-only">Watching experience</dt><dd>{title.watchingExperience.join(', ')}</dd></div>}
               </dl>
             </div>
-            <time className="recent-date" dateTime={title.lastWatchedOn}>
-              {dateFormat.format(new Date(title.lastWatchedOn + 'T00:00:00Z'))}
+            <time className="recent-date" dateTime={title.createdAt}>
+              {dateFormat.format(new Date(title.createdAt))}
             </time>
           </li>)}
         </ol>}

@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, type MouseEventHandler, type ReactNode } from 'react'
 import { Search, SlidersHorizontal, Sparkles } from 'lucide-react'
-import { statuses, tiers, type Title } from '../domain/document'
+import { priorities, priorityLabels, statuses, tiers, type Title } from '../domain/document'
 import { defaults, needsEnrichment, tagOptions, type Filters } from '../domain/catalog'
 
 type Props = {
@@ -90,7 +90,8 @@ export function CatalogControls({titles, watchlist, filters, setFilters, count, 
           <Choice key={field} label={field === 'rating' ? 'Rating' : 'Priority'}
             value={filters[field]} change={value => update({[field]:value})}>
             <option value="">Any</option>
-            {tiers.map(tier => <option key={tier}>{tier}</option>)}
+            {field === 'rating' ? tiers.map(tier => <option key={tier}>{tier}</option>) :
+              priorities.map(priority => <option key={priority} value={priority}>{priority} — {priorityLabels[priority]}</option>)}
             <option value="unset">{field === 'rating' ? 'Unrated' : 'Unassigned'}</option>
           </Choice>)}
         {(['category','experience'] as const).map(field =>

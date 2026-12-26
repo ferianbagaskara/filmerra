@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createDocument, deleteTitle, upsertTitle, type FilmerraDocument, type Title } from '../domain/document'
-import { ConflictError, MAX_BYTES, parseDocument, readCopy, readPrevious, writeCopy } from '../storage/workingCopy'
+import { ConflictError, MigrationSizeError, MAX_BYTES, parseDocument, readCopy, readPrevious, writeCopy } from '../storage/workingCopy'
 import { applyProposal, type Approvals, type EnrichmentSession } from '../enrichment/proposal'
 import { downloadJSON } from '../lib/downloadJSON'
 import { pickNew, pickOpen, saveLinked, supportsFileLink, type FileLink } from '../storage/fileLink'
@@ -37,7 +37,8 @@ export function useLibrary() {
       try {
         setDoc(raw === null ? null : parseDocument(raw))
         setPhase('ready')
-      } catch {
+      } catch (error) {
+        if (error instanceof MigrationSizeError) setMessage(error.message)
         setDoc(null)
         setPhase('damaged')
       }
@@ -129,8 +130,8 @@ export function useLibrary() {
           return
         }
         setCandidate({doc:opened, source:file?.name ?? 'Previous working copy'})
-      } catch {
-        setMessage('Invalid or unsupported Filmerra JSON. The working copy is unchanged.')
+      } catch (error) {
+        setMessage(error instanceof MigrationSizeError ? error.message : 'Invalid or unsupported Filmerra JSON. The working copy is unchanged.')
         if (!file) setUnreadable(raw)
       }
     } catch {
@@ -153,7 +154,9 @@ export function useLibrary() {
     try {
       const chosen = await pickOpen()
       if (chosen) setCandidate({doc:chosen.doc, source:chosen.link.handle.name, link:chosen.link})
-    } catch { setMessage('Could not open a writable JSON file. You can import a copy instead.') }
+    } catch (error) {
+      setMessage(error instanceof MigrationSizeError ? error.message : 'Could not open a writable JSON file. You can import a copy instead.')
+    }
     finally { setPhase(previousPhase) }
   }
 

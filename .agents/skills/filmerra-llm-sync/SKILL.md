@@ -8,8 +8,8 @@ description: Implements or reviews Filmerra BYO-LLM prompts, enrichment JSON con
 Read PRD.md section 6 and inspect the current schema. Keep the enrichment contract distinct from backup JSON. Use pure, testable prompt/validation/diff/merge functions in src/enrichment/; the UI coordinates file selection and explicit approval.
 
 ## Export
-- Produce versioned enrichment snapshot plus prompt describing eligible blank fields, canonical priority tiers and live category and experience vocabularies. Include stable IDs, datasetId, exportId and baseRevision of the actual working document.
-- Include minimal title/rating/classification context needed for taste-based priority proposals, not notes, viewing dates, file handles or unrelated preferences. Explain user sharing outside Filmerra.
+- Produce versioned enrichment snapshot plus prompt describing eligible blank fields, contractVersion 2, canonical P1–P5 priority tiers and existing/starter category and experience suggestions. Include stable IDs, datasetId, exportId and baseRevision of the actual working document.
+- Include minimal title/rating/classification context needed for taste-based priority proposals, not notes, historical metadata, timestamps, progress, file handles or unrelated preferences. Explain user sharing outside Filmerra.
 - Ask the LLM for strict response JSON only, echoing contract identifiers and only proposed fields per stable ID. Uncertain values remain blank. No external API or automatic transfer.
 
 ## Import and diff
@@ -23,6 +23,8 @@ Read PRD.md section 6 and inspect the current schema. Keep the enrichment contra
 - Apply selected valid fills and approved vocabulary additions atomically through the normal domain mutation and local save contract. Preserve IDs, records, personal ratings/status/progress and all nonblank values. Never claim file saved before confirmed persistence.
 
 ## Tests
-Use synthetic fixtures. Cover valid partial fill, existing value and immutable-field protection, unauthorized/malformed fields, duplicate/unknown IDs, wrong dataset/export/version, stale revisions and edits between preview/apply, independent vocabularies, declined/new tag approval, selective approval, cancellation, zero changes, malformed/fenced JSON and save failure. Verify no forbidden mutation enters active document. Run project checks and an actual export → import → review → apply synthetic journey where possible.
+Use synthetic fixtures. Cover valid partial fill, existing value and immutable-field protection, unauthorized/malformed fields, duplicate/unknown IDs, wrong dataset/export/version, stale revisions and edits between preview/apply, independent vocabularies, starter label acceptance, declined/novel tag approval, selective approval, cancellation, zero changes, malformed/fenced JSON and save failure. Verify no forbidden mutation enters active document. Run project checks and an actual export → import → review → apply synthetic journey where possible.
 
 Done when only approved eligible blank fields can change, and the app can recover safely from storage failure.
+
+Reject v1 response envelopes and S–D watch priorities (personal rating stays S–D). Existing/default labels may be selected directly; truly novel ones require separate approval. Persist only tags from approved fills; never silently expand existing stored vocabularies or send legacy metadata.

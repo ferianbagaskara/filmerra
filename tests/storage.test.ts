@@ -1,5 +1,6 @@
 import { IDBFactory, IDBObjectStore, IDBOpenDBRequest } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import v1 from './fixtures/legacy-v1.json'
 import fixture from '../example-filmerra-data.json'
 import {
   ConflictError, MAX_BYTES, parseDocument, readCopy, readPrevious, writeCopy,
@@ -63,7 +64,7 @@ test('edits require the same library and a newer revision', async () => {
 
 test('invalid or oversized input cannot replace an active copy', async () => {
   await writeCopy(initial, null, false)
-  for (const invalid of ['{', JSON.stringify({ ...fixture, schemaVersion: 2 }),
+  for (const invalid of ['{', JSON.stringify({ ...fixture, schemaVersion: 3 }),
     initial.replace('{', '{"__proto__":{},')]) {
     await expect(writeCopy(invalid, initial, true)).rejects.toThrow()
   }
@@ -147,4 +148,24 @@ test('another app with the same store and key stays isolated', async () => {
     }
   })
   expect(result).toBe('untouched')
+})
+
+test('v1 raw browser baseline is unchanged on read and first canonical edit requires exact compare-and-swap',async()=>{
+  const raw=JSON.stringify(v1)+'\n'
+  await seed('filmmi',raw)
+  const converted=parseDocument((await readCopy())!)
+  expect(await readCopy()).toBe(raw)
+  expect(await readPrevious()).toBeNull()
+  await expect(writeCopy(raw,null,false)).rejects.toThrow()
+  const next=JSON.stringify({...converted,revision:converted.revision+1})
+  await expect(writeCopy(next,raw.trim(),false)).rejects.toThrow(ConflictError)
+  await writeCopy(next,raw,false)
+  expect(parseDocument((await readCopy())!).titles).toEqual(converted.titles)
+})
+test('confirmed replacement keeps exact prior v1 bytes recoverable',async()=>{
+  const raw=JSON.stringify(v1)+'\n'
+  await seed('filmmi',raw)
+  await writeCopy(initial,raw,true)
+  expect(await readPrevious()).toBe(raw)
+  expect(parseDocument((await readPrevious())!).titles[0]?.legacy).toMatchObject({runtimeMinutes:102})
 })

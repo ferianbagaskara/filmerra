@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { episodeOptions, localDate, logEpisode, markWatched } from '../domain/overview'
+import { episodeOptions, logEpisode, markWatched } from '../domain/overview'
 import type { Title } from '../domain/document'
 
 export function ProgressDialog({ title, disabled, onSave, onClose, restoreFocus }: {
@@ -12,7 +12,6 @@ export function ProgressDialog({ title, disabled, onSave, onClose, restoreFocus 
 }) {
   const options = title.type === 'Series' ? episodeOptions(title) : []
   const [season, setSeason] = useState(options.length === 1 ? String(options[0]?.season) : '')
-  const [date, setDate] = useState(() => localDate(new Date()))
   const [error, setError] = useState('')
   const series = title.type === 'Series'
 
@@ -20,7 +19,7 @@ export function ProgressDialog({ title, disabled, onSave, onClose, restoreFocus 
     event.preventDefault()
     if (disabled) return
     try {
-      onSave(series ? logEpisode(title, Number(season), date) : markWatched(title, date))
+      onSave(series ? logEpisode(title, Number(season)) : markWatched(title))
       onClose()
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not save progress.')
@@ -47,10 +46,6 @@ export function ProgressDialog({ title, disabled, onSave, onClose, restoreFocus 
                 </option>)}
               </select>
             </div>}
-            <div className="editor-field editor-wide">
-              <label htmlFor="progress-date">Viewing date</label>
-              <input id="progress-date" type="date" required value={date} onChange={event => setDate(event.target.value)} />
-            </div>
             {!series && <p className="text-ink-muted editor-wide">This will mark the movie as Completed.</p>}
           </div>
           {error && <p role="alert" className="editor-error editor-action-error">{error}</p>}

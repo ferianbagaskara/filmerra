@@ -8,13 +8,15 @@ The production build goes to `dist` and uses the GitHub Pages base path `/filmer
 
 ## Library compatibility and migration
 
-The active working copy lives in IndexedDB. Preserve the legacy storage keys, JSON formats, dataset IDs, and revisions across upgrades. Existing backups remain valid. Existing enrichment files still have to match the active export, dataset, and revision checks.
+The active working copy lives in IndexedDB. Preserve the legacy storage keys, dataset IDs, revisions, timestamps, historical values and exact raw baselines across upgrades. Version 2 is canonical; strict v1 conversion is read-compatible, without writing at boot. Linked v1 files remain unchanged until a real edit. Confirmed replacement preserves previous raw bytes. Existing v1 backups remain valid; older v1-only releases cannot read v2 exports. Enrichment contract v2 requires a fresh export; v1 responses are rejected. See PRD for the archival shape and migration/size rules.
 
 A path change on the same origin can reopen the browser copy in the same profile. For a move to another origin or browser profile, transfer the library manually.
 
-1. In the original browser profile, open **Files** → **Export JSON** and keep the downloaded backup.
-2. At the destination, export any library already open there first. Use **Open JSON** in **Library** or **Files** to select the original backup. Check the title count, dataset ID, and revision in the preview before choosing **Open library**.
+1. In the original browser profile, open **Files** → **Download backup JSON** and keep the downloaded backup.
+2. At the destination, export any library already open there first. Use **Close / Switch file** and the open/import controls to select the original backup. Check the title count, dataset ID, and revision in the preview before choosing **Open library**.
 3. Reload and confirm that the titles are present. Keep the original backup and browser copy until you’ve verified the move. Set your theme again if needed.
+
+The normal browser suite includes a synthetic v1 IndexedDB-profile migration. For an actual prior build, set `FILMERRA_V1_DIST=/absolute/path/to/prior/dist` and run `node scripts/migration.mjs` after building the new app. It checks exact raw baseline preservation, first edit, recovery, theme and sibling storage.
 
 To verify the rename locally, build Filmerra and run `node scripts/rebrand.mjs <old-build-directory>` with a retained pre-rename production build and Chromium available. The check creates a synthetic library in an isolated browser profile.
 

@@ -33,7 +33,7 @@ Apply CSS semantic tokens in `src/styles/index.css` using Tailwind v4 CSS-first 
 
 Semantic pairings:
 - Status pills use a neutral outlined surface with explicit status text and a small semantic dot: Completed emerald (#16805B light / #34D399 dark), Watching amber (#AC7F13 / #E4B443), Not Started sky (#3988BA / #4BA3D7), On Hold taupe (#997D65 / #B79A83), Dropped rose (#D96178 / #F09AAD).
-- Personal rating S/A/B/C/D uses compact semantic tier fills (yellow/emerald/sky/taupe/rose respectively), dark ink on bright colors, and the exact tier letter. Watch priority S–D uses a neutral outlined pill with a semantic dot. Rating and priority remain independent, with their distinct meanings available to assistive technology.
+- Personal rating S/A/B/C/D uses compact semantic tier fills (yellow/emerald/sky/taupe/rose respectively), dark ink on bright colors, and the exact tier letter. Watch priority P1–P5 uses a neutral outlined pill with a semantic dot. Rating and priority remain independent, with their distinct meanings available to assistive technology.
 - File status uses distinct labeled dots: linked disk saved (emerald), browser-only Local draft (sky), pending activity (amber), unsaved/recovery (rose). Do not claim a disk save in browser-only mode.
 - Chart bars may share status and rating colors, with explicit text counts. Nonsemantic charts use neutral bars. Color alone never conveys meaning.
 
@@ -43,9 +43,9 @@ Semantic pairings:
 
 - Locally bundled Plus Jakarta Sans weights 400/500/600/700, system sans fallback.
 - Main page heading 20px / 600 / 26px line height; metric 30px / 700 desktop and 23px mobile; section heading 16px / 600 / 22px line height; body and controls 14px / 400–500 (primary actions 600); metadata 12px (11px for dense mobile KPI details). Use readable line heights and wrap long real data instead of clipping it.
-- Tabular lining numerals for counts, episode numbers, fractions, dates and durations. Align numeric columns; don't use monospace except actual technical text.
+- Tabular lining numerals for counts, episode numbers, fractions and creation dates. Align numeric columns; don't use monospace except actual technical text.
 - Desktop cards 24px radius, mobile cards 16px, inputs/table wrappers 12px, nav/button/badge pills fully rounded; 1px subtle borders, no heavy shadows.
-- 4/8/12/16/20/24/32px spacing. Use a 16px section/grid gap, 20px desktop/16px mobile card padding, 12px gap after the compact page heading, and 40px desktop / 44px touch interactive controls. The standard KPI row starts at y=128px on desktop (82px header + 8px top + 26px heading + 12px gap); sample labels share the heading row. KPI cards have a 156px minimum height desktop, 138px on two-column mobile and 112px on the narrow single-column layout; grow to fit genuine runtime coverage or long values.
+- 4/8/12/16/20/24/32px spacing. Use a 16px section/grid gap, 20px desktop/16px mobile card padding, 12px gap after the compact page heading, and 40px desktop / 44px touch interactive controls. The standard KPI row starts at y=128px on desktop (82px header + 8px top + 26px heading + 12px gap); sample labels share the heading row. KPI cards have a 156px minimum height desktop, 138px on two-column mobile and 112px on the narrow single-column layout; grow to fit long values or meaningful detail.
 - Lucide line icons 16–20px with consistent stroke; use only to identify actions or meaningful statuses.
 
 ## 4. App shell
@@ -57,9 +57,9 @@ Tablet and mobile: switch desktop navigation to a centered floating bottom dock 
 ## 5. Page patterns
 
 ### Overview
-- Four neutral KPI cards (Total titles, Completed, Watching, Known watch time), grouped in one responsive grid with aligned label/number baselines. Show only real counts, completion progress against all titles and runtime coverage as covered/total completed movies and covered/total watched episodes, plus the explicitly estimated series portion; no decorative icon tiles.
+- Four neutral KPI cards (Total titles, Completed, Watching, Watchlist), grouped in one responsive grid with aligned label/number baselines. Show only real counts, completion progress against all titles and the default Not Started watchlist count; no decorative icon tiles.
 - Continue watching: compact cards in a responsive two-column group, title, last recorded season/episode, episode count/progress only when known, one meaningful quick action ("Log episode" or "Mark watched") in a separated footer. Title and existing progress/metadata remain an accessible edit target. No player controls or fake real-time remaining time.
-- Recently watched: title, date, rating, category and watching experience. No image or empty cover placeholder. Use concise metadata and separate category/experience when necessary.
+- Recently added: title, actual creation date, rating, category and watching experience. No image or empty cover placeholder. Use concise metadata and separate category/experience when necessary.
 - Viewing breakdown: compact labeled count bars; no ornamental charts or gradients. Desktop lower sections side by side, stack mobile.
 
 ### Library
@@ -71,12 +71,12 @@ Tablet and mobile: switch desktop navigation to a centered floating bottom dock 
 - Same library visual grammar with title, type, user-controlled priority, categories, experience, status and relevant edit/start action. No automatic ranking or recommendation feed. Only one source of library rows.
 
 ### Insights
-- Few useful, labeled visuals: completion and status breakdown, rating distribution, known viewing duration, top categories and experiences. Prefer simple accessible progress/bar components and explicit values; only add a chart library if needed. Avoid dashboards filled with small ornamental tiles. If Recharts used, explicit parent height, flat strokes, no gradients and accessible text alternatives.
+- Few useful, labeled visuals: completion and status breakdown, rating distribution, P1–P5 plus Unassigned watchlist distribution, aggregate known-count season progress with coverage, top S/A categories and experiences. Prefer simple accessible progress/bar components and explicit values; only add a chart library if needed. Avoid dashboards filled with small ornamental tiles. If Recharts used, explicit parent height, flat strokes, no gradients and accessible text alternatives.
 
 ### AI Sync (enrichment dialog)
 - Entry point: secondary AI Sync action in the file status menu, plus a quiet Library Unanalyzed (needs enrichment) filter/count and shortcut. Keep + Add title as the only prominent top-bar CTA; do not add a fifth navigation tab or decorative AI KPI.
 - Step 1 Export & prompt: compact eligible-title and missing-field count, privacy explanation, readable prompt preview, Copy prompt and Download enrichment JSON secondary buttons, primary Copy prompt + JSON.
-- Step 2 Import & review: paste JSON or choose file, clear validation errors, stale response guidance and counts for eligible, blocked and new vocabulary. Display title/field/before/after diff, individual selection and separate category/experience new-tag checkboxes. Blocked changes are read-only and labeled with the reason. Final lavender Apply approved fills action shows the number selected; disable when none or response stale.
+- Step 2 Import & review: paste JSON or choose file, clear validation errors, stale response guidance and counts for eligible, blocked and new vocabulary. Display title/field/before/after diff, individual selection and separate category/experience new-tag checkboxes. Blocked changes are read-only and labeled with the reason. Offer existing and starter vocabulary without rewriting stored tags; only novel labels require separate approval. Final lavender Apply approved fills action shows the number selected; disable when none or response stale.
 - Mobile: stacked before/after rows in a scrollable accessible dialog, clear focus and persistent footer; preserve text legibility and no horizontal overflow. No chat UI, AI mascots, gradients, recommendation cards or unnecessary animations.
 - On apply, show approved count and truthful file/working-copy status. Failed writes preserve recoverability and show an actionable error.
 

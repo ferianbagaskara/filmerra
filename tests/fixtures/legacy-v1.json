@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "datasetId": "00000000-0000-4000-8000-000000000001",
+  "revision": 2,
+  "updatedAt": "2026-01-01T00:00:00Z",
+  "titles": [
+    {
+      "id": "00000000-0000-4000-8000-00000000000a",
+      "title": "Paper Observatory",
+      "type": "Movie",
+      "releaseYear": 2024,
+      "watchStatus": "Completed",
+      "myRating": "A",
+      "watchPriority": null,
+      "category": ["Mystery", "Drama"],
+      "watchingExperience": ["Immersive"],
+      "runtimeMinutes": 102,
+      "lastWatchedOn": "2025-12-30",
+      "completedOn": "2025-12-30",
+      "notes": "The paper telescope scene stood out.",
+      "createdAt": "2025-12-30T12:00:00Z",
+      "updatedAt": "2025-12-30T12:00:00Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-00000000000b",
+      "title": "Cloudline Station",
+      "type": "Series",
+      "releaseYear": null,
+      "watchStatus": "Watching",
+      "myRating": null,
+      "watchPriority": "B",
+      "category": [],
+      "watchingExperience": [],
+      "seasonProgress": [
+        { "seasonNumber": 1, "episodesWatched": 8, "episodeCount": 8, "typicalEpisodeMinutes": 44 },
+        { "seasonNumber": 2, "episodesWatched": 3, "episodeCount": null, "typicalEpisodeMinutes": null }
+      ],
+      "lastWatchedOn": null,
+      "completedOn": null,
+      "notes": null,
+      "createdAt": "2026-01-01T00:00:00Z",
+      "updatedAt": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "vocabularies": {
+    "categories": ["Mystery", "Drama"],
+    "watchingExperiences": ["Immersive"]
+  }
+}

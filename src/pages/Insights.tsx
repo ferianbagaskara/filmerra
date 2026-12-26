@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { statuses, tiers, type Title } from '../domain/document'
+import { priorities, statuses, tiers, type Title } from '../domain/document'
 import { summarizeInsights } from '../domain/insights'
 
 const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 })
@@ -8,14 +8,15 @@ const number = new Intl.NumberFormat()
 function CountBars({ rows, max, semantic }: {
   rows: readonly { label: string, count: number }[]
   max: number
-  semantic?: 'status' | 'rating'
+  semantic?: 'status' | 'rating' | 'priority'
 }) {
   return <dl className="count-breakdown">
     {rows.map(({ label, count }) => <div key={label}>
       <dt>{label}</dt>
       <dd>{number.format(count)}</dd>
       <meter aria-hidden="true" value={count} max={max}
-        data-status={semantic === 'status' ? label : undefined} data-tier={semantic === 'rating' ? label : undefined}/>
+        data-status={semantic === 'status' ? label : undefined} data-tier={semantic === 'rating' ? label : undefined}
+        data-priority={semantic === 'priority' && label !== 'Unassigned' ? label : undefined}/>
     </div>)}
   </dl>
 }
@@ -44,7 +45,7 @@ export function Insights({ titles }: { titles: readonly Title[] | undefined }) {
   </section>
 
   return <>
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       <section className="panel" aria-labelledby="insights-status">
         <h2 id="insights-status">Completion and status</h2>
         <p><strong className="insight-rate">{percent.format(stats.completionRate)}</strong> complete ·{' '}
@@ -56,26 +57,33 @@ export function Insights({ titles }: { titles: readonly Title[] | undefined }) {
         <CountBars rows={[{ label: 'Movies', count: stats.movies }, { label: 'Series', count: stats.series }]}
           max={stats.total} />
       </section>
-      <section className="panel" aria-labelledby="insights-time">
-        <h2 id="insights-time">Known viewing time</h2>
-        <dl className="count-breakdown">
-          <div>
-            <dt>Movies</dt>
-            <dd>{stats.coveredMovies > 0 ? number.format(stats.movieMinutes) + ' min' : 'No recorded runtime'}</dd>
-          </div>
-          <div>
-            <dt>Series estimate</dt>
-            <dd>{stats.coveredEpisodes > 0 ? number.format(stats.seriesMinutes) + ' min' : 'No recorded runtime'}</dd>
-          </div>
-        </dl>
-        <p className="text-xs">Runtime coverage · {stats.coveredMovies} of {stats.completedMovies} completed movies ·{' '}
-          {stats.coveredEpisodes} of {stats.watchedEpisodes} watched episodes</p>
-      </section>
       <section className="panel" aria-labelledby="insights-ratings">
         <h2 id="insights-ratings">Personal ratings</h2>
         <p>{stats.rated} of {stats.total} titles rated</p>
         {stats.rated === 0 ? <p>No personal ratings recorded.</p> :
           <CountBars rows={tiers.map(label => ({ label, count: stats.ratingCounts[label] }))} max={stats.rated} semantic="rating" />}
+      </section>
+    </div>
+    <div className="grid gap-4 md:grid-cols-2">
+      <section className="panel" aria-labelledby="insights-priority">
+        <h2 id="insights-priority">Watchlist priorities</h2>
+        <p>{stats.watchlistTotal} not started {stats.watchlistTotal === 1 ? 'title' : 'titles'} · P1 is highest</p>
+        {stats.watchlistTotal === 0 ? <p>No titles on the default watchlist.</p> :
+          <CountBars rows={[...priorities, 'Unassigned' as const].map(label => ({label, count: stats.priorityCounts[label]}))}
+            max={stats.watchlistTotal} semantic="priority" />}
+      </section>
+      <section className="panel" aria-labelledby="insights-series">
+        <h2 id="insights-series">Series progress</h2>
+        {stats.seriesProgress.rate === null ? <p>No tracked seasons with a known episode count.</p> : <>
+          <p><strong className="insight-rate">{percent.format(stats.seriesProgress.rate)}</strong> watched ·{' '}
+            {number.format(stats.seriesProgress.watchedEpisodes)} of {number.format(stats.seriesProgress.totalEpisodes)} known episodes</p>
+          <CountBars rows={[{label: 'Watched', count: stats.seriesProgress.watchedEpisodes},
+            {label: 'Remaining', count: stats.seriesProgress.totalEpisodes - stats.seriesProgress.watchedEpisodes}]}
+            max={stats.seriesProgress.totalEpisodes}/>
+        </>}
+        <p>{stats.seriesProgress.knownSeasons} of {stats.seriesProgress.knownSeasons + stats.seriesProgress.unknownSeasons} tracked seasons have known episode counts.
+          Seasons without a known count are excluded from the episode total.</p>
+        <p>{stats.seriesProgress.trackedSeries} of {stats.series} series have season records.</p>
       </section>
     </div>
     <section className="panel" aria-labelledby="insights-taste">

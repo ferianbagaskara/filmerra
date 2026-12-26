@@ -18,18 +18,16 @@ const movie = (id, title, overrides) => ({
   id: '00000000-0000-4000-8000-00000000000' + id,
   title,
   watchStatus: 'Not Started',
-  lastWatchedOn: null,
-  completedOn: null,
   notes: null,
   ...overrides,
 })
 fixture.titles.push(
   movie('c', amber, {
-    myRating: 'C', watchPriority: 'A', category: ['Mystery'],
+    myRating: 'C', watchPriority: 'P2', category: ['Mystery'],
     createdAt: '2025-12-28T12:00:00Z', updatedAt: '2025-12-31T13:00:00Z',
   }),
   movie('d', birch, {
-    myRating: 'C', watchPriority: 'S', category: ['Drama'],
+    myRating: 'C', watchPriority: 'P1', category: ['Drama'],
     createdAt: '2025-12-31T14:00:00Z', updatedAt: '2025-12-31T14:00:00Z',
   }),
   movie('e', cedar, {
@@ -37,7 +35,7 @@ fixture.titles.push(
     createdAt: '2025-12-29T12:00:00Z', updatedAt: '2025-12-29T12:00:00Z',
   }),
   movie('f', delta, {
-    watchStatus: 'On Hold', myRating: 'B', watchPriority: 'B',
+    watchStatus: 'On Hold', myRating: 'B', watchPriority: 'P3',
     category: ['Mystery'], watchingExperience: [],
     createdAt: '2025-12-27T12:00:00Z', updatedAt: '2025-12-31T15:00:00Z',
   }),
@@ -158,7 +156,7 @@ try {
   assert(await field('Rating').isVisible(), 'Desktop filters are visible without expansion')
   await field('Rating').selectOption('C')
   await rows([amber, birch])
-  await field('Priority').selectOption('A')
+  await field('Priority').selectOption('P2')
   await field('Category').selectOption('Mystery')
   await field('Watching experience').selectOption('Immersive')
   await rows([amber])
@@ -169,7 +167,7 @@ try {
   await editor.getByRole('button', {name:'Cancel', exact:true}).click()
   await editor.waitFor({state:'hidden'})
   await rows([amber])
-  await field('Priority').selectOption('S')
+  await field('Priority').selectOption('P1')
   await page.getByText('No matching titles', {exact:true}).waitFor()
   await rows([])
   await button('Clear filters').first().click()

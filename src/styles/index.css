@@ -230,7 +230,12 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: 999px }
   .cell-label { @apply block text-ink-muted text-xs }
   header .primary { @apply px-0 }
 }
-.status-pill, .priority-badge, .rating-badge {
+.status-pill, .priority-badge, [data-priority="P1"] { --bar-color: var(--status-watching) }
+[data-priority="P2"] { --bar-color: var(--status-completed) }
+[data-priority="P3"] { --bar-color: var(--status-not-started) }
+[data-priority="P4"] { --bar-color: var(--status-held) }
+[data-priority="P5"] { --bar-color: var(--color-ink-muted) }
+.rating-badge {
   @apply inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold;
 }
 .status-pill, .priority-badge { @apply border border-hairline bg-elevated; }

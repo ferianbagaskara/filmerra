@@ -1,6 +1,6 @@
 # Filmerra — Product Requirements Document
 
-Status: v0.3 draft for review
+Status: approved MVP requirements, schema v2
 Product: Filmerra
 
 ## 1. Product direction
@@ -24,10 +24,10 @@ Exactly four primary views. All are derived from a single library; no separate d
 
 | View | Required behavior |
 |---|---|
-| Overview | Compact metrics: total titles, completed, watching, known watch time. Continue watching lists active titles, displays recorded progress and quick log/edit actions. Recently watched lists titles by explicitly recorded last-watched date. Viewing breakdown shows library by media type. Empty data shows a direct next action, not sample stats. |
+| Overview | Compact metrics: total titles, completed, watching, watchlist (Not Started). Continue watching lists active titles, displays recorded progress and quick log/edit actions. Recently added lists titles by actual creation timestamp. Viewing breakdown shows library by media type. Empty data shows a direct next action, not sample stats. |
 | Library | Search title, filter by media type, status, rating, priority, category and experience; combine filters; sort by title, recently added/updated, rating or priority. Desktop table; mobile cards. Open title details/edit from each row. Show matching result count, clear filters and an optional Needs enrichment filter. |
 | Watchlist | Derived list of Not Started titles and optional On Hold filter; user-controlled watch priority (manually entered or approved enrichment), sorting, editing, and start watching action. No automatic title selection or recommendation section. |
-| Insights | Completion counts/rate, status and media-type distribution, known viewing time by type, rating distribution, favorite categories and experiences among rated titles. Label sample size and handle missing fields; no inference or predictive recommendations. |
+| Insights | Completion counts/rate, status and media-type distribution, rating distribution, favorite categories and experiences among S/A-rated titles, Watchlist priority breakdown, and aggregate series progress with known episode-count coverage. Label sample size and handle missing fields; no inference or predictive recommendations. |
 
 ## 3. User workflows
 
@@ -38,19 +38,19 @@ Create a new empty library or open a validated Filmerra JSON. A demo library is 
 Required: title and media type. Default status = Not Started. Optional fields remain unset until the user enters them. Add/Edit form uses visible labels, inline validation and accessible dialog. Show duplicate warning for matching normalized title/type/year; user may keep distinct entries. Support deleting with explicit confirmation. Optional note is plain text.
 
 ### Viewing progress
-- Movie: status and optional runtime/last watched date; mark watched manually. Partial movie playback minutes are not required.
-- Series: user records current/last watched season and episode; optionally enters episode totals and typical episode runtime. One "Log episode" action advances recorded progress only after user confirmation of episode/season if necessary. Never guess season transitions or totals; if unspecified, show season/episode without a percentage.
+- Movie: status; mark watched manually. Do not require runtime or viewing dates.
+- Series: user records current/last watched season and episode; optionally enters episode totals. One "Log episode" action advances recorded progress only after user confirmation of episode/season if necessary. Never guess season transitions or totals; if unspecified, show season/episode without a percentage.
 - Status may be Not Started, Watching, On Hold, Completed, Dropped. Completed is explicit, not automatic simply because a season ends. Users may correct progress or reopen a title intentionally. A series still airing may be caught up without being Completed. A rewatch can be tracked by manually reopening a title; detailed rewatch history is out of scope.
 - Personal rating (experience after viewing) and watch priority (interest before/while watching) are independent. No mandatory rating on completion. Priority may be entered manually or suggested by BYO-LLM and explicitly approved by the user. Filmerra itself never automatically derives priority from rating or vice versa.
 
 ## 4. Data model (draft schema contract)
 
-Canonical versioned `filmerra-data.json`. Store values in English independently of display locale. Zod validation is authoritative at runtime; TypeScript types are inferred from schema. Use UUIDs for IDs and UTC ISO timestamp strings for instants; local date-only strings (YYYY-MM-DD) for dates selected by the user. Use explicit null for absent optional scalar values and empty arrays for unassigned tags. Schema v1 must reject malformed data, duplicate IDs, incompatible types or future versions without changing the active library.
+Canonical versioned `filmerra-data.json`. Store values in English independently of display locale. Zod validation is authoritative at runtime; TypeScript types are inferred from schema. Use UUIDs for IDs and UTC ISO timestamps for createdAt/updatedAt. Archived v1 viewing dates retain their original date-only values. Use explicit null for absent optional scalar values and empty arrays for unassigned tags. Both strict supported readers must reject malformed data, duplicate IDs, incompatible types or future versions without changing the active library.
 
 ### Document
 | Field | Type / rule |
 |---|---|
-| schemaVersion | integer, 1 |
+| schemaVersion | integer, 2 (canonical); version 1 is read-compatible via explicit conversion |
 | datasetId | stable UUID, created once |
 | revision | nonnegative integer, increases on each committed document mutation; persist with each saved revision |
 | updatedAt | valid ISO instant |
@@ -67,32 +67,36 @@ Canonical versioned `filmerra-data.json`. Store values in English independently 
 | releaseYear | integer, optional; no fabricated year |
 | watchStatus | Not Started, Watching, On Hold, Completed, Dropped |
 | myRating | S — Best, A — Great, B — Good, C — Bad, D — Trash, or null |
-| watchPriority | S — Must Watch, A — Highly Interested, B — Worth Watching, C — Low Priority, D — Optional, or null; manually assigned or user-approved enrichment |
+| watchPriority | P1 — Must Watch, P2 — High, P3 — Medium, P4 — Low, P5 — Optional, or null; manually assigned or user-approved enrichment |
 | category | array of unique tags, editable independent vocabulary |
 | watchingExperience | array of unique tags, editable independent vocabulary |
-| runtimeMinutes | positive whole number or null for Movie |
-| seasonProgress | Series only: array of records containing seasonNumber, episodesWatched (zero allowed), episodeCount (optional), typicalEpisodeMinutes (optional); preserve recorded previous seasons if user tracks them |
-| lastWatchedOn | optional local date string |
-| completedOn | optional local date string; set/clear through explicit status action |
+| seasonProgress | Series only: array of records containing seasonNumber, episodesWatched (zero allowed), episodeCount (optional); preserve recorded previous seasons if user tracks them |
+| legacy | optional archival metadata from v1: nonnull historical runtimeMinutes, lastWatchedOn, completedOn, and seasonRuntimes keyed by original seasonNumber; not a user-editable field |
 | notes | optional plain-text note |
 | createdAt / updatedAt | valid ISO instants |
 
-Use a discriminated union for movie/series records so movie-specific and series-specific fields cannot conflict. Treat season progress as an array of per-season records with unique positive season number; allow unknown count and runtime. Distinguish last recorded episode (episodesWatched) from next episode in UI. An explicit manual correction may jump to a later or earlier episode, but a quick-log action advances by one only. If the user changes title type and incompatible progress data would be removed, show the change and seek explicit confirmation. No episode-level viewing history or rewatch total in v1.
+Use a discriminated union for movie/series records so movie-specific and series-specific fields cannot conflict. Treat season progress as an array of per-season records with unique positive season number; allow unknown count. Distinguish last recorded episode (episodesWatched) from next episode in UI. An explicit manual correction may jump to a later or earlier episode, but a quick-log action advances by one only. If the user changes title type and incompatible progress data would be removed, show the change and seek explicit confirmation. No episode-level viewing history or rewatch total. Runtime and viewing dates are not active entry fields or metrics.
 
-Example vocabularies (not fixed enums):
-- Category: Action, Adventure, Animation, Comedy, Crime, Documentary, Drama, Fantasy, Horror, Mystery, Romance, Sci-fi, Thriller.
-- Watching experience: Immersive, Mind-bending, Thought-provoking, Emotional, Character-driven, Lighthearted, Relaxing, Fast-paced, Tense, Epic, Unsettling.
+Starter vocabulary (suggestions, not closed enums):
+- Category: Action, Adventure, Animation, Biography, Comedy, Crime, Documentary, Drama, Family, Fantasy, History, Horror, Music, Musical, Mystery, Romance, Sci-Fi, Sports, Thriller, War.
+- Watching experience: Fast-paced, Slow-burn, Immersive, Epic, Tense, Suspenseful, Emotional, Heartwarming, Character-driven, Mind-bending, Thought-provoking, Lighthearted, Relaxing, Disturbing, Feel-good.
 
-The same title may have multiple independent category and experience tags. Never require classification to add a title; allow editing vocabularies and titles without silently deleting existing tags. On rename or removal preview affected records before applying.
+New libraries start with these two independent vocabularies but no assigned tags. Existing libraries retain their exact stored vocabulary, assigned tags, spelling and order. Offer normalized-deduplicated suggestions from the existing stored vocabulary, assigned labels and starter set, preferring existing spelling. Only persist labels through an actual edit or selected approved AI fill. Custom tags remain free-form. Never require classification or silently relabel or remove existing tags.
+
+### Read compatibility and migration (v1 to v2)
+Strictly validate version 1 before conversion. Map priority S/A/B/C/D to P1/P2/P3/P4/P5, preserving null; personal ratings never change. Copy nonnull removed runtime/date values into optional strict per-title `legacy`: positive `runtimeMinutes`, original date-only `lastWatchedOn` and `completedOn`, and nonempty unique `seasonRuntimes` records containing original positive `seasonNumber` and `typicalEpisodeMinutes`. Preserve all other record fields, season counts and identifiers, dataset ID, revision, timestamp, settings and vocabularies. Null historical values need no archive. Archive survives ordinary edits, media/status transitions and progress; only explicit title deletion removes that record. New titles never generate archival metadata. Never expose/archive historical values in AI Sync.
+
+Decode into canonical v2 in memory without a boot-time data write; exact raw v1 bytes remain the working-copy and linked-file comparison baseline. Export v2; explicit confirmed replacements save validated v2 browser copies and keep the previous raw bytes for recovery. An opened linked v1 file is not rewritten merely to normalize it; a later authorized actual edit increments revision and writes validated v2 through existing exact-baseline checks. Reject unsupported future versions, malformed v1/v2, and migrations exceeding 10 MiB without truncation or replacing the original. Earlier releases that only support schema v1 cannot read canonical v2; keep an original v1 backup if downgrade is needed.
 
 ## 5. Metrics and derived rules
 
 - Total titles = number of unique library titles. Completed/Watching/Not Started counts use watchStatus. Completion rate = Completed / total titles (display 0 or empty when denominator is zero); clarify denominator.
 - Watchlist = Not Started records; On Hold optionally included by user filter, not duplicated into another array.
-- Known watch time = sum of runtimeMinutes for completed movies with known duration + sum(episodesWatched × typicalEpisodeMinutes) for tracked seasons where duration is known. Label series totals as estimates; omit missing runtimes and show coverage, never present unknown as measured zero. No double counting across views or repeated saves. Rewatch accounting is deferred.
+- Watchlist priority distribution: count P1–P5 and Unassigned across all Not Started titles; explicitly label denominator and exclude On Hold.
+- Aggregate series progress: sum watched and total episodes only across tracked seasons with a known total; show watched/remaining, percentage and covered/total tracked seasons plus series with records/total series. Unknown season counts do not contribute to either episode sum. No percentage when no known episode totals. Do not estimate time or date-based trends.
 - Series percentage = episodesWatched / episodeCount for that season only, when known; display "6 of 9 episodes" and clamp invalid progress by rejecting the edit, not silently mutating it.
 - Taste profile: top categories/experiences among S/A rated titles; count each distinct tag once per title, show number of titles, note multi-tag totals can exceed number of titles.
-- Recently watched uses lastWatchedOn (descending, deterministic tie-break); never substitute updatedAt as actual viewing date.
+- Recently added uses actual createdAt (descending with precise UTC instants and deterministic title/ID tie-break); edits and progress do not alter creation time.
 - All derived values are pure functions and independently tested, not persisted duplicate totals.
 
 ## 6. BYO-LLM enrichment (AI Sync)
@@ -105,18 +109,18 @@ A title needs enrichment when at least one of watchPriority, category or watchin
 
 | Field | Blank condition | Allowed proposal |
 |---|---|---|
-| watchPriority | null | One canonical priority tier |
+| watchPriority | null | One canonical P1–P5 priority |
 | category | [] | Nonempty, unique category tags |
 | watchingExperience | [] | Nonempty, unique experience tags |
 
-A nonblank field is never changed or appended to by AI Sync, even if the proposed value seems better. The user may edit it manually. Other fields are always read-only in this workflow: stable IDs, title, type, release year, watch status, myRating, episode/runtime progress, watched dates, notes and document metadata. AI output must not create, remove, reorder or replace titles. Category and experience vocabularies are independent.
+A nonblank field is never changed or appended to by AI Sync, even if the proposed value seems better. The user may edit it manually. Other fields are always read-only in this workflow: stable IDs, title, type, release year, watch status, myRating, season/episode progress, historical legacy metadata, notes, timestamps and document metadata. AI output must not create, remove, reorder or replace titles. Category and experience vocabularies are independent.
 
 ### Two-step workflow
-1. **Export & prompt.** Show the number of eligible titles and fields, explain what is shared, and offer Copy prompt, Download enrichment JSON, and Copy prompt + JSON. The prompt instructs the external LLM to use the existing highly rated and low-rated library context to infer suitable watch priority proposals, and use separate category/experience vocabularies. Never invent metadata or force a proposal if evidence is insufficient; leave it blank. The export is a dedicated, minimal JSON snapshot, not the full private backup; include title IDs, names, type, optional release year, rating, existing classifications and priorities, blank eligibility and live vocabularies. Omit notes, personal dates, file handles and irrelevant preferences. Display privacy notice because the user may share this file outside Filmerra.
+1. **Export & prompt.** Show the number of eligible titles and fields, explain what is shared, and offer Copy prompt, Download enrichment JSON, and Copy prompt + JSON. The prompt instructs the external LLM to use the existing highly rated and low-rated library context to infer suitable watch priority proposals, and prefer existing and starter labels from separate category/experience vocabularies. Never invent metadata or force a proposal if evidence is insufficient; leave it blank. The export is a dedicated, minimal JSON snapshot, not the full private backup; include title IDs, names, type, optional release year, rating, existing classifications and priorities, blank eligibility and effective vocabulary suggestions. Omit notes, timestamps, legacy metadata, progress, file handles and irrelevant preferences. Display privacy notice because the user may share this file outside Filmerra.
 2. **Import & review.** Accept raw JSON file or pasted JSON including a single Markdown JSON fence. Validate before displaying an editable diff: eligible blank-to-filled proposals, blocked/invalid proposals, and new vocabulary tags. Show title, field, before/after; allow selecting valid fields and separately approving each new tag in its respective vocabulary. No changes happen on import. The final Apply approved fills action commits only selected eligible proposals. Declining a new tag blocks that entire field unless a revised proposal is reviewed and approved.
 
 ### Enrichment contract
-- Use a separate versioned JSON contract, distinct from the library schema. Include contractVersion, datasetId, exportId, baseRevision and eligible IDs/fields in the export. Include a strict response template with contractVersion, datasetId, exportId, baseRevision and fills: an array of objects containing id and only proposed watchPriority, category and/or watchingExperience. No extra fields. A response may omit proposals for uncertain titles/fields.
+- Use separate enrichment contractVersion 2, distinct from the library schema; prior contractVersion 1 responses must be regenerated. Include contractVersion, datasetId, exportId, baseRevision and eligible IDs/fields in the export. Include a strict response template with contractVersion, datasetId, exportId, baseRevision and fills: an array of objects containing id and only proposed watchPriority, category and/or watchingExperience. No extra fields. A response may omit proposals for uncertain titles/fields.
 - Match stable IDs only; reject unknown/duplicate IDs, wrong dataset/export identity, unsupported contract, stale baseRevision, invalid JSON and oversized input before applying any changes. Present validation errors and offer a fresh export when needed.
 - For an otherwise valid response, reject unauthorized fields, nonblank-field edits, invalid enum values and malformed/duplicate tags at field level. Explain blocked proposals explicitly; no prohibited value enters the merge.
 - Before commit, recheck dataset and document revision (including unsaved committed edits), stable ID, blank eligibility, field/schema validity and vocabulary approval. If anything changed since export/review, require a fresh export rather than risk a stale write.
@@ -127,7 +131,7 @@ A nonblank field is never changed or appended to by AI Sync, even if the propose
 Use FINANS-inspired local-first data ownership, not Gimme's weaker transient draft mechanism:
 - IndexedDB durable working copy and namespaced keys; use File System Access API only where available and authorized for optional direct file saving. The file is a portable artifact, not a remote database.
 - Serialize saves, record revisions, detect external or multi-tab changes before overwriting, and retain a recoverable local working copy. Never claim file saved before write has been confirmed. Show export-only mode clearly when direct file support/permission is unavailable.
-- Validate size before reading, parse and validate without mutating active data, preview import/open and require confirmation for replacing a dirty library. Reject incompatible schemas, preserve recognized data on read/write, and preserve safe unknown metadata if schema explicitly supports it. No silent truncation or dropping of user fields.
+- Validate size before reading, parse and validate without mutating active data, preview import/open and require confirmation for replacing a dirty library. Reject incompatible schemas, strictly decode supported v1 on read without rewriting its baseline, preserve recognized v2 data on read/write, and preserve safe unknown metadata if schema explicitly supports it. No silent truncation or dropping of user fields.
 - Reset/repair only Filmerra-owned keys, database, caches and service worker registration under app scope. Never clear all origin storage/caches or unregister sibling service workers. GitHub Pages apps may share an origin.
 - Filmerra itself keeps personal data on device and never transmits it; the user may explicitly export minimal enrichment data and share it outside the app. No production remote calls, external fonts, tracking, or secrets. Use a restrictive production Content Security Policy, including connect-src 'none'; allow Vite development HMR only in development. Ignore personal JSON and backups in Git. Synthetic example file is allowed.
 - Browser data may be cleared; explain how to export a backup. Direct-file persistence is a progressive enhancement, not required for Safari/Firefox-like fallback.
@@ -147,7 +151,7 @@ FINANS previously experienced a blank page after updating an existing browser se
 - Add, edit, filter, rate, log progress, delete, export, and reopen sample synthetic data without losing edits.
 - AI Sync exports eligible IDs and minimal context, accepts raw/fenced JSON, previews the diff, applies only approved blank fills and explicitly approved vocabulary additions. Test bad/mismatched/stale responses, immutable fields, nonblank protection, duplicate/unknown IDs, cancellations, and changes occurring between review and apply.
 - Validate schema and duplicate IDs before activating an import; invalid import leaves active data unchanged.
-- Test no-data, partial data, unknown duration, series season boundaries, all statuses, date/timezone, and multi-tag metrics.
+- Test no-data, partial data, unknown episode totals, season boundaries, all statuses, creation-time order, legacy date storage, and multi-tag metrics.
 - Verify save failure, quota/permission errors, conflict, rapid edits/reload, and sibling storage isolation.
 - Mandatory upgrade regression: serve a previous build, create/edit synthetic records and preferences in a persistent browser profile, serve the next build at the same origin/base path, refresh/reopen without clearing browser state. Verify app opens, data survives, and sibling app storage is unchanged. Simulate missing entry script/chunk, stale assets, blocked/corrupted storage, denied permission, pending edits, failed retry and no reload loop.
 - Verify desktop 1440px, tablet, mobile ~390px, both themes and keyboard; no horizontal page overflow or hidden content beneath bottom nav.

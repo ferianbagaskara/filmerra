@@ -15,3 +15,5 @@ Start from package.json, PRD.md and DESIGN.md. Do not claim commands passed unle
 
 No deploy or public repo change is implied by verification.
 
+
+For schema/priority changes, verify both legacy and canonical fixtures, exact raw baseline/no boot rewrite, first real edit, existing-profile and previous-copy recovery, linked file conflicts, stale AI envelope rejection, vocabulary approvals, and derived metrics with unknown episode totals.

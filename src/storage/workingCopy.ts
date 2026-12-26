@@ -1,4 +1,4 @@
-import { documentSchema, type FilmerraDocument } from '../domain/document'
+import { documentSchema, migrateV1, type FilmerraDocument } from '../domain/document'
 
 export const MAX_BYTES = 10 * 1024 * 1024
 const storeName = 'documents'
@@ -11,7 +11,14 @@ export class ConflictError extends Error {
   }
 }
 
-export function parseDocument(raw: string): FilmerraDocument {
+export class MigrationSizeError extends Error {
+  constructor() {
+    super('This older library exceeds 10 MiB after conversion. Keep the original JSON; no data was removed.')
+    this.name = 'MigrationSizeError'
+  }
+}
+
+export function parseDocument(raw: string, allowLegacy = true): FilmerraDocument {
   if (raw.length > MAX_BYTES || new TextEncoder().encode(raw).length > MAX_BYTES) {
     throw new Error('The library exceeds the 10 MiB size limit.')
   }
@@ -22,8 +29,15 @@ export function parseDocument(raw: string): FilmerraDocument {
     throw new Error('The library is not valid JSON.')
   }
   const result = documentSchema.safeParse(value)
-  if (!result.success) throw new Error('Invalid or unsupported Filmerra library.')
-  return result.data
+  if (result.success) return result.data
+  if (allowLegacy && value !== null && typeof value === 'object' && 'schemaVersion' in value && value.schemaVersion === 1) {
+    let migrated: FilmerraDocument
+    try { migrated = migrateV1(value) }
+    catch { throw new Error('Invalid or unsupported Filmerra library.') }
+    if (new TextEncoder().encode(JSON.stringify(migrated)).length > MAX_BYTES) throw new MigrationSizeError()
+    return migrated
+  }
+  throw new Error('Invalid or unsupported Filmerra library.')
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -106,7 +120,7 @@ export function readPrevious() {
 }
 
 export async function writeCopy(raw: string, expected: string | null, backup: boolean): Promise<void> {
-  const next = parseDocument(raw)
+  const next = parseDocument(raw, false)
   if (!backup && expected !== null) {
     const last = parseDocument(expected)
     if (next.datasetId !== last.datasetId || next.revision <= last.revision) throw new ConflictError()

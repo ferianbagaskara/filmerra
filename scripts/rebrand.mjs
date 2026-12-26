@@ -7,6 +7,7 @@ import { argv, env } from 'node:process'
 import { URL } from 'node:url'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
+import { expectedMigration } from './migration-fixture.mjs'
 
 const [, , baseline, newBuild, newBase] = argv
 assert(baseline, 'Pass the directory of a pre-rebrand Filmmi production build.')
@@ -94,9 +95,9 @@ try {
   await page.locator('header img').evaluate(img => img.decode())
   await button('Edit Pre-rebrand library').waitFor()
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
-  assert.deepEqual((await exportLibrary()).buffer, backup.buffer)
+  assert.deepEqual(JSON.parse((await exportLibrary()).buffer.toString('utf8')), expectedMigration(original))
   await checkSiblingData()
-  console.log('Filmmi → Filmerra in one browser profile preserved the exact library, theme, and sibling data.')
+  console.log('Filmmi → Filmerra in one browser profile preserved library identity, archived historical fields, theme, and sibling data.')
 
   otherOrigin = await preview({ ...newPreview, preview: { host, port: 0 } })
   const otherUrl = otherOrigin.resolvedUrls.local[0]
@@ -110,8 +111,8 @@ try {
   await button('Edit Pre-rebrand library').waitFor()
   await page.reload()
   await button('Edit Pre-rebrand library').waitFor()
-  assert.deepEqual((await exportLibrary()).buffer, backup.buffer)
-  console.log('The original Filmmi export imported across origins and matched byte for byte after reload.')
+  assert.deepEqual(JSON.parse((await exportLibrary()).buffer.toString('utf8')), expectedMigration(original))
+  console.log('The original Filmmi export imported across origins and matched the expected v2 conversion after reload.')
 } finally {
   await profile.close()
   await otherOrigin?.close()

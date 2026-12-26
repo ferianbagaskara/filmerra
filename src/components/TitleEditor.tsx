@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, InputHTMLAttributes, ReactNode } from 'react'
-import { hasDuplicateTitle, priorityLabels, statuses, tiers, titleSchema } from '../domain/document'
+import { comparisonKey, hasDuplicateTitle, priorities, priorityLabels, statuses, suggestedVocabularies, tiers, titleSchema } from '../domain/document'
 import type { FilmerraDocument, SeasonProgress, Title } from '../domain/document'
 import '../styles/editor.css'
 
@@ -31,7 +31,6 @@ const seasonFields: ReadonlyArray<{ name: SeasonField; label: string; min: numbe
   { name: 'seasonNumber', label: 'Season number', min: 1, required: true },
   { name: 'episodesWatched', label: 'Episodes watched', min: 0, required: true },
   { name: 'episodeCount', label: 'Episode count', min: 1 },
-  { name: 'typicalEpisodeMinutes', label: 'Typical episode runtime (minutes)', min: 1 },
 ]
 
 function textValue(value: number | null | undefined) {
@@ -45,10 +44,9 @@ function optionalNumber(value: string) {
 function fieldError(name: string, code: string, message: string) {
   if (code === 'custom') return message
   if (name === 'title') return 'Enter a title.'
-  if (name === 'lastWatchedOn' || name === 'completedOn') return 'Enter a valid date.'
   const seasonField = seasonFields.find((field) => name.endsWith('.' + field.name))
   if (seasonField?.min === 0) return 'Enter zero or a positive whole number.'
-  if (seasonField || name === 'releaseYear' || name === 'runtimeMinutes') {
+  if (seasonField || name === 'releaseYear') {
     return 'Enter a positive whole number.'
   }
   return message
@@ -64,16 +62,12 @@ function initialDraft(title: Title | undefined) {
     watchPriority: title?.watchPriority ?? '',
     category: title?.category ?? [],
     watchingExperience: title?.watchingExperience ?? [],
-    runtimeMinutes: title?.type === 'Movie' ? textValue(title.runtimeMinutes) : '',
-    lastWatchedOn: title?.lastWatchedOn ?? '',
-    completedOn: title?.completedOn ?? '',
     notes: title?.notes ?? '',
     seasonProgress: title?.type === 'Series' ? title.seasonProgress.map((season, key) => ({
       key,
       seasonNumber: textValue(season.seasonNumber),
       episodesWatched: textValue(season.episodesWatched),
       episodeCount: textValue(season.episodeCount),
-      typicalEpisodeMinutes: textValue(season.typicalEpisodeMinutes),
     })) : [] as SeasonDraft[],
   }
 }
@@ -141,7 +135,7 @@ function TagEditor({
         disabled={!value.trim()} onClick={onAdd}>Add</button>
     </div>
     <datalist id={listId}>
-      {vocabulary.filter((tag) => !tags.includes(tag)).map((tag) => <option key={tag} value={tag} />)}
+      {vocabulary.filter((tag) => !tags.some(existing => comparisonKey(existing) === comparisonKey(tag))).map((tag) => <option key={tag} value={tag} />)}
     </datalist>
     {tags.length > 0 && <ul className="editor-tags" aria-label={label}>
       {tags.map((tag) => <li key={tag}>
@@ -154,6 +148,7 @@ function TagEditor({
 }
 
 export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorProps) {
+  const vocabularySuggestions = suggestedVocabularies(doc)
   const [initial] = useState(() => initialDraft(title))
   const [draft, setDraft] = useState(initial)
   const [pendingTags, setPendingTags] = useState({ category: '', watchingExperience: '' })
@@ -217,32 +212,21 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
   function selectMediaType(nextType: Title['type']) {
     const apply = () => {
       setDraft((current) => ({
-        ...current, type: nextType, runtimeMinutes: '', seasonProgress: [],
+        ...current, type: nextType, seasonProgress: [],
       }))
       setErrors({})
     }
-    const hasProgress = draft.type === 'Movie' ? draft.runtimeMinutes !== '' : draft.seasonProgress.length > 0
+    const hasProgress = draft.type === 'Series' && draft.seasonProgress.length > 0
     if (!hasProgress) {
       apply()
       return
     }
     ask({
       heading: 'Change media type?',
-      message: draft.type === 'Movie'
-        ? 'Changing this title to Series will remove the movie runtime when you save.'
-        : 'Changing this title to Movie will remove all recorded season progress when you save.',
+      message: 'Changing this title to Movie will remove all recorded season progress when you save.',
       action: 'Change media type',
       accept: apply,
     })
-  }
-
-  function selectWatchStatus(nextStatus: Title['watchStatus']) {
-    setDraft((current) => ({
-      ...current,
-      watchStatus: nextStatus,
-      completedOn: nextStatus === 'Completed' ? current.completedOn : '',
-    }))
-    clearError('completedOn')
   }
 
   function addSeason() {
@@ -251,7 +235,7 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
     while (existing.has(next)) next += 1
     const key = nextSeasonKey.current++
     change('seasonProgress', [...draft.seasonProgress, {
-      key, seasonNumber: String(next), episodesWatched: '0', episodeCount: '', typicalEpisodeMinutes: '',
+      key, seasonNumber: String(next), episodesWatched: '0', episodeCount: '',
     }])
   }
 
@@ -271,7 +255,7 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
   function tagsWithPending(name: TagField, issues: Errors) {
     const tag = pendingTags[name].trim()
     if (!tag) return draft[name]
-    if (draft[name].some((existing) => existing.toLowerCase() === tag.toLowerCase())) {
+    if (draft[name].some((existing) => comparisonKey(existing) === comparisonKey(tag))) {
       issues[name] = 'This tag is already assigned.'
       return draft[name]
     }
@@ -298,7 +282,7 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
     const issues: Errors = {}
     for (const element of event.currentTarget.elements) {
       if (element instanceof HTMLInputElement && element.validity.badInput) {
-        issues[element.name] = element.type === 'date' ? 'Enter a valid date.' : 'Enter a valid number.'
+        issues[element.name] = 'Enter a valid number.'
       }
     }
     const now = new Date().toISOString()
@@ -312,18 +296,16 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
       watchPriority: draft.watchPriority || null,
       category: tagsWithPending('category', issues),
       watchingExperience: tagsWithPending('watchingExperience', issues),
-      lastWatchedOn: draft.lastWatchedOn || null,
-      completedOn: draft.completedOn || null,
+      ...(title?.legacy ? {legacy:title.legacy} : {}),
       notes: title && draft.notes === initial.notes ? title.notes : draft.notes || null,
       createdAt: title?.createdAt ?? now,
       updatedAt: now,
       ...(draft.type === 'Movie'
-        ? { runtimeMinutes: optionalNumber(draft.runtimeMinutes) }
+        ? {}
         : { seasonProgress: draft.seasonProgress.map((season) => ({
             seasonNumber: optionalNumber(season.seasonNumber),
             episodesWatched: optionalNumber(season.episodesWatched),
             episodeCount: optionalNumber(season.episodeCount),
-            typicalEpisodeMinutes: optionalNumber(season.typicalEpisodeMinutes),
           })) }),
     })
     if (!result.success) {
@@ -413,13 +395,10 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
               onChange={(event) => change('releaseYear', event.target.value)} />
             <Field name="watchStatus" label="Watch status" error={errors.watchStatus}>
               {(bindings) => <select {...bindings} value={draft.watchStatus}
-                onChange={(event) => selectWatchStatus(event.target.value as Title['watchStatus'])}>
+                onChange={(event) => change('watchStatus', event.target.value as Title['watchStatus'])}>
                 {statuses.map((status) => <option key={status}>{status}</option>)}
               </select>}
             </Field>
-            {draft.type === 'Movie' && <TextField name="runtimeMinutes" label="Runtime (minutes)"
-              type="number" min={1} error={errors.runtimeMinutes} value={draft.runtimeMinutes}
-              onChange={(event) => change('runtimeMinutes', event.target.value)} />}
             {draft.type === 'Series' && <section className="editor-seasons editor-wide" aria-label="Season progress">
               <div className="editor-season-header">
                 <h3>Season progress</h3>
@@ -453,12 +432,12 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
               {(bindings) => <select {...bindings} value={draft.watchPriority}
                 onChange={(event) => change('watchPriority', event.target.value as Draft['watchPriority'])}>
                 <option value="">Unassigned</option>
-                {tiers.map((tier) => <option key={tier} value={tier}>{tier} — {priorityLabels[tier]}</option>)}
+                {priorities.map((tier) => <option key={tier} value={tier}>{tier} — {priorityLabels[tier]}</option>)}
               </select>}
             </Field>
             {([
-              { name: 'category', label: 'Category', vocabulary: doc.vocabularies.categories },
-              { name: 'watchingExperience', label: 'Watching experience', vocabulary: doc.vocabularies.watchingExperiences },
+              { name: 'category', label: 'Category', vocabulary: vocabularySuggestions.categories },
+              { name: 'watchingExperience', label: 'Watching experience', vocabulary: vocabularySuggestions.watchingExperiences },
             ] as const).map(({ name, label, vocabulary }) => <TagEditor key={name} name={name} label={label}
               value={pendingTags[name]} tags={draft[name]} vocabulary={vocabulary} error={errors[name]}
               onChange={(value) => {
@@ -471,11 +450,6 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
                 const target = form.current?.elements.namedItem(name)
                 if (target instanceof HTMLElement) target.focus()
               }} />)}
-            <TextField name="lastWatchedOn" label="Last watched" type="date" error={errors.lastWatchedOn}
-              value={draft.lastWatchedOn} onChange={(event) => change('lastWatchedOn', event.target.value)} />
-            {draft.watchStatus === 'Completed' && <TextField name="completedOn" label="Completed on" type="date"
-              error={errors.completedOn} value={draft.completedOn}
-              onChange={(event) => change('completedOn', event.target.value)} />}
             <Field name="notes" label="Notes" error={errors.notes} wide>
               {(bindings) => <textarea {...bindings} value={draft.notes} rows={3}
                 onChange={(event) => change('notes', event.target.value)} />}

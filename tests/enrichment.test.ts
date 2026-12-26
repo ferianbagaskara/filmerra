@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { documentSchema } from '../src/domain/document'
+import { documentSchema, suggestedVocabularies } from '../src/domain/document'
 import { applyProposal, createEnrichment, reviewProposal } from '../src/enrichment/proposal'
 
 const fixture = () => documentSchema.parse(JSON.parse(readFileSync('example-filmerra-data.json', 'utf8')))
@@ -25,17 +25,17 @@ describe('AI Sync', () => {
       watchingExperience: ['Immersive'], eligibleFields: ['watchPriority'],
     })
     expect(series.eligibleFields).toEqual(['category', 'watchingExperience'])
-    expect(session.snapshot.vocabularies).toEqual(doc.vocabularies)
+    expect(session.snapshot.vocabularies).toEqual(suggestedVocabularies(doc))
     expect(session.prompt).toContain(session.snapshot.exportId)
     expect(session.prompt).toContain('Filmerra enrichment snapshot')
     expect(session.prompt).toContain('Must Watch')
-    expect(JSON.stringify(session.snapshot)).not.toMatch(/notes|episodesWatched|lastWatchedOn|watchStatus|updatedAt/)
+    expect(JSON.stringify(session.snapshot)).not.toMatch(/notes|episodesWatched|lastWatchedOn|watchStatus|updatedAt|legacy|runtimeMinutes/)
   })
 
   it('previews fenced JSON, blocks forbidden fields and applies only selected valid fills', () => {
     const {doc, session, movie, series, response} = setup()
     const raw = '\x60\x60\x60json\n' + response([
-      {id: movie.id, myRating: 'D', watchPriority: 'A', category: ['New']},
+      {id: movie.id, myRating: 'D', watchPriority: 'P2', category: ['New']},
       {id: series.id, category: ['mystery'], watchingExperience: ['Immersive']},
     ]) + '\n\x60\x60\x60'
     const preview = reviewProposal(doc, session, raw)
@@ -47,7 +47,7 @@ describe('AI Sync', () => {
     const updated = applyProposal(doc, session, raw, keys, new Set())!
     expect(updated.revision).toBe(doc.revision + 1)
     expect(updated.titles).toEqual([
-      {...doc.titles[0], watchPriority: 'A', updatedAt: updated.updatedAt},
+      {...doc.titles[0], watchPriority: 'P2', updatedAt: updated.updatedAt},
       {...doc.titles[1], category: ['Mystery'], updatedAt: updated.updatedAt},
     ])
     expect(updated.vocabularies).toEqual(doc.vocabularies)
@@ -82,8 +82,8 @@ describe('AI Sync', () => {
     const raw = JSON.stringify({
       contractVersion, datasetId, exportId, baseRevision,
       fills: [
-        {id: movie.id, watchPriority: 'A'},
-        {id: duplicate.id, watchPriority: 'A'},
+        {id: movie.id, watchPriority: 'P2'},
+        {id: duplicate.id, watchPriority: 'P2'},
         {id: series.id, category: ['Mystery']},
       ],
     })
@@ -98,14 +98,14 @@ describe('AI Sync', () => {
     ])
     const updated = applyProposal(doc, session, raw, new Set([second.key]), new Set())
     expect(updated?.titles.map(title => [title.id, title.watchPriority])).toEqual([
-      [movie.id, null], [duplicate.id, 'A'], [series.id, 'B'],
+      [movie.id, null], [duplicate.id, 'P2'], [series.id, 'P3'],
     ])
   })
 
   it('rejects malformed envelopes, mismatched exports, and duplicate or unknown IDs', () => {
     const {doc, session, movie, response} = setup()
     for (const raw of [
-      'not JSON', '{}', response([], {contractVersion: 2}), response([], {extra: true}),
+      'not JSON', '{}', response([], {contractVersion: 1}), response([], {extra: true}),
       response([], {exportId: crypto.randomUUID()}), response([], {datasetId: crypto.randomUUID()}),
       response([], {baseRevision: doc.revision + 1}), response([{id: movie.id}, {id: movie.id}]),
       response([{id: crypto.randomUUID()}]), response([null]), ' '.repeat(10 * 1024 * 1024 + 1),
@@ -115,7 +115,7 @@ describe('AI Sync', () => {
 
   it('rejects ambiguous JSON members before validating the envelope or any fill', () => {
     const {doc, session, movie, series, response} = setup()
-    const valid = response([{id: movie.id, watchPriority: 'A'}])
+    const valid = response([{id: movie.id, watchPriority: 'P2'}])
     const withDuplicateRevision = valid.replace('"baseRevision":', '"baseRevision":0,"baseRevision":')
     const withDuplicateId = valid.replace('"id":', '"id":' + JSON.stringify(series.id) + ',"id":')
     const withEscapedDuplicateField = valid.replace('"watchPriority":', '"watchPriorit\\u0079":"D","watchPriority":')
@@ -127,7 +127,7 @@ describe('AI Sync', () => {
     }
     expect(doc).toEqual(fixture())
     expect(reviewProposal(doc, session, response([
-      {id: movie.id, watchPriority: 'A', notes: {category: 'ignored'}},
+      {id: movie.id, watchPriority: 'P2', notes: {category: 'ignored'}},
       {id: series.id, category: ['{ text with "category": and a backslash \\ }']},
     ])).fills).toHaveLength(2)
   })
@@ -151,7 +151,7 @@ describe('AI Sync', () => {
 
   it('requires a fresh export after edits or replacement between preview and apply', () => {
     const {doc, session, movie, response} = setup()
-    const raw = response([{id: movie.id, watchPriority: 'A'}])
+    const raw = response([{id: movie.id, watchPriority: 'P2'}])
     const {fills: [fill]} = reviewProposal(doc, session, raw)
     assert(fill)
     const edited = {...doc, revision: doc.revision + 1}
@@ -160,4 +160,20 @@ describe('AI Sync', () => {
       expect(() => applyProposal(next, session, raw, new Set([fill.key]), new Set())).toThrow(/fresh export/i)
     }
   })
+})
+
+it('offers starter vocabulary to existing libraries and persists only approved fills', () => {
+  const {doc,session,series,response}=setup()
+  const raw=response([{id:series.id,category:['sci-fi'],watchingExperience:['Slow-burn','Dreamlike']}])
+  const {fills,newTags}=reviewProposal(doc,session,raw)
+  expect(newTags.map(tag=>tag.value)).toEqual(['Dreamlike'])
+  const selected=new Set(fills.map(fill=>fill.key))
+  const updated=applyProposal(doc,session,raw,selected,new Set())!
+  expect(updated.titles[1]?.category).toEqual(['Sci-Fi'])
+  expect(updated.titles[1]?.watchingExperience).toEqual([])
+  expect(updated.vocabularies.categories).toEqual([...doc.vocabularies.categories,'Sci-Fi'])
+  expect(updated.vocabularies.watchingExperiences).toEqual(doc.vocabularies.watchingExperiences)
+  const all=applyProposal(doc,session,raw,selected,new Set(newTags.map(tag=>tag.key)))!
+  expect(all.vocabularies.watchingExperiences).toEqual([...doc.vocabularies.watchingExperiences,'Slow-burn','Dreamlike'])
+  expect(doc).toEqual(fixture())
 })

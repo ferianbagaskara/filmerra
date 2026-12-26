@@ -4,19 +4,19 @@ import { defaults, needsEnrichment, selectTitles, tagOptions } from '../src/doma
 import { titleSchema, type Title } from '../src/domain/document'
 
 const started = titleSchema.parse({
-  ...fixture.titles[0], title: 'Café  Observatory', watchStatus: 'Not Started', completedOn: null,
-  myRating: null, watchPriority: 'B', category: ['Mystery', 'Space  Opera'],
+  ...fixture.titles[0], title: 'Café  Observatory', watchStatus: 'Not Started',
+  myRating: null, watchPriority: 'P3', category: ['Mystery', 'Space  Opera'],
 })
 const held = titleSchema.parse({
   ...fixture.titles[1], title: 'Cloudline Café', watchStatus: 'On Hold',
-  myRating: 'S', watchPriority: 'A', category: ['mystery'], watchingExperience: ['Quiet'],
+  myRating: 'S', watchPriority: 'P2', category: ['mystery'], watchingExperience: ['Quiet'],
 })
 const watching = titleSchema.parse({
-  ...fixture.titles[1], id: '00000000-0000-4000-8000-00000000000c', watchPriority: 'S',
+  ...fixture.titles[1], id: '00000000-0000-4000-8000-00000000000c', watchPriority: 'P1',
 })
 const dropped = titleSchema.parse({
   ...fixture.titles[0], id: '00000000-0000-4000-8000-00000000000d', title: 'Drift',
-  watchStatus: 'Dropped', completedOn: null,
+  watchStatus: 'Dropped',
 })
 const titles: readonly Title[] = Object.freeze([watching, held, started, dropped])
 
@@ -24,7 +24,7 @@ test('combines title substring search with the independent Library filters', () 
   const library = defaults(false)
   expect(selectTitles(titles, {
     ...library, search: '  CAFE\u0301   Observ ', type: 'Movie', status: 'Not Started',
-    rating: 'unset', priority: 'B', category: 'SPACE opera', experience: 'immersive',
+    rating: 'unset', priority: 'P3', category: 'SPACE opera', experience: 'immersive',
   }, false)).toEqual([started])
   expect(selectTitles(titles, { ...library, search: 'café', type: 'Series' }, false)).toEqual([held])
   expect(selectTitles(titles, { ...library, search: 'telescope' }, false)).toEqual([])
