@@ -154,3 +154,45 @@ nav a[aria-current] { @apply bg-pill-active text-pill-ink }
   .records td span { @apply text-ink-muted }
   header .primary { @apply px-0 }
 }
+
+/* Shared app-family chrome and first-run connection gate. */
+.shell-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+@media (width >= 48rem) {
+  .shell-grid { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); }
+  .shell-grid nav { @apply rounded-full border border-hairline bg-canvas p-1; }
+}
+@media (width >= 48rem) and (width < 65rem) {
+  .shell-grid { grid-template-columns: auto auto 1fr; gap: .5rem; }
+  .shell-grid nav a { padding-inline: .5rem; }
+  .file-status > span:nth-child(2) { max-width: 6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.header-icon { @apply bg-surface border border-hairline; }
+.file-status { @apply bg-surface border border-hairline px-3 gap-2 text-xs; white-space: nowrap; }
+.file-dot { @apply size-2 rounded-full bg-ink-muted shrink-0; }
+.header-menu { @apply absolute right-0 top-full mt-2 z-20 rounded-2xl border border-hairline bg-surface p-3; width: min(19rem, calc(100vw - 2rem)); }
+.settings-menu { width: max-content; max-width: calc(100vw - 2rem); }
+.menu-row { @apply w-full justify-start rounded-xl px-3 gap-2 text-left; }
+.file-menu p { @apply text-xs text-ink-muted leading-relaxed mt-1; overflow-wrap: anywhere; }
+.file-menu .actions { @apply grid gap-1 mt-2; }
+.file-menu .actions button { @apply w-full justify-start rounded-xl border-0 px-3; }
+.gate-wrap { @apply flex justify-center items-start; min-height: calc(100dvh - 4rem); padding-top: clamp(2rem, 10vh, 6rem); padding-bottom: 2rem; }
+.gate-card { @apply w-full max-w-lg rounded-2xl md:rounded-3xl border border-hairline bg-surface p-6 md:p-8; }
+.gate-card h1 { @apply text-xl md:text-2xl; }
+.gate-card .actions { @apply grid gap-2; }
+.gate-card .actions button { @apply w-full px-4; }
+.gate-card .actions button:not(.primary) { @apply bg-canvas; }
+.gate-privacy { @apply mt-5 pt-4 border-t border-hairline text-xs leading-relaxed text-ink-muted; }
+@media (width < 48rem) {
+  .file-status { @apply px-2 gap-1; }
+  .file-status > span:nth-child(2) { max-width: 5.5rem; overflow: hidden; text-overflow: ellipsis; }
+  .file-menu { position: fixed; inset-inline: 1rem; top: 4rem; width: auto; }
+}
+@media (width < 24rem) {
+  .shell-grid > div:first-child { font-size: 12px; gap: .25rem; }
+  .shell-grid > div:first-child img { width: 20px; height: 20px; }
+  .file-status > span:nth-child(2) { max-width: 4rem; }
+  .file-status { padding-inline: .375rem; }
+  .shell-grid > div:last-child { gap: 0; }
+  .shell-grid .file-status { min-width: 0; }
+}
+.gate-link { @apply text-xs font-medium text-ink-muted underline underline-offset-4; }

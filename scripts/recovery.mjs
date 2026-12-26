@@ -13,7 +13,7 @@ export async function verifyRecovery(browser, url) {
     assert.match(await page.locator('#message').innerText(), /check your connection/i)
     await page.unroute('**/*.js')
     await retry.click()
-    await page.locator('nav').waitFor()
+    await page.getByRole('heading', {name:'Your local-first movie and series library'}).waitFor()
 
     const handled = await page.evaluate(() => {
       localStorage.setItem('sibling', 'safe')
@@ -23,7 +23,7 @@ export async function verifyRecovery(browser, url) {
     await retry.waitFor()
     assert(await retry.evaluate(link => link === document.activeElement))
     await retry.click()
-    await page.locator('nav').waitFor()
+    await page.getByRole('heading', {name:'Your local-first movie and series library'}).waitFor()
     assert.equal(await page.evaluate(() => localStorage.getItem('sibling')), 'safe')
   } finally {
     await page.close()

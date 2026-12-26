@@ -1,3 +1,4 @@
+import { switchTheme } from './theme.mjs'
 import assert from 'node:assert/strict'
 import { env } from 'node:process'
 import { Buffer } from 'node:buffer'
@@ -109,7 +110,7 @@ try {
   await stale.close()
   await page.reload()
   await button('Edit Fresh copy').waitFor()
-  await button('Switch to dark mode').click()
+  await switchTheme(page, 'dark')
   await page.setViewportSize({width:768,height:900})
   await page.screenshot({path:'.local/library-tablet-dark.png'})
   await button('Edit Fresh copy').click()

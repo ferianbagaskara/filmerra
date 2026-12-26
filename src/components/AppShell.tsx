@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
-import { Moon, Sun, Plus } from 'lucide-react'
+import { ChevronDown, Plus } from 'lucide-react'
 import { useLibrary } from '../store/useLibrary'
 import { Library } from '../pages/Library'
 import { Overview } from '../pages/Overview'
 import { Insights } from '../pages/Insights'
 import { Files } from './Files'
+import { ConnectionGate } from './ConnectionGate'
+import { SettingsMenu } from './SettingsMenu'
 import { TitleEditor } from './TitleEditor'
 import { readTheme, saveTheme } from '../lib/startup/theme'
 import { currentView, views } from '../pages/views'
@@ -25,8 +27,12 @@ export function AppShell() {
   const [theme, setTheme] = useState(() =>
     readTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
   const [saved, setSaved] = useState(true)
-  const next = theme === 'light' ? 'dark' : 'light'
-  const Icon = next === 'dark' ? Moon : Sun
+  const welcome = !doc && !library.dirty
+  const recovery = library.dirty || !!library.candidate || phase === 'blocked' || phase === 'damaged'
+  const status = library.dirty ? 'Unsaved changes' : phase === 'saving' ? 'Saving…' : phase === 'reading' ? 'Reading…' : library.fileStatus
+  const fileMenu = doc && library.files && !recovery
+  const fileTrigger = useRef<HTMLButtonElement>(null)
+  const fileArea = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -37,7 +43,19 @@ export function AppShell() {
     navigate()
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
-  useEffect(() => { document.title = view.name + ' · Filmerra' }, [view])
+  useEffect(() => { document.title = welcome ? 'Filmerra' : view.name + ' · Filmerra' }, [view, welcome])
+  useEffect(() => {
+    if (!fileMenu || syncOpen || editor) return
+    function outside(event: PointerEvent) {
+      if (event.target instanceof Node && !fileArea.current?.contains(event.target)) library.dismissFiles()
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape') { library.dismissFiles(); fileTrigger.current?.focus() }
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
+  }, [fileMenu, library, syncOpen, editor])
 
   function openSync(event: MouseEvent<HTMLButtonElement>) {
     if (!doc || phase !== 'ready' || library.candidate || editor) return
@@ -48,25 +66,26 @@ export function AppShell() {
   }
 
   return <>
-    <header className="sticky top-0 z-10 border-b border-hairline bg-surface">
-      <div className="wrap grid grid-cols-[1fr_auto] items-center md:grid-cols-[1fr_auto_1fr] h-16">
+    <header className={welcome ? "bg-canvas" : "sticky top-0 z-10 border-b border-hairline bg-surface"}>
+      <div className={welcome ? "wrap flex h-16 items-center justify-between" : "wrap shell-grid items-center h-16"}>
         <div className="flex items-center gap-2 text-base font-bold">
           <img width="24" height="24" src={import.meta.env.BASE_URL + 'frame.svg'} alt="" />Filmerra
         </div>
-        <nav aria-label="Main">
+        {!welcome && <nav aria-label="Main">
           {views.map(({name, icon: Tab}) =>
             <a key={name} href={'#' + name.toLowerCase()} aria-current={view.name === name ? 'page' : undefined}>
               <Tab className="md:hidden" size={19} aria-hidden />{name}
             </a>)}
-        </nav>
+        </nav>}
         <div className="flex justify-self-end items-center gap-1">
-        {(doc || (!catalog && phase === 'ready')) && <button disabled={library.busy || library.dirty || !!library.candidate}
-          onClick={() => { if (!doc) location.hash = 'library'; else library.toggleFiles() }}
-          aria-expanded={library.files}>Files</button>}
-        <button aria-label={'Switch to ' + next + ' mode'}
-          onClick={() => { setTheme(next); setSaved(saveTheme(next)) }}>
-          <Icon size={19} aria-hidden />
-        </button>
+        {!welcome && <div className="relative" ref={fileArea}>
+          <button ref={fileTrigger} aria-label="Files" className="file-status" disabled={library.busy || library.dirty || !!library.candidate}
+            onClick={library.toggleFiles} aria-expanded={!!fileMenu}>
+            <span className="file-dot" aria-hidden/><span aria-live="polite">{status}</span><ChevronDown size={14} aria-hidden/>
+          </button>
+          {fileMenu && <div className="header-menu file-menu"><Files library={library} onSync={openSync} menu/></div>}
+        </div>}
+        <SettingsMenu theme={theme} toggle={() => { const next = theme === 'light' ? 'dark' : 'light'; setTheme(next); setSaved(saveTheme(next)) }}/>
         {doc && <button className="primary gap-1" aria-label="Add title"
           disabled={phase !== 'ready' || !!library.candidate}
           onClick={() => library.setEditor('new')}><Plus size={17} aria-hidden/>
@@ -74,24 +93,28 @@ export function AppShell() {
         </div>
       </div>
     </header>
-    <main className="wrap">
+    {!saved && welcome && <p role="status" className="wrap">Theme changed for this page only. Browser storage is unavailable.</p>}
+    {welcome ? <ConnectionGate library={library} onSync={openSync}/> : <main className="wrap">
       {!saved && <p role="status">Theme changed for this page only. Browser storage is unavailable.</p>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 ref={heading} tabIndex={-1} aria-live="polite">{view.name}</h1>
-        <span className="text-xs font-medium" aria-live="polite">{library.dirty ? 'Unsaved changes' :
-          phase === 'saving' ? 'Saving…' : phase === 'loading' ? 'Opening…' :
-          phase === 'reading' ? 'Reading…' : doc ? 'Working copy saved' : ''}</span>
+
       </div>
+      {library.sample && <p className="text-xs text-ink-muted mt-2">Example library · synthetic records</p>}
       {phase === 'ready' && receipt && receipt.doc === doc && <p role="status">
         {receipt.count} approved {receipt.count === 1 ? 'fill' : 'fills'} saved to the browser working copy.
       </p>}
-      {(library.files || library.dirty || library.candidate || phase === 'blocked' || phase === 'damaged' ||
-        (!doc && catalog)) && <Files library={library} onSync={openSync}/>}
+      {library.diskMessage && !recovery && !fileMenu && <section className="panel" role="alert">
+        <h2>Disk save needs attention</h2><p>{library.diskMessage}</p>
+        <div className="actions"><button className="primary" onClick={library.exportJSON}>Export JSON</button>
+          <button disabled={library.busy} onClick={library.retryDisk}>Retry disk save</button></div>
+      </section>}
+      {recovery && <Files library={library} onSync={openSync}/>}
       {catalog ? <Library key={view.name + doc?.datasetId} library={library}
         watchlist={view.name === 'Watchlist'} onSync={openSync}/> :
       view.name === 'Overview' ? <Overview key={doc?.datasetId} library={library}/> :
       (doc || phase === 'ready') && <Insights titles={doc?.titles}/>}
-    </main>
+    </main>}
     {editor && doc && <TitleEditor doc={doc} title={editor === 'new' ? undefined : editor}
       onClose={() => library.setEditor(null)} onSave={library.change} onDelete={library.change}/>}
     {syncOpen && doc && enrichment && <EnrichmentDialog doc={doc} session={enrichment}

@@ -1,6 +1,6 @@
 # Filmerra
 
-Filmerra helps you track the movies and series you want to watch, what you’re watching now, and what you’ve finished. It runs in your browser and saves your library there.
+Filmerra helps you track the movies and series you want to watch, what you’re watching now, and what you’ve finished. It runs in your browser, with a durable browser copy and optional direct JSON file saving on supported browsers.
 
 ## What You Can Track
 
@@ -13,12 +13,13 @@ Filmerra helps you track the movies and series you want to watch, what you’re 
 
 ### 1. Try the example library
 
-Download [example-filmerra-data.json](example-filmerra-data.json) from this repository. In **Library**, choose **Open JSON**, pick the example file, then choose **Open library** in the preview. If you already have a library, export a backup before replacing it.
+From the welcome screen, choose **Load example library** to explore with synthetic records. This option is available only when no library is open. You can also download [example-filmerra-data.json](example-filmerra-data.json) and import it yourself; export your current library first.
 
 ### 2. Start your own library
 
-- To start fresh, choose **Create library**. Then choose **Add title**, enter your movie or series details, and select **Save title**.
-- To open a backup, choose **Open JSON**, review the preview, and choose **Open library**. If you already have a library open, use **Files** to find these controls.
+- On a browser that supports direct file access, choose **Create new file** or **Open filmerra-data.json**. Direct saves update the selected file after each successful browser save. The file link is for this session; reopen the file to reconnect after reload.
+- To work in the browser only, choose **Create library** or **Import JSON as browser copy** (in other browsers, **Open filmerra-data.json** uses the file import flow). Review the preview and choose **Open library**.
+- Choose **Add title**, enter your movie or series details, and select **Save title**. Use the file status pill to export a backup, open another file, or save the current library to a new file.
 
 ### 3. Log your viewing progress
 
@@ -37,13 +38,14 @@ Use your own AI tool (LLM) to suggest values for blank **Watch priority**, **Cat
 
 ## Quick Tips
 
-- Look for **Working copy saved** before closing the tab.
+- **Working copy saved** means the library is saved in this browser; **Saved to disk** means the linked JSON file was written and verified. **Disk unsaved** means to keep or export the browser copy and check the file connection.
+- Settings (gear button) switches between light and dark mode.
 - Use **Files** → **Export JSON** to back up your library. Keep a backup before switching browsers or devices, clearing browser data, or opening another library.
 - Use **Recover previous copy** to preview the most recently replaced browser copy.
 
 ## Privacy & Your Data
 
-Filmerra saves changes in this browser profile. Files you open stay unchanged. To take your library with you, export it as JSON and open the backup in the other browser or device.
+Filmerra preserves a browser working copy and can update a linked JSON file when supported and explicitly selected. Imported files remain unchanged. Export JSON to back up or move your library, and reopen the direct file after a browser reload to reconnect it.
 
 Filmerra has no accounts or tracking and does not upload your library. With **AI Sync**, you choose what to share with an external AI service. The enrichment export can include title names, ratings, priorities, and tags. It omits notes and viewing dates.
 

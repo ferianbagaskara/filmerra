@@ -1,3 +1,4 @@
+import { switchTheme } from './theme.mjs'
 import assert from 'node:assert/strict'
 import console from 'node:console'
 import { readFile } from 'node:fs/promises'
@@ -45,7 +46,7 @@ try {
   await page.goto(oldUrl + '#library')
   await wordmark('Filmmi').waitFor()
   await button('Create library').click()
-  await button('Switch to dark mode').click()
+  await switchTheme(page, 'dark')
   await button('Add title').click()
   await page.getByLabel('Title', { exact: true }).fill('Pre-rebrand library')
   await page.getByLabel('Notes', { exact: true }).fill('Retain this synthetic note')

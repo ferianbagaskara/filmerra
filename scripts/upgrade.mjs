@@ -1,3 +1,4 @@
+import { switchTheme } from './theme.mjs'
 import assert from 'node:assert/strict'
 import { env } from 'node:process'
 import { build, preview } from 'vite'
@@ -26,7 +27,7 @@ try {
   const click = name => page.getByRole('button',{name,exact:true}).click()
   await click('Create library')
   assert.equal(await page.locator('body').getAttribute('data-baseline'),'yes')
-  await click('Switch to dark mode')
+  await switchTheme(page, 'dark')
   await click('Add title')
   await page.getByLabel('Title',{exact:true}).fill('Upgrade sample')
   await click('Save title')

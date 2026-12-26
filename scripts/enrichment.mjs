@@ -1,3 +1,4 @@
+import { switchTheme } from './theme.mjs'
 /* global document, window, DOMException, innerWidth, innerHeight, navigator */
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
@@ -112,7 +113,7 @@ try {
     await page.setViewportSize({width, height: 800})
     for (const theme of ['light', 'dark']) {
       if (await page.locator('html').getAttribute('data-theme') !== theme)
-        await button('Switch to ' + theme + ' mode').click()
+        await switchTheme(page, theme)
       await openFileReview()
       assert(await button('Apply approved fills (0)').isDisabled())
       await check('Cloudline Station · Category').check()

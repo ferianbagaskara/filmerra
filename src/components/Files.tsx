@@ -1,7 +1,8 @@
 import { useRef, type MouseEventHandler } from 'react'
+import { Database, FileDown, FilePlus, FolderOpen, History } from 'lucide-react'
 import type { LibraryState } from '../store/useLibrary'
 
-export function Files({library:l, onSync}: {library:LibraryState; onSync:MouseEventHandler<HTMLButtonElement>}) {
+export function Files({library:l, onSync, welcome=false, menu=false}: {library:LibraryState; onSync:MouseEventHandler<HTMLButtonElement>; welcome?:boolean; menu?:boolean}) {
   const input = useRef<HTMLInputElement>(null)
   const {doc, candidate, phase} = l
   if (phase === 'blocked') return <section className="panel" role="alert">
@@ -31,27 +32,45 @@ export function Files({library:l, onSync}: {library:LibraryState; onSync:MouseEv
       {(doc || phase === 'damaged') && <button onClick={l.exportJSON}>Export current copy</button>}
     </div>
   </section>
-  return <section className="panel">
+  const chooseImport = () => input.current?.click()
+  return <section className={welcome || menu ? 'file-controls' : 'panel'} aria-label={menu ? 'Library file actions' : undefined}>
     {phase === 'damaged' ? <div role="alert">
       <h2>This browser copy can’t be opened</h2>
       <p>It may be damaged or from a newer version. Download the original before replacing it.</p>
       <button className="primary" onClick={l.exportJSON}>Download original</button>
-    </div> : <h2>{doc ? 'Library files' : 'Start your library'}</h2>}
-    {doc && <p>{doc.titles.length} titles · Revision {doc.revision} · ID {doc.datasetId}</p>}
-    <p>Changes save in this browser only. Export JSON for a backup before clearing browser data.
-      Opened files stay unchanged.</p>
+    </div> : !welcome && <h2 className="font-semibold">{doc ? l.fileName : 'Start your library'}</h2>}
+    {doc && <p>{l.sample ? 'Example library · ' : ''}{doc.titles.length} titles · Revision {doc.revision}</p>}
+    {l.diskMessage && <p role="alert">{l.diskMessage}</p>}
     <input hidden type="file" ref={input} accept=".json,application/json" onChange={event => {
       const file = event.target.files?.[0]
       event.target.value = ''
       if (file) void l.preview(file)
     }}/>
-    <div className="actions">
-      {doc && <button className="primary" onClick={l.exportJSON}>Export JSON</button>}
+    {welcome && phase === 'ready' && <div className="actions">
+      <button className="primary gap-2" disabled={l.busy} onClick={l.directSupported ? l.openLinked : chooseImport}>
+        <FolderOpen size={17} aria-hidden/>Open filmerra-data.json
+      </button>
+      {l.directSupported && <button className="gap-2" disabled={l.busy} onClick={l.createLinked}><FilePlus size={17} aria-hidden/>Create new file</button>}
+      {!l.directSupported && <button className="gap-2" disabled={l.busy} onClick={l.create}>Create library</button>}
+      <button className="gap-2" disabled={l.busy} onClick={l.loadExample}><Database size={17} aria-hidden/>Load example library</button>
+    </div>}
+    {welcome && phase === 'ready' && <div className="flex flex-wrap gap-x-3 mt-2">
+      {l.directSupported && <><button className="gate-link" disabled={l.busy} onClick={l.create}>Create library</button>
+      <button className="gate-link" disabled={l.busy} onClick={chooseImport}>Import JSON as browser copy</button></>}
+      <button className="gate-link gap-1" disabled={l.busy} onClick={() => void l.preview()}><History size={14} aria-hidden/>Recover previous copy</button>
+    </div>}
+    {!welcome || phase !== 'ready' ? <div className="actions">
+      {doc && <button className="gap-2" onClick={l.exportJSON}><FileDown size={16} aria-hidden/>Export JSON</button>}
       {doc && <button disabled={phase !== 'ready'} onClick={onSync}>AI Sync</button>}
-      <button className={doc ? '' : 'primary'} disabled={l.busy} onClick={l.create}>Create library</button>
-      <button disabled={l.busy} onClick={() => input.current?.click()}>Open JSON</button>
+      {doc && l.directSupported && <button disabled={l.busy} onClick={l.createLinked}>Save as new file</button>}
+      {l.diskMessage && <button disabled={l.busy} onClick={l.retryDisk}>Retry disk save</button>}
+      {l.directSupported && <button disabled={l.busy} onClick={l.openLinked}>Open existing file</button>}
+      <button disabled={l.busy} onClick={chooseImport}>Open JSON</button>
+      <button disabled={l.busy} onClick={l.create}>Create library</button>
       <button disabled={l.busy} onClick={() => void l.preview()}>Recover previous copy</button>
-    </div>
+    </div> : null}
+    {welcome && phase === 'ready' && <p className="mt-3 text-xs text-ink-muted">Create library stores changes in this browser. {l.directSupported ? 'Create new file enables direct file saving for this session.' : 'Export JSON to back up or move to another device.'}</p>}
+    {menu && <p>Browser working copy is retained. Reopen a file to reconnect disk saving after a reload.</p>}
     {l.message && <p role="alert">{l.message}</p>}
     {l.downloadPrevious && <button onClick={l.downloadPrevious}>Download unreadable previous copy</button>}
   </section>

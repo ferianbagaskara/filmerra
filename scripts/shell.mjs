@@ -1,3 +1,4 @@
+import { switchTheme } from './theme.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { env } from 'node:process'
@@ -28,8 +29,9 @@ try {
       && response.request().resourceType() === 'font' && response.url().endsWith('.woff2')),
     page.goto(url),
   ])
-  await page.locator('nav').waitFor()
-  assert.equal(await page.title(), 'Overview · Filmerra')
+  await page.getByRole('heading', {name:'Your local-first movie and series library'}).waitFor()
+  assert.equal(await page.title(), 'Filmerra')
+  assert.equal(await page.locator('nav').count(), 0)
   await page.locator('header').getByText('Filmerra', { exact: true }).waitFor()
   assert(await page.evaluate(async () => {
     await document.fonts.ready
@@ -48,11 +50,29 @@ try {
   const favicon = await page.request.get(faviconUrl)
   assert(favicon.ok())
   assert.match(favicon.headers()['content-type'], /^image\/svg\+xml(?:;|$)/)
-  await page.keyboard.press('Tab')
+  for (const width of [1440,768,390,320]) {
+    await page.setViewportSize({width,height:800})
+    assert(await page.evaluate(() => document.body.scrollWidth <= innerWidth))
+    await page.screenshot({path: '.local/gate-' + width + '-light.png'})
+  }
+  await switchTheme(page, 'dark')
+  await page.screenshot({path:'.local/gate-320-dark.png'})
+  await switchTheme(page, 'light')
+  const demoPage = await browser.newPage()
+  await demoPage.goto(url)
+  await demoPage.getByRole('button', {name:'Load example library'}).click()
+  await demoPage.getByRole('heading', {name:'Overview', exact:true}).waitFor()
+  await demoPage.getByRole('link', {name:'Library', exact:true}).click()
+  await demoPage.getByRole('button', {name:'Edit Paper Observatory'}).waitFor()
+  await demoPage.close()
+  await page.getByRole('button', {name:'Create library'}).click()
+  await page.getByText('Working copy saved', {exact:true}).waitFor()
+  await page.getByRole('heading', {name:'Overview', exact:true}).waitFor()
+  await page.waitForURL(url + '#overview')
+  await page.getByRole('link', {name: 'Overview', exact:true}).focus()
   assert(await page.locator('nav a:focus-visible').count())
   await page.keyboard.press('Enter')
-  await page.waitForURL(url + '#overview')
-  await page.getByRole('link', {name: 'View library'}).click()
+  await page.getByRole('link', {name: 'Library', exact:true}).click()
   await page.getByRole('heading', {name: 'Library', exact: true}).waitFor()
   assert.equal(await page.title(), 'Library · Filmerra')
   assert.equal(page.url(), url + '#library')
@@ -67,7 +87,7 @@ try {
     await page.setViewportSize({width, height: 800})
     for (const theme of ['light', 'dark']) {
       if (await page.locator('html').getAttribute('data-theme') !== theme)
-        await page.getByRole('button',{name:/Switch to/}).click()
+        await switchTheme(page)
       await page.reload()
       await page.locator('html[data-theme=' + theme + '] nav').waitFor()
       for (const name of ['Overview','Library','Watchlist','Insights']) {
@@ -113,7 +133,7 @@ try {
     get() { throw Error('blocked') }
   }))
   await page.reload()
-  await page.getByRole('button',{name:/Switch to/}).click()
+  await switchTheme(page)
   await page.getByRole('status').waitFor()
   await page.addInitScript(() => { window.matchMedia = () => { throw Error('synthetic failure') } })
   await page.reload()

@@ -1,0 +1,167 @@
+import { afterEach, expect, test, vi } from 'vitest'
+import fixture from '../example-filmerra-data.json'
+import { pickNew, pickOpen, saveLinked, supportsFileLink, type FileHandleLike } from '../src/storage/fileLink'
+import { ConflictError, MAX_BYTES, parseDocument } from '../src/storage/workingCopy'
+
+const initial = JSON.stringify(fixture)
+const doc = parseDocument(initial)
+const next = { ...doc, revision: doc.revision + 1 }
+
+function fakeFile(raw = initial) {
+  let current = raw
+  let staged = ''
+  const stream = {
+    write: vi.fn(async (value: string) => { staged = value }),
+    close: vi.fn(async () => { current = staged }),
+    abort: vi.fn(async () => {}),
+  }
+  const handle = {
+    name: 'filmerra-data.json',
+    getFile: vi.fn(async () => new Blob([current])),
+    queryPermission: vi.fn<NonNullable<FileHandleLike['queryPermission']>>(async () => 'granted'),
+    requestPermission: vi.fn<NonNullable<FileHandleLike['requestPermission']>>(async () => 'granted'),
+    createWritable: vi.fn(async () => stream),
+  }
+  return { handle, stream, read: () => current, replace: (value: string) => { current = value } }
+}
+
+function pickers(open: FileHandleLike, save = open) {
+  const showOpenFilePicker = vi.fn(async () => [open])
+  const showSaveFilePicker = vi.fn(async () => save)
+  vi.stubGlobal('window', { showOpenFilePicker, showSaveFilePicker })
+  return { showOpenFilePicker, showSaveFilePicker }
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+test('open validates the document and preserves the exact raw baseline', async () => {
+  const file = fakeFile(initial + '\n')
+  pickers(file.handle)
+  expect(supportsFileLink()).toBe(true)
+  expect(await pickOpen()).toEqual({ link: { handle: file.handle, baseline: initial + '\n' }, doc })
+  expect(file.handle.createWritable).not.toHaveBeenCalled()
+})
+
+test('only explicit new-file picker writes and verifies the serialized initial document', async () => {
+  const file = fakeFile('')
+  const picker = pickers(file.handle)
+  const link = await pickNew(doc)
+  expect(picker.showSaveFilePicker).toHaveBeenCalledWith(expect.objectContaining({ suggestedName: 'filmerra-data.json' }))
+  expect(file.handle.createWritable).toHaveBeenCalledWith({ keepExistingData: false, mode: 'exclusive' })
+  expect(link).toEqual({ handle: file.handle, baseline: file.read() })
+  expect(parseDocument(file.read())).toEqual(doc)
+})
+
+test('external modifications, even whitespace-only, block overwrite before opening a stream', async () => {
+  const file = fakeFile()
+  file.replace(initial + '\n')
+  await expect(saveLinked({ handle: file.handle, baseline: initial }, next)).rejects.toThrow(ConflictError)
+  expect(file.handle.createWritable).not.toHaveBeenCalled()
+  expect(file.read()).toBe(initial + '\n')
+})
+
+test('external modification after stream acquisition aborts rather than writing', async () => {
+  const file = fakeFile()
+  file.handle.createWritable.mockImplementationOnce(async () => {
+    file.replace(initial + '\n')
+    return file.stream
+  })
+  await expect(saveLinked({ handle: file.handle, baseline: initial }, next)).rejects.toThrow(ConflictError)
+  expect(file.stream.write).not.toHaveBeenCalled()
+  expect(file.stream.abort).toHaveBeenCalledOnce()
+  expect(file.read()).toBe(initial + '\n')
+})
+
+test('lost permissions never request permission or write in autosave', async () => {
+  const file = fakeFile()
+  file.handle.queryPermission.mockResolvedValueOnce('prompt')
+  await expect(saveLinked({ handle: file.handle, baseline: initial }, next)).rejects.toMatchObject({ name: 'NotAllowedError' })
+  expect(file.handle.requestPermission).not.toHaveBeenCalled()
+  expect(file.handle.createWritable).not.toHaveBeenCalled()
+  expect(file.read()).toBe(initial)
+})
+
+test('successful save returns only the verified new baseline, with original link unchanged', async () => {
+  const file = fakeFile()
+  const original = { handle: file.handle, baseline: initial }
+  const saved = await saveLinked(original, next)
+  expect(saved.baseline).toBe(file.read())
+  expect(parseDocument(saved.baseline)).toEqual(next)
+  expect(original.baseline).toBe(initial)
+  expect(file.handle.requestPermission).not.toHaveBeenCalled()
+})
+
+test('failed staged write aborts, preserving the original file', async () => {
+  const file = fakeFile()
+  file.stream.write.mockRejectedValueOnce(new Error('disk full'))
+  await expect(saveLinked({ handle: file.handle, baseline: initial }, next)).rejects.toThrow('disk full')
+  expect(file.stream.abort).toHaveBeenCalledOnce()
+  expect(file.stream.close).not.toHaveBeenCalled()
+  expect(file.read()).toBe(initial)
+})
+
+test('readback mismatch after close rejects rather than reporting saved', async () => {
+  const file = fakeFile()
+  file.stream.close.mockImplementationOnce(async () => { file.replace(initial + '\n') })
+  await expect(saveLinked({ handle: file.handle, baseline: initial }, next)).rejects.toThrow(/could not be verified/)
+  expect(file.read()).toBe(initial + '\n')
+})
+
+test('rejects another dataset, stale revisions, and changed contents at same revision', async () => {
+  const file = fakeFile()
+  const link = { handle: file.handle, baseline: initial }
+  const changed = { ...doc, vocabularies: { ...doc.vocabularies, categories: ['New category'] } }
+  for (const incompatible of [
+    { ...next, datasetId: '00000000-0000-4000-8000-000000000002' },
+    changed,
+  ]) {
+    await expect(saveLinked(link, incompatible)).rejects.toThrow(ConflictError)
+  }
+  file.replace(JSON.stringify(next))
+  await expect(saveLinked({ handle: file.handle, baseline: file.read() }, doc)).rejects.toThrow(ConflictError)
+  expect(file.handle.createWritable).not.toHaveBeenCalled()
+})
+
+test('oversized input rejects before reading its contents', async () => {
+  const file = fakeFile()
+  const tooLarge = { size: MAX_BYTES + 1, arrayBuffer: vi.fn() } as unknown as Blob
+  file.handle.getFile.mockResolvedValueOnce(tooLarge)
+  pickers(file.handle)
+  await expect(pickOpen()).rejects.toThrow(/size limit/)
+  expect(tooLarge.arrayBuffer).not.toHaveBeenCalled()
+})
+
+test('cancelling either picker makes no changes and returns null', async () => {
+  const file = fakeFile()
+  const picker = pickers(file.handle)
+  picker.showOpenFilePicker.mockRejectedValueOnce(new DOMException('Cancelled', 'AbortError'))
+  picker.showSaveFilePicker.mockRejectedValueOnce(new DOMException('Cancelled', 'AbortError'))
+  expect(await pickOpen()).toBeNull()
+  expect(await pickNew(doc)).toBeNull()
+  expect(file.handle.createWritable).not.toHaveBeenCalled()
+})
+
+test('an external edit while data is staged prevents commit', async () => {
+  const file = fakeFile()
+  file.stream.write.mockImplementationOnce(async () => { file.replace(initial + '\n') })
+  await expect(saveLinked({ handle: file.handle, baseline: initial }, next)).rejects.toThrow(ConflictError)
+  expect(file.stream.abort).toHaveBeenCalledOnce()
+  expect(file.stream.close).not.toHaveBeenCalled()
+  expect(file.read()).toBe(initial + '\n')
+})
+
+test('an unchanged document does not rewrite its original formatting', async () => {
+  const file = fakeFile(initial + '\n')
+  const link = { handle: file.handle, baseline: file.read() }
+  expect(await saveLinked(link, doc)).toBe(link)
+  expect(file.handle.createWritable).not.toHaveBeenCalled()
+})
+
+
+test('new-file action never overwrites an existing nonempty file', async () => {
+  const file = fakeFile()
+  pickers(file.handle)
+  await expect(pickNew(doc)).rejects.toThrow(/already contains data/)
+  expect(file.read()).toBe(initial)
+  expect(file.handle.createWritable).not.toHaveBeenCalled()
+})

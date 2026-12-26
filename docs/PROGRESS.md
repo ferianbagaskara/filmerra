@@ -1,5 +1,11 @@
 # Filmerra progress
 
+## App-family onboarding and file parity (local draft)
+
+- First launch uses a centered connection gate with open/create/example actions. Existing working copies open in place; no storage keys changed. A compact header status menu and Settings gear align with Finerra/Gimerra.
+- Optional session-only direct JSON saving preserves the IndexedDB copy and verifies file contents before and after writes; refuses external changes and nonempty new-file targets. Browser-only import/export remains available. Persistent file handles remain deferred.
+- Example data is synthetic and loads only when no working copy exists. File, permission and conflict behavior are covered by adapter tests. Browser integration and full CI are pending until the new flow can be verified.
+
 Status: The GitHub Pages workflow is ready for review. The Pages publishing source and first hosted run still need verification.
 
 - The Overview browser test now waits for the Log episode dialog to close after Escape and checks that the original trigger receives focus. A controlled production-build run reproduced the assertion racing the dialog's deferred focus restoration. The updated Overview check passed five consecutive runs, and `npm run verify` and `npm run check:shell` passed.

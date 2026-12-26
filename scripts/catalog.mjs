@@ -1,3 +1,4 @@
+import { switchTheme } from './theme.mjs'
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -185,14 +186,14 @@ try {
   assert.deepEqual(await exportCopy(), fixture)
 
   await screenshot('library', 'desktop', 'light')
-  await button('Switch to dark mode').click()
+  await switchTheme(page, 'dark')
   await screenshot('library', 'desktop', 'dark')
   await page.setViewportSize({width:768,height:900})
   await noOverflow()
   await page.setViewportSize({width:390,height:844})
   await screenshot('library', 'mobile', 'dark')
   await lastRowClearsNav()
-  await button('Switch to light mode').click()
+  await switchTheme(page, 'light')
   await screenshot('library', 'mobile', 'light')
 
   await page.setViewportSize({width:390,height:460})
@@ -225,13 +226,13 @@ try {
   await button('Resume ' + delta).waitFor()
   await screenshot('watchlist', 'mobile', 'light')
   await lastRowClearsNav()
-  await button('Switch to dark mode').click()
+  await switchTheme(page, 'dark')
   await screenshot('watchlist', 'mobile', 'dark')
   await page.setViewportSize({width:768,height:900})
   await noOverflow()
   await page.setViewportSize({width:1440,height:900})
   await screenshot('watchlist', 'desktop', 'dark')
-  await button('Switch to light mode').click()
+  await switchTheme(page, 'light')
   await screenshot('watchlist', 'desktop', 'light')
   await includeHeld.uncheck()
   await watchlistRows([birch, amber, cedar])

@@ -1,3 +1,4 @@
+import { switchTheme } from './theme.mjs'
 /* global document, innerWidth, window, DOMException */
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
@@ -43,11 +44,14 @@ try {
   }
 
   await page.goto(base)
+  await button('Create library').click()
+  await saved()
   const insights = page.getByRole('link', { name: 'Insights', exact: true })
   await insights.focus()
   await page.keyboard.press('Enter')
   await page.getByRole('heading', { name: 'No titles to summarize' }).waitFor()
   await page.getByRole('link', { name: 'View library', exact: true }).click()
+  await button('Files').click()
   await page.locator('input[type=file]').setInputFiles({
     name: 'synthetic.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fixture)),
   })
@@ -74,7 +78,7 @@ try {
     await page.setViewportSize({ width, height: 800 })
     for (const theme of ['light', 'dark']) {
       if (await page.locator('html').getAttribute('data-theme') !== theme)
-        await button('Switch to ' + theme + ' mode').click()
+        await switchTheme(page, theme)
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       await page.getByRole('heading', { name: 'Viewing breakdown' }).scrollIntoViewIfNeeded()
       if (width < 768) {
@@ -150,7 +154,7 @@ try {
     await page.setViewportSize({ width, height: 800 })
     for (const theme of ['light', 'dark']) {
       if (await page.locator('html').getAttribute('data-theme') !== theme)
-        await button('Switch to ' + theme + ' mode').click()
+        await switchTheme(page, theme)
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       if (width < 768) {
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))

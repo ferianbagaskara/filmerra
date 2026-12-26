@@ -3,8 +3,10 @@ import { createDocument, deleteTitle, upsertTitle, type FilmerraDocument, type T
 import { ConflictError, MAX_BYTES, parseDocument, readCopy, readPrevious, writeCopy } from '../storage/workingCopy'
 import { applyProposal, type Approvals, type EnrichmentSession } from '../enrichment/proposal'
 import { downloadJSON } from '../lib/downloadJSON'
+import { pickNew, pickOpen, saveLinked, supportsFileLink, type FileLink } from '../storage/fileLink'
+import demo from '../../example-filmerra-data.json'
 
-type Candidate = { doc: FilmerraDocument, source: string }
+type Candidate = { doc: FilmerraDocument, source: string, link?: FileLink }
 type Phase = 'loading' | 'ready' | 'reading' | 'saving' | 'failed' | 'conflict' | 'blocked' | 'damaged'
 
 export function useLibrary() {
@@ -17,12 +19,18 @@ export function useLibrary() {
   const [files, setFiles] = useState(false)
   const [editor, setEditor] = useState<Title | 'new' | null>(null)
   const [replacement, setReplacement] = useState(false)
+  const [fileLink, setFileLink] = useState<FileLink | null>(null)
+  const [diskMessage, setDiskMessage] = useState('')
+  const [pendingLink, setPendingLink] = useState<FileLink | null>(null)
   const busy = ['loading','reading','saving'].includes(phase)
   const dirty = phase === 'failed' || phase === 'conflict'
 
   async function load() {
     setPhase('loading')
     setMessage('')
+    setFileLink(null)
+    setDiskMessage('')
+    setFiles(false)
     try {
       const raw = await readCopy()
       setBase(raw)
@@ -50,11 +58,12 @@ export function useLibrary() {
   }, [editor, dirty, phase])
 
   // Never advance the comparison baseline until the transaction has committed.
-  async function save(next: FilmerraDocument, replace: boolean) {
+  async function save(next: FilmerraDocument, replace: boolean, nextLink: FileLink | null = replace ? null : fileLink) {
     const raw = JSON.stringify(next)
     setCandidate(null)
     setDoc(next)
     setReplacement(replace)
+    setPendingLink(nextLink)
     setPhase('saving')
     setMessage('')
     setFiles(false)
@@ -62,6 +71,12 @@ export function useLibrary() {
     try {
       await writeCopy(raw, base, replace)
       setBase(raw)
+      setFileLink(nextLink)
+      if (replace) setDiskMessage('')
+      if (!replace && nextLink && !diskMessage) {
+        try { setFileLink(await saveLinked(nextLink, next)) }
+        catch { setDiskMessage('Browser copy saved. Disk file not saved: check access or external edits. Export a backup or reconnect.') }
+      }
       setPhase('ready')
     } catch (error) {
       setPhase(error instanceof ConflictError ? 'conflict' : 'failed')
@@ -125,13 +140,60 @@ export function useLibrary() {
     }
   }
 
-  function activate(next: FilmerraDocument) {
-    location.hash = 'library'
-    void save(next, true)
+  function activate(next: FilmerraDocument, link: FileLink | null = null) {
+    location.hash = !doc && location.hash === '' ? 'overview' : 'library'
+    void save(next, true, link)
   }
+
+  async function openLinked() {
+    if (busy || dirty) return
+    const previousPhase = phase
+    setMessage('')
+    setPhase('reading')
+    try {
+      const chosen = await pickOpen()
+      if (chosen) setCandidate({doc:chosen.doc, source:chosen.link.handle.name, link:chosen.link})
+    } catch { setMessage('Could not open a writable JSON file. You can import a copy instead.') }
+    finally { setPhase(previousPhase) }
+  }
+
+  async function createLinked() {
+    if (busy || dirty || candidate) return
+    const previousPhase = phase
+    const next = doc ?? createDocument()
+    setMessage('')
+    setPhase('reading')
+    try {
+      const link = await pickNew(next)
+      if (!link) { setPhase(previousPhase); return }
+      if (!doc) { activate(next, link); return }
+      setFileLink(link)
+      setDiskMessage('')
+      setPhase(previousPhase)
+    } catch (error) {
+      setMessage(error instanceof Error && error.message.includes('already contains data')
+        ? 'Choose a new empty file; the selected file was not changed.'
+        : 'Could not write the selected file. Your browser copy has not been changed.')
+      setPhase(previousPhase)
+    }
+  }
+
+  async function retryDisk() {
+    if (!doc || !fileLink || busy || dirty) return
+    setPhase('saving')
+    try { setFileLink(await saveLinked(fileLink, doc)); setDiskMessage('') }
+    catch { setDiskMessage('Browser copy saved. Disk file not saved: check access or external edits. Export a backup or reconnect.') }
+    finally { setPhase('ready') }
+  }
+
 
   return {
     doc, phase, busy, dirty, candidate, message, files, editor, setEditor, change, enrich, preview,
+    fileStatus: fileLink ? (diskMessage ? 'Disk unsaved' : 'Saved to disk') : 'Working copy saved',
+    fileName: fileLink?.handle.name ?? 'filmerra-data.json', diskMessage, directSupported: supportsFileLink(),
+    openLinked, createLinked, retryDisk, sample:doc?.datasetId === demo.datasetId,
+    loadExample() { if (!doc && base === null && phase === 'ready') activate(parseDocument(JSON.stringify(demo))) },
+    dismissFiles() { setFiles(false) },
     downloadPrevious: unreadable === null ? null : () => downloadJSON(unreadable,'filmerra-previous-recovery.json'),
     toggleFiles() {
       if (!files) window.scrollTo(0, 0)
@@ -141,13 +203,13 @@ export function useLibrary() {
       setUnreadable(null)
     },
     cancel() { setCandidate(null); setMessage('') },
-    open() { if (candidate) activate(candidate.doc) },
+    open() { if (candidate) activate(candidate.doc, candidate.link ?? null) },
     create() {
       const next = createDocument()
       if (base !== null) setCandidate({doc:next, source:'New library'})
       else activate(next)
     },
-    retry() { if (doc && phase === 'failed') void save(doc, replacement) },
+    retry() { if (doc && phase === 'failed') void save(doc, replacement, pendingLink) },
     reload() {
       if (!dirty || window.confirm('Discard unsaved changes and reopen the browser copy? Export JSON first to keep your edits.')) {
         setDoc(null)
