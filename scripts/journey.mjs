@@ -31,7 +31,8 @@ const download = async name => {
 }
 try {
   await mkdir('.local', {recursive:true})
-  await page.goto(url)
+  await page.goto(url) // test legacy #library entry
+  await page.waitForURL(server.resolvedUrls.local[0])
   await button('Create library').click()
   await saved()
   await button('Add title').click()

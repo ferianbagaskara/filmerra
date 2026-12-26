@@ -228,8 +228,9 @@ try {
   assert.equal(focusedEdits.size, byTitle.length)
   await page.setViewportSize({width:390,height:844})
 
-  await page.getByRole('link', {name:'Watchlist', exact:true}).click()
-  await page.waitForURL(base + '#watchlist')
+  await page.getByRole('button', {name:'Watchlist', exact:true}).click()
+  await page.getByRole('heading',{name:'Watchlist',exact:true}).waitFor()
+  assert.equal(page.url(),base)
   await watchlistRows([birch, amber, cedar])
   const includeHeld = page.getByRole('checkbox', {name:'Include On Hold', exact:true})
   await includeHeld.check()

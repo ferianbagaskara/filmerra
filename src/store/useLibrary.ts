@@ -142,7 +142,6 @@ export function useLibrary() {
   }
 
   function activate(next: FilmerraDocument, link: FileLink | null = null) {
-    location.hash = !doc && location.hash === '' ? 'overview' : 'library'
     void save(next, true, link)
   }
 

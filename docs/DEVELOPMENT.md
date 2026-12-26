@@ -2,7 +2,7 @@
 
 ## Verification
 
-Use Node.js 22 and install dependencies with `npm ci`. Run `npm run verify` for typecheck, lint, unit tests, fixture validation, interface checks, and the production build. Run `npm run check:shell` after building to exercise the production app in Chromium. Set `CHROMIUM_PATH` if using an existing Chromium executable.
+Use Node.js 22 and install dependencies with `npm ci`. Run `npm run verify` for typecheck, lint, unit tests, fixture validation, interface checks, and the production build. Run `npm run check:shell` after building to exercise the production app in Chromium. Set `CHROMIUM_PATH` if using an existing Chromium executable. The production navigation regression covers exact legacy fragments, in-place URL normalization, per-tab refresh, storage/history denial, clean navigation without history entries, switch/cancel and exact library/sibling state.
 
 The production build goes to `dist` and uses the GitHub Pages base path `/filmerra/`. CI runs verification and browser tests before uploading the Pages artifact on a push to `main`.
 
@@ -16,9 +16,13 @@ A path change on the same origin can reopen the browser copy in the same profile
 2. At the destination, export any library already open there first. Use **Close / Switch file** and the open/import controls to select the original backup. Check the title count, dataset ID, and revision in the preview before choosing **Open library**.
 3. Reload and confirm that the titles are present. Keep the original backup and browser copy until you’ve verified the move. Set your theme again if needed.
 
-The normal browser suite includes a synthetic v1 IndexedDB-profile migration. For an actual prior build, set `FILMERRA_V1_DIST=/absolute/path/to/prior/dist` and run `node scripts/migration.mjs` after building the new app. It checks exact raw baseline preservation, first edit, recovery, theme and sibling storage.
+The normal browser suite includes a synthetic v1 IndexedDB-profile migration and same-profile production asset-graph upgrade. For the actual prior hash-routing production build, set `FILMERRA_PRE_STANDARD_DIST=/absolute/path/to/prior/dist` and run `node scripts/upgrade.mjs` after building the new app; verify the old selected fragment becomes a clean URL without rewriting the browser copy. For an actual prior build, set `FILMERRA_V1_DIST=/absolute/path/to/prior/dist` and run `node scripts/migration.mjs` after building the new app. It checks exact raw baseline preservation, first edit, recovery, theme and sibling storage.
 
 To verify the rename locally, build Filmerra and run `node scripts/rebrand.mjs <old-build-directory>` with a retained pre-rename production build and Chromium available. The check creates a synthetic library in an isolated browser profile.
+
+## URL-clean navigation
+
+The primary views are selected by accessible navigation buttons, not URL fragments. Their namespaced `filmerra:view` sessionStorage value is validated and guarded; it is not library data. Recognized old hashes are migrated with History API replacement preserving path/query/state and no reload, including in existing browser profiles. New navigation must not push entries. Unknown or unavailable preferences never block the app. The last validated browser library auto-opens independently of view storage; linked handles stay session-only.
 
 ## Startup and storage recovery
 
