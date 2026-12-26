@@ -1,6 +1,6 @@
 # Filmerra — Visual Design System
 
-Status: v0.3 draft | Shared family: Fer Design System
+Status: v0.4 (Gimerra UI alignment) | Shared family: Fer Design System
 
 ## 1. Identity and purpose
 
@@ -24,20 +24,18 @@ Apply CSS semantic tokens in `src/styles/index.css` using Tailwind v4 CSS-first 
 | Hairline / border-hairline | #E6E8EC | #2A303C |
 | Primary ink / ink-primary | #111111 | #F3F4F6 |
 | Muted ink / ink-muted | #6B7280 | #9CA3AF |
+| Muted ink on subtle | #626B79 | #9CA3AF |
 | Active nav / pill-active | #1F2937 | #F3F4F6 |
 | Active nav ink | #FFFFFF | #111111 |
 | Filmerra CTA / cta-primary | #A78BFA | #A78BFA |
 | CTA hover | #9677EF | #B7A2FF |
 | Ink on bright | #111111 | #111111 |
 
-Status pairings (proposed, verify contrast for all states):
-- Completed: pale emerald #DCFCE7 with #065F46 text; dark #163D2B with #A7F3D0 text.
-- Watching: pale sky #DBEAFE with #1E40AF text; dark #1E3A5F with #BFDBFE text.
-- On Hold: pale amber #FEF3C7 with #92400E text; dark #523616 with #FDE68A text.
-- Dropped: pale rose #FFE4E6 with #9F1239 text; dark #4C1D2B with #FECDD3 text.
-- Not Started: neutral subtle surface + primary/muted ink.
-- Personal ratings and user-approved priorities: neutral letters/labels by default; make their meaning visible and use restrained semantic colors only if necessary.
-- Charts and episode progress: muted neutral bars, use semantic color for actual status distinctions. Add text counts; avoid encoding meaning by hue alone.
+Semantic pairings:
+- Status pills use a neutral outlined surface with explicit status text and a small semantic dot: Completed emerald, Watching amber, Not Started sky, On Hold taupe, Dropped rose.
+- Personal rating S/A/B/C/D uses compact semantic tier fills (yellow/emerald/sky/taupe/rose respectively), dark ink on bright colors, and the exact tier letter. Watch priority S–D uses a neutral outlined pill with a semantic dot. Rating and priority remain independent, with their distinct meanings available to assistive technology.
+- File status uses distinct labeled dots: linked disk saved (emerald), browser working copy (sky), pending activity (amber), unsaved/recovery (rose). Do not claim a disk save in browser-only mode.
+- Chart bars may share status and rating colors, with explicit text counts. Nonsemantic charts use neutral bars. Color alone never conveys meaning.
 
 **90/8/2:** about 90% cool neutrals / 8% meaningful semantic color / 2% lavender CTA and brand. This is a visual budget, not a literal pixel measurement. Never white text on bright lavender or semantic fills; use #111111. Text and essential controls meet WCAG AA contrast. Subtle borders may be visually quiet but focus/selected states are unmistakable.
 
@@ -52,21 +50,21 @@ Status pairings (proposed, verify contrast for all states):
 
 ## 4. App shell
 
-Desktop: sticky top header, thin bottom divider, 1280px centered content, 24px gutters. Left: Filmerra Cinema Frame mark (24px) and wordmark (16px bold). Center: compact four-tab pill navigation Overview / Library / Watchlist / Insights; dark neutral active pill on light theme, inverted on dark. Right: file status menu, settings gear, single lavender + Add title CTA. No privacy eye toggle unless a genuine masking requirement is added.
+Desktop: airy canvas header, 1200px centered content, 24px gutters and 20px vertical header padding. Left: Filmerra Cinema Frame mark (24px) and wordmark (16px bold). Center: compact four-tab pill navigation Overview / Library / Watchlist / Insights; dark neutral active pill on light theme, inverted on dark. Right: labeled file status pill, neutral 16px settings icon, single lavender + Add title CTA. Settings contains a neutral 288px appearance popover with explicit Light / Dark segmented controls, selected state, Escape/outside dismissal and keyboard focus return. No fake language, vocabulary or privacy controls.
 
-Tablet 768–1023px: compact navigation, reduce gutters and adjust columns; switch to mobile shell if items cannot fit. Mobile <768px: brand, file status/essential utility and add button in top bar; fixed full-width bottom tab bar with icon above label, safe-area padding, 44px targets; reserve space so no content is hidden. Avoid horizontal page overflow; table becomes structured cards. Use consistent header on every screen.
+Tablet and mobile: switch desktop navigation to a centered floating bottom dock before header controls collide (below 960px). All four icon-plus-label tabs have at least 44px touch targets and fit down to 320px; use safe-area padding and preserve clearance for keyboard-focused controls and last content. Retain the brand, readable file status, gear and Add action in the header. Use adaptive popovers within the viewport, not clipped desktop menus. Table becomes structured cards below 768px. Avoid horizontal page overflow.
 
 ## 5. Page patterns
 
 ### Overview
-- One white/slate summary strip with four metrics separated by hairlines (Total titles, Completed, Watching, Known watch time).
-- Continue watching: calm stacked rows, title, last recorded season/episode, episode count/progress only when known, one meaningful quick action ("Log episode" or "Update progress"). No player controls or fake real-time remaining time.
+- Four neutral KPI cards (Total titles, Completed, Watching, Known watch time), grouped in one responsive grid. Show only real counts, completion progress against all titles and runtime coverage; no decorative icon tiles.
+- Continue watching: compact cards in a responsive two-column group, title, last recorded season/episode, episode count/progress only when known, one meaningful quick action ("Log episode" or "Update progress"). No player controls or fake real-time remaining time.
 - Recently watched: title, date, rating, category and watching experience. No image or empty cover placeholder. Use concise metadata and separate category/experience when necessary.
 - Viewing breakdown: compact labeled count bars; no ornamental charts or gradients. Desktop lower sections side by side, stack mobile.
 
 ### Library
-- Heading and search, All/Movies/Series segmented filter, status + other filters in one coherent group, sort. Reveal secondary filters on demand; provide clear reset and result count.
-- Compact typography-first table: Title (type/year and series progress), Category, Watching experience, Status, Rating. Priority visible where useful. Row edit affordance is a real keyboard-accessible button/link. No bogus grid switch; mobile cards present same content, no repeated icon clutter.
+- Heading and a restrained toolbar card: search, All/Movies/Series segmented filter, status, sort and visible secondary filters on desktop. Collapse secondary controls on narrow screens; include meaningful Unanalyzed count/AI Sync when eligible titles exist. Provide a clear reset and result count.
+- Compact typography-first table: Title (type/year and series progress), Category, Watching experience, Status, Rating. Subtle wrapping neutral tags, neutral status dot pills, compact semantic rating pills and outlined priority pills. Row edit affordance is a real keyboard-accessible button/link. No bogus grid switch; mobile cards present same content, no repeated icon clutter.
 - Empty state: "No titles yet" + Add title; filtered empty state: "No matching titles" + Clear filters.
 
 ### Watchlist
@@ -76,7 +74,7 @@ Tablet 768–1023px: compact navigation, reduce gutters and adjust columns; swit
 - Few useful, labeled visuals: completion and status breakdown, rating distribution, known viewing duration, top categories and experiences. Prefer simple accessible progress/bar components and explicit values; only add a chart library if needed. Avoid dashboards filled with small ornamental tiles. If Recharts used, explicit parent height, flat strokes, no gradients and accessible text alternatives.
 
 ### AI Sync (enrichment dialog)
-- Entry point: secondary AI Sync action in the file status menu, plus a quiet Library Needs enrichment filter/count and shortcut. Keep + Add title as the only prominent top-bar CTA; do not add a fifth navigation tab or decorative AI KPI.
+- Entry point: secondary AI Sync action in the file status menu, plus a quiet Library Unanalyzed (needs enrichment) filter/count and shortcut. Keep + Add title as the only prominent top-bar CTA; do not add a fifth navigation tab or decorative AI KPI.
 - Step 1 Export & prompt: compact eligible-title and missing-field count, privacy explanation, readable prompt preview, Copy prompt and Download enrichment JSON secondary buttons, primary Copy prompt + JSON.
 - Step 2 Import & review: paste JSON or choose file, clear validation errors, stale response guidance and counts for eligible, blocked and new vocabulary. Display title/field/before/after diff, individual selection and separate category/experience new-tag checkboxes. Blocked changes are read-only and labeled with the reason. Final lavender Apply approved fills action shows the number selected; disable when none or response stale.
 - Mobile: stacked before/after rows in a scrollable accessible dialog, clear focus and persistent footer; preserve text legibility and no horizontal overflow. No chat UI, AI mascots, gradients, recommendation cards or unnecessary animations.
@@ -94,7 +92,7 @@ Tablet 768–1023px: compact navigation, reduce gutters and adjust columns; swit
 
 ## 7. Anti-slop review (hard rules)
 
-- Typography before decoration; compact meaningfully grouped metrics instead of repeated colorful icon cards.
+- Typography before decoration; compact, meaningful KPI cards with no decorative colored icons.
 - One accent color; no pastel-flooded cards, repeating colored category chips, gradients, glass, neon rings, heavy drop shadows, stock illustrations, emojis as UI icons, greetings, motivational copy, or arbitrary oversized headlines.
 - No cover art, thumbnails, image placeholders, decorative film stills, streaming playback UI, AI recommendation banners, or franchise sections.
 - Only render features that work. Remove dead controls, fake metrics, empty widgets and redundant copy. Sample screenshots are not an instruction to invent data.
@@ -102,7 +100,7 @@ Tablet 768–1023px: compact navigation, reduce gutters and adjust columns; swit
 
 ## 8. Verification checklist
 
-Review each changed screen in light/dark, at desktop 1440px, tablet, and mobile 390px. Check scroll, focus, active states, real data/empty/error, long titles and no overflow; confirm header and bottom nav; verify AI Sync export/import, rejected changes, vocabulary approval and cancellation with synthetic data; inspect one keyboard flow and click target size. Run anti-slop scanner plus manual design review; scanner pass alone does not prove good UX.
+Review each changed screen in light/dark, at desktop 1440px, tablet 768px, mobile 390px and 320px, and 200% zoom. Check scroll, focus, active states, real data/empty/error, long titles and no overflow; confirm header and bottom nav; verify AI Sync export/import, rejected changes, vocabulary approval and cancellation with synthetic data; inspect one keyboard flow and click target size. Run anti-slop scanner plus manual design review; scanner pass alone does not prove good UX.
 
 References: FINANS `docs/DESIGN.md`, Gimme `DESIGN.md`, approved Fer Design System draft, Filmerra anti-slop Overview and Library mockups. These are visual references, not mandates to copy finance/game functionality.
 

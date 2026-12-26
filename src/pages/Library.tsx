@@ -1,9 +1,10 @@
 import type { LibraryState } from '../store/useLibrary'
 import type { Title } from '../domain/document'
-import { Pencil } from 'lucide-react'
+import { Pencil, Plus } from 'lucide-react'
 import { useMemo, useRef, useState, type MouseEventHandler } from 'react'
 import { defaults, inWatchlist, selectTitles } from '../domain/catalog'
 import { CatalogControls } from '../components/CatalogControls'
+import { StatusPill, TierBadge, Tags } from '../components/TitleBadges'
 
 function summary(title: Title) {
   const details: (string | number | null)[] = [title.type, title.releaseYear]
@@ -23,11 +24,14 @@ export function Library({library:l, watchlist=false, onSync}: {
   const records = l.doc?.titles
   const titles = useMemo(() => selectTitles(records ?? [], filters, watchlist), [records, filters, watchlist])
   if (!records) return null
+  const disabled = l.phase !== 'ready' || !!l.candidate
   if (!records.length) return <section className="panel text-center py-16">
     <h2>No titles yet</h2>
-    <p>Use Add title to record your first movie or series.</p>
+    <p>Record your first movie or series.</p>
+    <button className="primary mt-5 gap-2" disabled={disabled} onClick={() => l.setEditor('new')}>
+      <Plus size={16} aria-hidden/>Add your first title
+    </button>
   </section>
-  const disabled = l.phase !== 'ready' || !!l.candidate
   function start(title: Title) {
     setError('')
     try {
@@ -47,7 +51,15 @@ export function Library({library:l, watchlist=false, onSync}: {
     {!titles.length ? <section className="panel text-center py-16">
       <h2>{watchlist && !records.some(t => inWatchlist(t, filters.includeHeld))
         ? 'Your watchlist is empty' : 'No matching titles'}</h2>
-      {watchlist && !filters.includeHeld && <p>Select Include On Hold to see paused titles too.</p>}
+      {watchlist && !records.some(t => inWatchlist(t, filters.includeHeld))
+        ? <><p>{filters.includeHeld ? 'Add titles or change a title’s status in Library.' :
+          'Select Include On Hold to see paused titles too.'}</p>
+          <a href="#library" className="editor-secondary inline-flex items-center justify-center rounded-full min-h-11 mt-4">View library</a></>
+        : <><p>Adjust your search or filters to find a title.</p>
+          <button className="editor-secondary mt-4" onClick={() => {
+            setFilters(defaults(watchlist))
+            results.current?.focus()
+          }}>Reset filters</button></>}
     </section> : <div className="records">
     <table>
       <caption className="sr-only">{watchlist ? 'Watchlist' : 'Library'} titles</caption>
@@ -58,17 +70,19 @@ export function Library({library:l, watchlist=false, onSync}: {
           aria-label={'Edit ' + t.title} onClick={() => l.setEditor(t)}>
           <span>{t.title} <Pencil aria-hidden className="inline align-middle text-ink-muted" size={16}/></span>
         </button><small id={'title-details-' + t.id}>{summary(t)}</small></th>
-        {[t.category.join(', '),t.watchingExperience.join(', '),t.watchStatus,
-          watchlist ? t.watchPriority : t.myRating].map((value,i) =>
-          <td key={labels[i+1]}><span aria-hidden className="md:hidden">{labels[i+1]}</span>
-            <div>{value || '—'}
-              {watchlist && i === 2 && <button className="start-title" disabled={disabled}
-                onClick={() => start(t)}
-                aria-label={(t.watchStatus === 'On Hold' ? 'Resume ' : 'Start watching ') + t.title}>
-                {t.watchStatus === 'On Hold' ? 'Resume' : 'Start watching'}
-              </button>}
-            </div>
-          </td>)}
+        <td><span className="cell-label" aria-hidden>Category</span><Tags tags={t.category}/></td>
+        <td><span className="cell-label" aria-hidden>Watching experience</span><Tags tags={t.watchingExperience}/></td>
+        <td><span className="cell-label" aria-hidden>Status</span><div className="row-status">
+          <StatusPill status={t.watchStatus}/>
+          {watchlist && <button className="start-title" disabled={disabled}
+            onClick={() => start(t)}
+            aria-label={(t.watchStatus === 'On Hold' ? 'Resume ' : 'Start watching ') + t.title}>
+            {t.watchStatus === 'On Hold' ? 'Resume' : 'Start watching'}
+          </button>}
+        </div></td>
+        <td><span className="cell-label" aria-hidden>{watchlist ? 'Priority' : 'Rating'}</span>
+          <div><TierBadge tier={watchlist ? t.watchPriority : t.myRating} priority={watchlist}/></div>
+        </td>
       </tr>)}</tbody>
     </table>
   </div>}

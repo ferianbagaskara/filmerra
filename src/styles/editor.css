@@ -10,6 +10,7 @@ body:has(.editor-overlay) { overflow: hidden }
 
 .editor-panel {
   --editor-danger: #9f1239;
+  --editor-control-border: #8b929e;
   position: fixed;
   z-index: 31;
   inset-block-start: 50%;
@@ -29,6 +30,7 @@ body:has(.editor-overlay) { overflow: hidden }
 
 [data-theme=dark] .editor-panel {
   --editor-danger: #fecdd3;
+  --editor-control-border: #7b8494;
 }
 
 .editor-form {
@@ -38,7 +40,7 @@ body:has(.editor-overlay) { overflow: hidden }
 }
 
 .editor-header {
-  padding: 1.125rem 1.5rem;
+  padding: 1rem 1.25rem;
   border-block-end: 1px solid var(--color-hairline);
 }
 
@@ -57,11 +59,11 @@ body:has(.editor-overlay) { overflow: hidden }
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
-  gap: .875rem 1rem;
+  gap: .75rem 1rem;
 }
 
 .editor-body {
-  padding: 1rem 1.5rem 1.5rem;
+  padding: 1rem 1.25rem;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -89,7 +91,7 @@ body:has(.editor-overlay) { overflow: hidden }
   padding-inline: .75rem;
   color: var(--color-ink-primary);
   background: var(--color-surface);
-  border: 1px solid var(--color-ink-muted);
+  border: 1px solid var(--editor-control-border);
   border-radius: 12px;
 }
 
@@ -201,7 +203,7 @@ body:has(.editor-overlay) { overflow: hidden }
   justify-content: space-between;
   flex-wrap: wrap;
   gap: .5rem;
-  padding: .75rem 1.5rem;
+  padding: .75rem 1.25rem;
   background: var(--color-elevated);
   border-block-start: 1px solid var(--color-hairline);
 }
@@ -260,4 +262,16 @@ body:has(.editor-overlay) { overflow: hidden }
   .editor-season-fields {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+@media (width >= 48rem) {
+  .editor-field :is(input, select, textarea) { min-block-size: 40px }
+}
+
+.title-editor-panel { inline-size: min(36rem, calc(100% - 2rem)); }
+.title-editor-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem }
+.editor-close { color: var(--color-ink-muted); flex-shrink: 0 }
+.editor-close:hover { color: var(--color-ink-primary) }
+@media (width < 34rem) {
+  .title-editor-panel { inline-size: calc(100% - 1rem) }
 }

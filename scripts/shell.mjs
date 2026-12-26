@@ -64,6 +64,36 @@ try {
   await demoPage.getByRole('heading', {name:'Overview', exact:true}).waitFor()
   await demoPage.getByRole('link', {name:'Library', exact:true}).click()
   await demoPage.getByRole('button', {name:'Edit Paper Observatory'}).waitFor()
+  const files = demoPage.getByRole('button', {name:'Files',exact:true})
+  const settings = demoPage.getByRole('button', {name:'Settings',exact:true})
+  await files.focus()
+  await demoPage.keyboard.press('Enter')
+  await demoPage.getByRole('region', {name:'Library file actions'}).waitFor()
+  await settings.focus()
+  await demoPage.keyboard.press('Enter')
+  await demoPage.getByRole('group', {name:'Appearance'}).waitFor()
+  assert.equal(await files.getAttribute('aria-expanded'), 'false')
+  const activeAppearance = demoPage.getByRole('button', {name:
+    await demoPage.locator('html').getAttribute('data-theme') === 'dark' ? 'Dark' : 'Light', exact:true})
+  assert.equal(await activeAppearance.getAttribute('aria-pressed'), 'true')
+  await demoPage.keyboard.press('Escape')
+  await settings.and(demoPage.locator(':focus')).waitFor()
+  assert.equal(await settings.getAttribute('aria-expanded'), 'false')
+  await demoPage.keyboard.press('Enter')
+  await files.focus()
+  await demoPage.keyboard.press('Enter')
+  assert.equal(await settings.getAttribute('aria-expanded'), 'false')
+  await demoPage.keyboard.press('Escape')
+  await files.and(demoPage.locator(':focus')).waitFor()
+  assert.equal(await files.getAttribute('aria-expanded'), 'false')
+  for (const width of [960, 1119, 1120, 1200]) {
+    await demoPage.setViewportSize({width,height:800})
+    assert(await demoPage.evaluate(() => {
+      const [brand, nav, utilities] = [...document.querySelector('.shell-grid').children].map(node => node.getBoundingClientRect())
+      return brand.right <= nav.left && nav.right <= utilities.left && utilities.right <= innerWidth
+        && document.documentElement.scrollWidth <= innerWidth
+    }), 'Desktop header must fit at ' + width + 'px without overlapping')
+  }
   await demoPage.close()
   await page.getByRole('button', {name:'Create library'}).click()
   await page.getByText('Working copy saved', {exact:true}).waitFor()

@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, type MouseEventHandler, type ReactNode } from 'react'
-import { Search, SlidersHorizontal } from 'lucide-react'
+import { Search, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { statuses, tiers, type Title } from '../domain/document'
 import { defaults, needsEnrichment, tagOptions, type Filters } from '../domain/catalog'
 
@@ -33,21 +33,31 @@ export function CatalogControls({titles, watchlist, filters, setFilters, count, 
     missing: titles.filter(needsEnrichment).length,
   }), [titles])
   const {rating, priority, category, experience} = filters
-  const active = [rating, priority, category, experience, filters.needsEnrichment].filter(Boolean).length
+  const active = [rating, priority, category, experience].filter(Boolean).length
   function update(changes: Partial<Filters>) {
     setFilters({...filters, ...changes})
   }
   const initial = defaults(watchlist)
-  const changed = active > 0 || filters.search || filters.status || filters.type ||
+  const changed = active > 0 || filters.needsEnrichment || filters.search || filters.status || filters.type ||
     filters.includeHeld || filters.sort !== initial.sort
 
-  return <div className="catalog-controls" role="search" aria-label="Find titles">
+  return <div className="catalog-controls panel" role="search" aria-label="Find titles">
     <div className="catalog-bar">
       <label className="catalog-search">
         <Search size={17} aria-hidden />
         <input ref={search} type="search" aria-label="Search titles" placeholder="Search titles"
           value={filters.search} onChange={event => update({search:event.target.value})}/>
       </label>
+      {!watchlist && (options.missing > 0 || filters.needsEnrichment) && <div className="catalog-sync">
+        <label className="catalog-check">
+          <input type="checkbox" checked={filters.needsEnrichment}
+            onChange={event => update({needsEnrichment:event.target.checked})}/>
+          Unanalyzed ({options.missing})
+        </label>
+        {onSync && <button className="catalog-sync-action" disabled={syncDisabled} onClick={onSync}>
+          <Sparkles size={16} aria-hidden/> AI Sync
+        </button>}
+      </div>}
       <div className="catalog-type" role="group" aria-label="Media type">
         {(['','Movie','Series'] as const).map(type =>
           <button key={type} aria-pressed={filters.type === type} onClick={() => update({type})}>
@@ -74,7 +84,7 @@ export function CatalogControls({titles, watchlist, filters, setFilters, count, 
         <SlidersHorizontal size={16} aria-hidden/> More filters{active > 0 && ' (' + active + ')'}
       </button>
     </div>
-    <div id="extra-filters" hidden={!expanded}>
+    <div id="extra-filters" className={expanded ? "filters-expanded" : undefined}>
       <div className="catalog-extra">
         {(['rating','priority'] as const).map(field =>
           <Choice key={field} label={field === 'rating' ? 'Rating' : 'Priority'}
@@ -92,17 +102,9 @@ export function CatalogControls({titles, watchlist, filters, setFilters, count, 
               <option>{filters[field]}</option>}
             {options[field].map(tag => <option key={tag}>{tag}</option>)}
           </Choice>)}
-        {!watchlist && <div className="col-span-full flex flex-wrap items-center gap-x-3">
-          <label className="catalog-check">
-            <input type="checkbox" aria-label="Needs enrichment" checked={filters.needsEnrichment}
-              onChange={event => update({needsEnrichment:event.target.checked})}/>
-            Needs enrichment ({options.missing})
-          </label>
-          {onSync && <button className="px-2 underline" disabled={syncDisabled} onClick={onSync}>AI Sync</button>}
-        </div>}
       </div>
     </div>
-    <div className="flex min-h-11 items-center justify-between text-[13px]">
+    <div className="catalog-count">
       <span aria-live="polite" aria-atomic="true">{count} {count === 1 ? 'title' : 'titles'}</span>
       {changed && <button className="px-2 underline" onClick={() => {
         setFilters(initial)

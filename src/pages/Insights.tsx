@@ -5,15 +5,17 @@ import { summarizeInsights } from '../domain/insights'
 const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 1 })
 const number = new Intl.NumberFormat()
 
-function CountBars({ rows, max }: {
+function CountBars({ rows, max, semantic }: {
   rows: readonly { label: string, count: number }[]
   max: number
+  semantic?: 'status' | 'rating'
 }) {
   return <dl className="count-breakdown">
     {rows.map(({ label, count }) => <div key={label}>
       <dt>{label}</dt>
       <dd>{number.format(count)}</dd>
-      <meter aria-hidden="true" value={count} max={max} />
+      <meter aria-hidden="true" value={count} max={max}
+        data-status={semantic === 'status' ? label : undefined} data-tier={semantic === 'rating' ? label : undefined}/>
     </div>)}
   </dl>
 }
@@ -45,9 +47,9 @@ export function Insights({ titles }: { titles: readonly Title[] | undefined }) {
     <div className="grid gap-x-5 md:grid-cols-2">
       <section className="panel" aria-labelledby="insights-status">
         <h2 id="insights-status">Completion and status</h2>
-        <p><strong className="text-ink-primary">{percent.format(stats.completionRate)}</strong> complete ·{' '}
+        <p><strong className="insight-rate">{percent.format(stats.completionRate)}</strong> complete ·{' '}
           {stats.completed} of {stats.total} library titles</p>
-        <CountBars rows={statuses.map(label => ({ label, count: stats.statusCounts[label] }))} max={stats.total} />
+        <CountBars rows={statuses.map(label => ({ label, count: stats.statusCounts[label] }))} max={stats.total} semantic="status" />
       </section>
       <section className="panel" aria-labelledby="insights-media">
         <h2 id="insights-media">Media types</h2>
@@ -73,7 +75,7 @@ export function Insights({ titles }: { titles: readonly Title[] | undefined }) {
         <h2 id="insights-ratings">Personal ratings</h2>
         <p>{stats.rated} of {stats.total} titles rated</p>
         {stats.rated === 0 ? <p>No personal ratings recorded.</p> :
-          <CountBars rows={tiers.map(label => ({ label, count: stats.ratingCounts[label] }))} max={stats.rated} />}
+          <CountBars rows={tiers.map(label => ({ label, count: stats.ratingCounts[label] }))} max={stats.rated} semantic="rating" />}
       </section>
     </div>
     <section className="panel" aria-labelledby="insights-taste">

@@ -8,7 +8,7 @@ import { Files } from './Files'
 import { ConnectionGate } from './ConnectionGate'
 import { SettingsMenu } from './SettingsMenu'
 import { TitleEditor } from './TitleEditor'
-import { readTheme, saveTheme } from '../lib/startup/theme'
+import { readTheme, saveTheme, type Theme } from '../lib/startup/theme'
 import { currentView, views } from '../pages/views'
 import { createEnrichment, type EnrichmentSession } from '../enrichment/proposal'
 import { EnrichmentDialog } from './EnrichmentDialog'
@@ -27,9 +27,12 @@ export function AppShell() {
   const [theme, setTheme] = useState(() =>
     readTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
   const [saved, setSaved] = useState(true)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const welcome = !doc && !library.dirty
   const recovery = library.dirty || !!library.candidate || phase === 'blocked' || phase === 'damaged'
   const status = library.dirty ? 'Unsaved changes' : phase === 'saving' ? 'Saving…' : phase === 'reading' ? 'Reading…' : library.fileStatus
+  const statusTone = library.dirty || library.diskMessage ? 'warning' :
+    library.busy ? 'pending' : library.fileStatus === 'Saved to disk' ? 'saved' : 'local'
   const fileMenu = doc && library.files && !recovery
   const fileTrigger = useRef<HTMLButtonElement>(null)
   const fileArea = useRef<HTMLDivElement>(null)
@@ -66,37 +69,40 @@ export function AppShell() {
   }
 
   return <>
-    <header className={welcome ? "bg-canvas" : "sticky top-0 z-10 border-b border-hairline bg-surface"}>
-      <div className={welcome ? "wrap flex h-16 items-center justify-between" : "wrap shell-grid items-center h-16"}>
-        <div className="flex items-center gap-2 text-base font-bold">
+    <header className="app-header">
+      <div className={welcome ? "wrap welcome-header" : "wrap shell-grid"}>
+        <div className="brand-lockup">
           <img width="24" height="24" src={import.meta.env.BASE_URL + 'frame.svg'} alt="" />Filmerra
         </div>
         {!welcome && <nav aria-label="Main">
           {views.map(({name, icon: Tab}) =>
             <a key={name} href={'#' + name.toLowerCase()} aria-current={view.name === name ? 'page' : undefined}>
-              <Tab className="md:hidden" size={19} aria-hidden />{name}
+              <Tab className="nav-icon" size={18} strokeWidth={1.75} aria-hidden />{name}
             </a>)}
         </nav>}
-        <div className="flex justify-self-end items-center gap-1">
+        <div className="header-utilities">
         {!welcome && <div className="relative" ref={fileArea}>
-          <button ref={fileTrigger} aria-label="Files" className="file-status" disabled={library.busy || library.dirty || !!library.candidate}
-            onClick={library.toggleFiles} aria-expanded={!!fileMenu}>
-            <span className="file-dot" aria-hidden/><span aria-live="polite">{status}</span><ChevronDown size={14} aria-hidden/>
+          <button ref={fileTrigger} aria-label="Files" aria-describedby="file-status-text" className="file-status" disabled={library.busy || library.dirty || !!library.candidate}
+            onClick={() => { setSettingsOpen(false); library.toggleFiles() }} aria-expanded={!!fileMenu}>
+            <span className="file-dot" data-tone={statusTone} aria-hidden/><span id="file-status-text" aria-live="polite">{status}</span><ChevronDown className="text-ink-muted shrink-0" size={16} strokeWidth={1.75} aria-hidden/>
           </button>
           {fileMenu && <div className="header-menu file-menu"><Files library={library} onSync={openSync} menu/></div>}
         </div>}
-        <SettingsMenu theme={theme} toggle={() => { const next = theme === 'light' ? 'dark' : 'light'; setTheme(next); setSaved(saveTheme(next)) }}/>
+        <SettingsMenu theme={theme} open={settingsOpen} setOpen={open => {
+          if (open) library.dismissFiles()
+          setSettingsOpen(open)
+        }} choose={(next: Theme) => { setTheme(next); setSaved(saveTheme(next)) }}/>
         {doc && <button className="primary gap-1" aria-label="Add title"
           disabled={phase !== 'ready' || !!library.candidate}
           onClick={() => library.setEditor('new')}><Plus size={17} aria-hidden/>
-          <span className="hidden lg:inline">Add title</span></button>}
+          <span className="add-label">Add title</span></button>}
         </div>
       </div>
     </header>
     {!saved && welcome && <p role="status" className="wrap">Theme changed for this page only. Browser storage is unavailable.</p>}
     {welcome ? <ConnectionGate library={library} onSync={openSync}/> : <main className="wrap">
       {!saved && <p role="status">Theme changed for this page only. Browser storage is unavailable.</p>}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="page-heading">
         <h1 ref={heading} tabIndex={-1} aria-live="polite">{view.name}</h1>
 
       </div>

@@ -1,5 +1,11 @@
 # Filmerra progress
 
+## Gimerra visual and interaction alignment (implemented locally)
+
+- Reworked the shell, toolbar, catalog presentation, dialogs, KPI cards and semantic chart bars using the current Gimerra visual grammar. Filmerra keeps the Cinema Frame, lavender accent and four distinct movie/series views. DESIGN.md records the revised layout.
+- Domain, persistence, enrichment and startup/recovery contracts are unchanged; no dependencies added. Verified strict TypeScript, ESLint, 99 tests, JSON validation, anti-slop and production build. Full Chromium production browser suite passed, including keyboard-exclusive popovers, theme selection, 960–1200px desktop header fit, mobile filters, draft-discard confirmation, catalog editing, AI approval, quota/conflict recovery and same-profile upgrade. Independent final Chromium QA passed all 351 checks against the completed build with no recorded findings or app errors: populated views in both themes at 1440, 1200, 1120, 1024, 960, 768, 390 and 320px, simulated 200% CSS zoom, sampled small-text contrast, keyboard focus and dialog behavior, exact document export/reopen, sibling-app keys, discard protection, and an edit saved and reloaded with exactly one revision and unchanged other records.
+- Physical mobile devices, native OS file pickers, and screen-reader output were not verified. Remote CI and publication remain pending.
+
 ## App-family onboarding and file parity (local draft)
 
 - First launch uses a centered connection gate with open/create/example actions. Existing working copies open in place; no storage keys changed. A compact header status menu and Settings gear align with Finerra/Gimerra.
