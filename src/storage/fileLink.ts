@@ -1,5 +1,6 @@
 import type { FilmerraDocument } from '../domain/document'
-import { ConflictError, MAX_BYTES, parseDocument } from './workingCopy'
+import { ConflictError, parseDocument } from './workingCopy'
+import { formatBoundedJSON, readJsonBlob } from '../lib/strictJSON'
 
 // Structural types keep this adapter independent of browser-specific ambient declarations.
 export interface FileWritableLike {
@@ -58,16 +59,11 @@ async function checkPermission(handle: FileHandleLike, explicit: boolean): Promi
 }
 
 async function readRaw(handle: FileHandleLike): Promise<string> {
-  const file = await handle.getFile()
-  if (file.size > MAX_BYTES) throw new Error('The library exceeds the 10 MiB size limit.')
-  // Strict UTF-8 decoding avoids treating distinct invalid byte sequences as the same baseline.
-  const bytes = await file.arrayBuffer()
-  if (bytes.byteLength > MAX_BYTES) throw new Error('The library exceeds the 10 MiB size limit.')
-  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
+  return readJsonBlob(await handle.getFile())
 }
 
 function serialize(doc: FilmerraDocument): string {
-  const raw = JSON.stringify(doc, null, 2) + '\n'
+  const raw = formatBoundedJSON(doc, 'The library', true)
   parseDocument(raw, false)
   return raw
 }
@@ -76,16 +72,25 @@ async function assertBaseline(handle: FileHandleLike, baseline: string): Promise
   if (await readRaw(handle) !== baseline) throw new ConflictError()
 }
 
-async function writeVerified(handle: FileHandleLike, baseline: string, raw: string): Promise<FileLink> {
-  await assertBaseline(handle, baseline)
+export function verifyLinked(link: FileLink): Promise<void> {
+  return assertBaseline(link.handle, link.baseline)
+}
+
+type VerifyWorkingCopy = () => Promise<void>
+
+async function writeVerified(handle: FileHandleLike, baseline: string, raw: string, verifyCopy: VerifyWorkingCopy): Promise<FileLink> {
+  await Promise.all([assertBaseline(handle, baseline), verifyCopy()])
   // Request an exclusive staging stream. Older browsers may ignore `mode`; this
   // cannot guarantee an atomic compare-and-swap against out-of-process writers.
   const stream = await handle.createWritable({ keepExistingData: false, mode: 'exclusive' })
   try {
-    await assertBaseline(handle, baseline)
+    await Promise.all([assertBaseline(handle, baseline), verifyCopy()])
     await stream.write(raw)
     // Recheck after staging, before committing, to catch changes during the write.
-    await assertBaseline(handle, baseline)
+    // A newer active browser copy must not be replaced by a stale disk save.
+    // Check both stores concurrently to narrow (not eliminate) the gap before
+    // committing the independent filesystem transaction.
+    await Promise.all([assertBaseline(handle, baseline), verifyCopy()])
     await stream.close()
   } catch (error) {
     try { await stream.abort(error) } catch { /* Preserve the original failure. */ }
@@ -115,7 +120,7 @@ export async function pickOpen(): Promise<{ link: FileLink, doc: FilmerraDocumen
   return { link: { handle, baseline }, doc }
 }
 
-export async function pickNew(doc: FilmerraDocument): Promise<FileLink | null> {
+export async function pickNew(doc: FilmerraDocument, verifyCopy: VerifyWorkingCopy): Promise<FileLink | null> {
   const raw = serialize(doc)
   const host = pickerHost()
   if (!host?.showSaveFilePicker) throw new Error('Direct file access is unavailable in this browser.')
@@ -130,10 +135,10 @@ export async function pickNew(doc: FilmerraDocument): Promise<FileLink | null> {
   await checkPermission(handle, true)
   const baseline = await readRaw(handle)
   if (baseline.length !== 0) throw new Error('Choose a new empty file; the selected file already contains data.')
-  return writeVerified(handle, baseline, raw)
+  return writeVerified(handle, baseline, raw, verifyCopy)
 }
 
-export async function saveLinked(link: FileLink, doc: FilmerraDocument): Promise<FileLink> {
+export async function saveLinked(link: FileLink, doc: FilmerraDocument, verifyCopy: VerifyWorkingCopy): Promise<FileLink> {
   const raw = serialize(doc)
   const baselineDoc = parseDocument(link.baseline)
   const next = parseDocument(raw, false)
@@ -146,8 +151,8 @@ export async function saveLinked(link: FileLink, doc: FilmerraDocument): Promise
   await checkPermission(link.handle, false)
   // Do not rewrite an unchanged document solely to normalize whitespace.
   if (next.revision === baselineDoc.revision) {
-    await assertBaseline(link.handle, link.baseline)
+    await Promise.all([assertBaseline(link.handle, link.baseline), verifyCopy()])
     return link
   }
-  return writeVerified(link.handle, link.baseline, raw)
+  return writeVerified(link.handle, link.baseline, raw, verifyCopy)
 }

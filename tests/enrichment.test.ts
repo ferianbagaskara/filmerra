@@ -134,18 +134,27 @@ describe('AI Sync', () => {
 
   it('rejects unauthorized members at the response root even when named __proto__', () => {
     const {doc, session, response} = setup()
-    expect(() => reviewProposal(doc, session, response([], {['__proto__']: {}}))).toThrow(/envelope/i)
+    expect(() => reviewProposal(doc, session, response([], {['__proto__']: {}}))).toThrow(/dangerous object member/i)
   })
 
-  it('blocks malformed field values and dangerous keys without losing valid proposals', () => {
+  it('rejects dangerous keys anywhere before review, and blocks ordinary invalid fields without losing valid proposals', () => {
     const {doc, session, movie, series, response} = setup()
     const raw = response([
       {id: movie.id, watchPriority: 'High', ['__proto__']: {polluted: true}},
       {id: series.id, category: ['Quiet', 'quiet'], watchingExperience: ['Immersive']},
     ])
-    const {fills, blocked} = reviewProposal(doc, session, raw)
+    expect(() => reviewProposal(doc, session, raw)).toThrow(/dangerous object member/i)
+    for (const key of ['constructor','prototype','__proto__']) {
+      expect(() => reviewProposal(doc, session, response([{id:movie.id, notes:{[key]:true}}]))).toThrow(/dangerous object member/i)
+    }
+    expect(() => reviewProposal(doc, session, response([{id:movie.id,notes:null}]).replace('"notes":null',
+      '"notes":' + '['.repeat(5000) + '0' + ']'.repeat(5000)))).toThrow(/nesting/i)
+    const {fills, blocked} = reviewProposal(doc, session, response([
+      {id: movie.id, watchPriority: 'High'},
+      {id: series.id, category: ['Quiet', 'quiet'], watchingExperience: ['Immersive']},
+    ]))
     expect(fills.map(fill => fill.field)).toEqual(['watchingExperience'])
-    expect(blocked.map(field => field.field)).toEqual(['watchPriority', '__proto__', 'category'])
+    expect(blocked.map(field => field.field)).toEqual(['watchPriority', 'category'])
     expect(reviewProposal(doc, session, response([])).fills).toEqual([])
   })
 

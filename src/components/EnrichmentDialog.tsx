@@ -2,10 +2,11 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { useEffect, useRef, useState } from 'react'
 import { priorityLabels, type FilmerraDocument } from '../domain/document'
 import {
-  canApply, fieldLabels, isCurrentExport, MAX_PROPOSAL_BYTES, reviewProposal,
+  canApply, fieldLabels, isCurrentExport, reviewProposal,
   type Approvals, type EnrichmentSession, type ProposalReview,
 } from '../enrichment/proposal'
 import { downloadJSON } from '../lib/downloadJSON'
+import { formatBoundedJSON, JsonInputError, readJsonBlob } from '../lib/strictJSON'
 import '../styles/editor.css'
 
 type Props = {
@@ -73,17 +74,13 @@ export function EnrichmentDialog({doc, session, onRefresh, onClose, restoreFocus
 
   async function read(file: File) {
     resetReview()
-    if (file.size > MAX_PROPOSAL_BYTES) {
-      setError('Choose a response up to 10 MiB.')
-      return
-    }
     setReading(true)
     setPasted('')
     try {
-      const raw = new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer())
+      const raw = await readJsonBlob(file, 'The response')
       review(raw)
-    } catch {
-      setError('Could not read this file as UTF-8 JSON.')
+    } catch (error) {
+      setError(error instanceof JsonInputError ? error.message : 'Could not read this file as UTF-8 JSON.')
     } finally {
       setReading(false)
     }
@@ -94,12 +91,23 @@ export function EnrichmentDialog({doc, session, onRefresh, onClose, restoreFocus
     setNotice('')
     try {
       const text = combined
-        ? session.prompt + '\n\nFilmerra enrichment JSON:\n' + JSON.stringify(session.snapshot, null, 2)
+        ? session.prompt + '\n\nFilmerra enrichment JSON:\n' + formatBoundedJSON(session.snapshot, 'The enrichment export')
         : session.prompt
       await navigator.clipboard.writeText(text)
       setNotice(combined ? 'Prompt and enrichment JSON copied.' : 'Prompt copied.')
-    } catch {
-      setError('Clipboard unavailable. Select the prompt text and download the enrichment JSON.')
+    } catch (error) {
+      setError(error instanceof JsonInputError ? error.message : 'Clipboard unavailable. Select the prompt text and download the enrichment JSON.')
+    }
+  }
+
+  function downloadEnrichment() {
+    setError('')
+    setNotice('')
+    try {
+      downloadJSON(formatBoundedJSON(session.snapshot, 'The enrichment export'),
+        'filmerra-enrichment-' + session.snapshot.exportId + '.json')
+    } catch (error) {
+      setError(error instanceof JsonInputError ? error.message : 'Could not download the enrichment JSON.')
     }
   }
 
@@ -137,8 +145,7 @@ export function EnrichmentDialog({doc, session, onRefresh, onClose, restoreFocus
               </label>
               <div className="actions">
                 <button onClick={() => void copy(false)}>Copy prompt</button>
-                <button onClick={() => downloadJSON(JSON.stringify(session.snapshot, null, 2),
-                  'filmerra-enrichment-' + session.snapshot.exportId + '.json')}>Download enrichment JSON</button>
+                <button onClick={downloadEnrichment}>Download enrichment JSON</button>
                 <button className="primary" onClick={() => void copy(true)}>Copy prompt + JSON</button>
               </div>
               {notice && <p role="status">{notice}</p>}

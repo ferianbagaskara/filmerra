@@ -169,3 +169,47 @@ test('confirmed replacement keeps exact prior v1 bytes recoverable',async()=>{
   expect(await readPrevious()).toBe(raw)
   expect(parseDocument((await readPrevious())!).titles[0]?.legacy).toMatchObject({runtimeMinutes:102})
 })
+
+test('both library versions reject duplicate members before decoding, including escaped and nested keys', async () => {
+  const rawV1 = JSON.stringify(v1)
+  for (const raw of [initial, rawV1]) {
+    const repeated = [
+      raw.replace('"schemaVersion":', '"schemaVersion":999,"schemaVersion":'),
+      raw.replace('"revision":', '"revisi\\u006fn":0,"revision":'),
+      raw.replace('"title":', '"title":"Shadowed","title":'),
+      raw.replace('"notes":', '"not\\u0065s":"Shadowed","notes":'),
+      raw.replace('"seasonNumber":', '"seasonNumber":99,"seasonNumber":'),
+    ]
+    for (const value of repeated) expect(() => parseDocument(value)).toThrow(/duplicate object member/i)
+  }
+  await writeCopy(initial, null, false)
+  const duplicate = edit.replace('"revision":', '"revision":0,"revision":')
+  await expect(writeCopy(duplicate, initial, true)).rejects.toThrow(/duplicate object member/i)
+  expect(await readCopy()).toBe(initial)
+  expect(await readPrevious()).toBeNull()
+})
+test('untrusted library rejects dangerous keys even inside otherwise unknown nested values', () => {
+  for (const key of ['__proto__','constructor','prototype','\\u005f_proto__']) {
+    const raw = initial.replace('"notes":', '"extra":{"' + key + '":{}},"notes":')
+    expect(() => parseDocument(raw)).toThrow(/dangerous object member/i)
+  }
+  const nested = '['.repeat(5000) + '0' + ']'.repeat(5000)
+  expect(() => parseDocument(initial.replace('"notes":', '"extra":' + nested + ',"notes":'))).toThrow(/nesting/i)
+})
+
+test('ambiguous legacy raw bytes remain available without normalizing or throwing away recovery', async () => {
+  const old = JSON.stringify(v1).replace('"revision":','"revision":0,"revision":')
+  await seed('filmmi',old)
+  expect(await readCopy()).toBe(old)
+  expect(()=>parseDocument(old)).toThrow(/duplicate object member/)
+  await writeCopy(initial,old,true)
+  expect(await readPrevious()).toBe(old)
+  expect(await readCopy()).toBe(initial)
+})
+
+test('a raw v2 file must still fit when numbers are serialized canonically', () => {
+  const smaller=initial.replace('"revision":'+fixture.revision,'"revision":9e15').replace('"notes":'+JSON.stringify(fixture.titles[0]!.notes),'"notes":""')
+  const nearLimit=smaller.replace('"notes":""','"notes":"'+'x'.repeat(MAX_BYTES-smaller.length)+'"')
+  expect(new TextEncoder().encode(nearLimit).length).toBe(MAX_BYTES)
+  expect(()=>parseDocument(nearLimit)).toThrow(/decoded library.*size limit/i)
+})

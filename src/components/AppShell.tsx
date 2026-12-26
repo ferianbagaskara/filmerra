@@ -35,7 +35,7 @@ export function AppShell() {
   const returnFocus = useRef(false)
   const welcome = switching || (!doc && !library.dirty)
   const recovery = library.dirty || !!library.candidate || phase === 'blocked' || phase === 'damaged'
-  const status = library.dirty ? 'Unsaved changes' : phase === 'blocked' ? 'Storage unavailable' :
+  const status = phase === 'stale' ? 'Browser conflict' : library.dirty ? 'Unsaved changes' : phase === 'blocked' ? 'Storage unavailable' :
     phase === 'damaged' ? 'Copy unavailable' : phase === 'saving' ? 'Saving…' : phase === 'reading' ? 'Reading…' : library.fileStatus
   const statusTone = library.dirty || phase === 'blocked' || phase === 'damaged' ? 'warning' :
     library.busy ? 'pending' : library.diskMessage ? 'warning' : library.fileStatus === 'Saved to disk' ? 'saved' : 'local'

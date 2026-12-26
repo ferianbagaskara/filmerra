@@ -1,8 +1,13 @@
 import { afterEach, expect, test, vi } from 'vitest'
+import { IDBFactory } from 'fake-indexeddb'
 import v1 from './fixtures/legacy-v1.json'
 import fixture from '../example-filmerra-data.json'
-import { pickNew, pickOpen, saveLinked, supportsFileLink, type FileHandleLike } from '../src/storage/fileLink'
-import { ConflictError, MAX_BYTES, parseDocument } from '../src/storage/workingCopy'
+import { pickNew as guardedPickNew, pickOpen, saveLinked as guardedSaveLinked, supportsFileLink, type FileHandleLike } from '../src/storage/fileLink'
+import { assertCurrentCopy, BrowserCopyError, ConflictError, MAX_BYTES, parseDocument, readCopy, writeCopy } from '../src/storage/workingCopy'
+
+const noGuard = async () => {}
+const pickNew = (doc: Parameters<typeof guardedPickNew>[0]) => guardedPickNew(doc,noGuard)
+const saveLinked = (link: Parameters<typeof guardedSaveLinked>[0],doc: Parameters<typeof guardedSaveLinked>[1]) => guardedSaveLinked(link,doc,noGuard)
 
 const initial = JSON.stringify(fixture)
 const doc = parseDocument(initial)
@@ -186,5 +191,68 @@ test('a v1 linked file changing exact bytes blocks first canonical edit',async()
   const opened=(await pickOpen())!
   file.replace(raw+'\n')
   await expect(saveLinked(opened.link,{...opened.doc,revision:opened.doc.revision+1})).rejects.toThrow(ConflictError)
+  expect(file.handle.createWritable).not.toHaveBeenCalled()
+})
+
+test('stale exact browser copy and unavailable storage fail closed before writing', async () => {
+  vi.stubGlobal('indexedDB',new IDBFactory())
+  const file=fakeFile(), expected=JSON.stringify(next)
+  const newer=JSON.stringify({...next,revision:next.revision+1})
+  await writeCopy(expected,null,false)
+  await writeCopy(newer,expected,false)
+  const guard=()=>assertCurrentCopy(expected)
+  await expect(guardedSaveLinked({handle:file.handle,baseline:initial},next,guard)).rejects.toThrow(BrowserCopyError)
+  expect(file.handle.createWritable).not.toHaveBeenCalled()
+  expect(await readCopy()).toBe(newer)
+  vi.stubGlobal('indexedDB',{open:()=>{throw new DOMException('Denied','SecurityError')}})
+  await expect(guardedSaveLinked({handle:file.handle,baseline:initial},next,guard)).rejects.toThrow(/could not be verified/i)
+  expect(file.handle.createWritable).not.toHaveBeenCalled()
+  expect(file.read()).toBe(initial)
+})
+
+test('normal linked save aborts staged bytes if a newer browser revision becomes durable before close',async()=>{
+  vi.stubGlobal('indexedDB',new IDBFactory())
+  const file=fakeFile(),expected=JSON.stringify(next),newer=JSON.stringify({...next,revision:next.revision+1})
+  await writeCopy(expected,null,false)
+  file.stream.write.mockImplementationOnce(async()=>{await writeCopy(newer,expected,false)})
+  await expect(guardedSaveLinked({handle:file.handle,baseline:initial},next,()=>assertCurrentCopy(expected))).rejects.toThrow(BrowserCopyError)
+  expect(file.stream.abort).toHaveBeenCalledOnce()
+  expect(file.stream.close).not.toHaveBeenCalled()
+  expect(file.read()).toBe(initial)
+  expect(await readCopy()).toBe(newer)
+})
+
+test('same revision with different exact browser bytes also fails closed',async()=>{
+  vi.stubGlobal('indexedDB',new IDBFactory())
+  const file=fakeFile(),expected=JSON.stringify(next)
+  await writeCopy(expected+'\n',null,false)
+  await expect(guardedSaveLinked({handle:file.handle,baseline:initial},next,()=>assertCurrentCopy(expected))).rejects.toThrow(BrowserCopyError)
+  expect(file.handle.createWritable).not.toHaveBeenCalled()
+})
+
+test('fresh linked save and deliberate creation are guarded and verified',async()=>{
+  vi.stubGlobal('indexedDB',new IDBFactory())
+  const expected=JSON.stringify(next),guard=()=>assertCurrentCopy(expected)
+  await writeCopy(expected,null,false)
+  const file=fakeFile()
+  const updated=await guardedSaveLinked({handle:file.handle,baseline:initial},next,guard)
+  expect(updated.baseline).toBe(file.read())
+  expect(parseDocument(updated.baseline)).toEqual(next)
+  const empty=fakeFile('')
+  pickers(empty.handle)
+  await expect(guardedPickNew(next,()=>assertCurrentCopy(initial))).rejects.toThrow(BrowserCopyError)
+  expect(empty.handle.createWritable).not.toHaveBeenCalled()
+  expect(empty.read()).toBe('')
+  expect(await guardedPickNew(next,guard)).toEqual({handle:empty.handle,baseline:empty.read()})
+})
+
+test('UTF-8 BOM remains part of exact linked baseline and is never rewritten on read',async()=>{
+  const raw='\uFEFF'+initial+'\n',file=fakeFile(raw)
+  pickers(file.handle)
+  const opened=(await pickOpen())!
+  expect(opened.doc).toEqual(doc)
+  expect(opened.link.baseline).toBe(raw)
+  expect(await saveLinked(opened.link,doc)).toBe(opened.link)
+  expect(file.read()).toBe(raw)
   expect(file.handle.createWritable).not.toHaveBeenCalled()
 })

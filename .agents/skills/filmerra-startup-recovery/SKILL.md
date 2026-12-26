@@ -13,7 +13,7 @@ Identify a failing phase: entry module unavailable, bootstrap/hydration, dynamic
 ## Maintain a resilient bootstrap
 - Static HTML fallback must work without React; remove it only after successful mount. Guard preference and storage access, validate old data and handles, handle blocked storage and async failures. Show actionable states and a non-destructive accessible ErrorBoundary.
 - For deployment asset errors use a release/session-bounded retry guard. Retry at most once only when edits are safely persisted or recoverable. If guard storage fails or automatic reload is unsafe, render a manual recovery path instead. Do not assume the ErrorBoundary catches errors that occur before mount.
-- Ordinary recovery repairs static Filmerra assets only. Keep user documents, working copies and valid handles intact. Preserve malformed/unsupported data for export or recovery. Never clear the entire origin, all caches, or unrelated service workers.
+- Ordinary recovery repairs static Filmerra assets only. Keep user documents, working copies and valid handles intact. Preserve malformed/unsupported data, including ambiguous duplicate-member JSON rejected by the shared strict parser, for raw export or recovery. Never clear the entire origin, all caches, or unrelated service workers.
 - PWA optional; if enabled, match the verified deployment scope and use an app-specific cache namespace, coordinate update activation with safe save state, and verify version consistency under deployment base path.
 
 ## Upgrade regression
