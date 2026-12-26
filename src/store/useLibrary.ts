@@ -189,7 +189,7 @@ export function useLibrary() {
 
   return {
     doc, phase, busy, dirty, candidate, message, files, editor, setEditor, change, enrich, preview,
-    fileStatus: fileLink ? (diskMessage ? 'Disk unsaved' : 'Saved to disk') : 'Working copy saved',
+    fileStatus: fileLink ? (diskMessage ? 'Disk unsaved' : 'Saved to disk') : 'Local draft',
     fileName: fileLink?.handle.name ?? 'filmerra-data.json', diskMessage, directSupported: supportsFileLink(),
     openLinked, createLinked, retryDisk, sample:doc?.datasetId === demo.datasetId,
     loadExample() { if (!doc && base === null && phase === 'ready') activate(parseDocument(JSON.stringify(demo))) },

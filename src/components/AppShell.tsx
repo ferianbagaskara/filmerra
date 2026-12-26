@@ -5,6 +5,7 @@ import { Library } from '../pages/Library'
 import { Overview } from '../pages/Overview'
 import { Insights } from '../pages/Insights'
 import { Files } from './Files'
+import { FileMenu } from './FileMenu'
 import { ConnectionGate } from './ConnectionGate'
 import { SettingsMenu } from './SettingsMenu'
 import { TitleEditor } from './TitleEditor'
@@ -28,11 +29,15 @@ export function AppShell() {
     readTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
   const [saved, setSaved] = useState(true)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const welcome = !doc && !library.dirty
+  const [switching, setSwitching] = useState(false)
+  const switchHeading = useRef<HTMLHeadingElement>(null)
+  const returnFocus = useRef(false)
+  const welcome = switching || (!doc && !library.dirty)
   const recovery = library.dirty || !!library.candidate || phase === 'blocked' || phase === 'damaged'
-  const status = library.dirty ? 'Unsaved changes' : phase === 'saving' ? 'Saving…' : phase === 'reading' ? 'Reading…' : library.fileStatus
-  const statusTone = library.dirty || library.diskMessage ? 'warning' :
-    library.busy ? 'pending' : library.fileStatus === 'Saved to disk' ? 'saved' : 'local'
+  const status = library.dirty ? 'Unsaved changes' : phase === 'blocked' ? 'Storage unavailable' :
+    phase === 'damaged' ? 'Copy unavailable' : phase === 'saving' ? 'Saving…' : phase === 'reading' ? 'Reading…' : library.fileStatus
+  const statusTone = library.dirty || phase === 'blocked' || phase === 'damaged' ? 'warning' :
+    library.busy ? 'pending' : library.diskMessage ? 'warning' : library.fileStatus === 'Saved to disk' ? 'saved' : 'local'
   const fileMenu = doc && library.files && !recovery
   const fileTrigger = useRef<HTMLButtonElement>(null)
   const fileArea = useRef<HTMLDivElement>(null)
@@ -60,6 +65,29 @@ export function AppShell() {
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
   }, [fileMenu, library, syncOpen, editor])
 
+  useLayoutEffect(() => {
+    if (switching) switchHeading.current?.focus()
+    else if (returnFocus.current) {
+      returnFocus.current = false
+      if (fileTrigger.current && !fileTrigger.current.disabled) fileTrigger.current.focus()
+      else heading.current?.focus()
+    }
+  }, [switching])
+
+  function startSwitch() {
+    if (!doc || phase !== 'ready' || library.candidate || editor) return
+    library.dismissFiles()
+    setSettingsOpen(false)
+    returnFocus.current = true
+    setSwitching(true)
+    window.scrollTo(0, 0)
+  }
+
+  function resumeLibrary() {
+    setSwitching(false)
+    window.scrollTo(0, 0)
+  }
+
   function openSync(event: MouseEvent<HTMLButtonElement>) {
     if (!doc || phase !== 'ready' || library.candidate || editor) return
     syncTrigger.current = event.currentTarget
@@ -86,13 +114,13 @@ export function AppShell() {
             onClick={() => { setSettingsOpen(false); library.toggleFiles() }} aria-expanded={!!fileMenu}>
             <span className="file-dot" data-tone={statusTone} aria-hidden/><span id="file-status-text" aria-live="polite">{status}</span><ChevronDown className="text-ink-muted shrink-0" size={16} strokeWidth={1.75} aria-hidden/>
           </button>
-          {fileMenu && <div className="header-menu file-menu"><Files library={library} onSync={openSync} menu/></div>}
+          {fileMenu && <div className="header-menu file-menu"><FileMenu library={library} onSync={openSync} onSwitch={startSwitch}/></div>}
         </div>}
         <SettingsMenu theme={theme} open={settingsOpen} setOpen={open => {
           if (open) library.dismissFiles()
           setSettingsOpen(open)
         }} choose={(next: Theme) => { setTheme(next); setSaved(saveTheme(next)) }}/>
-        {doc && <button className="primary gap-1" aria-label="Add title"
+        {!welcome && doc && <button className="primary gap-1" aria-label="Add title"
           disabled={phase !== 'ready' || !!library.candidate}
           onClick={() => library.setEditor('new')}><Plus size={17} aria-hidden/>
           <span className="add-label">Add title</span></button>}
@@ -100,7 +128,7 @@ export function AppShell() {
       </div>
     </header>
     {!saved && welcome && <p role="status" className="wrap">Theme changed for this page only. Browser storage is unavailable.</p>}
-    {welcome ? <ConnectionGate library={library} onSync={openSync}/> : <main className="wrap">
+    {welcome ? <ConnectionGate library={library} switching={switching} onResume={resumeLibrary} headingRef={switchHeading}/> : <main className="wrap">
       {!saved && <p role="status">Theme changed for this page only. Browser storage is unavailable.</p>}
       <div className="page-heading">
         <h1 ref={heading} tabIndex={-1} aria-live="polite">{view.name}</h1>
@@ -115,7 +143,7 @@ export function AppShell() {
         <div className="actions"><button className="primary" onClick={library.exportJSON}>Export JSON</button>
           <button disabled={library.busy} onClick={library.retryDisk}>Retry disk save</button></div>
       </section>}
-      {recovery && <Files library={library} onSync={openSync}/>}
+      {recovery && <Files library={library}/>}
       {catalog ? <Library key={view.name + doc?.datasetId} library={library}
         watchlist={view.name === 'Watchlist'} onSync={openSync}/> :
       view.name === 'Overview' ? <Overview key={doc?.datasetId} library={library}/> :

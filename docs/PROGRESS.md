@@ -1,5 +1,11 @@
 # Filmerra progress
 
+## Compact file menu and safe switch view (implemented locally)
+
+- Match the Gimerra file menu: Local draft and local-browser status, filename, Download backup JSON, AI Sync (Prompt & Merge), and Close / Switch file. Linked disk saves and failures retain their distinct truthful status and actual filename.
+- Close / Switch file leaves the library view without deleting or replacing the active copy; Resume current library restores the view without changing the revision, and existing validated candidate confirmation/recovery controls protect replacements. The current file link remains session-only. No document schema, storage adapter or file-link change.
+- `npm run verify` and the entire Chromium `npm run check:shell` suite passed. New file-menu browser coverage checks the three actions, responsive popover in both themes at 1440/768/390/320px, keyboard focus, cancel/resume and reload without changing the document, exact JSON backup, linked file names, successful linked saves, conflict warning/retry, confirmed linked-file replacement and recovery of the prior copy using mocked file handles. Native OS pickers were not exercised.
+
 ## Gimerra visual and interaction alignment (implemented locally)
 
 - Reworked the shell, toolbar, catalog presentation, dialogs, KPI cards and semantic chart bars using the current Gimerra visual grammar. Filmerra keeps the Cinema Frame, lavender accent and four distinct movie/series views. DESIGN.md records the revised layout.

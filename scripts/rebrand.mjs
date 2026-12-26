@@ -23,10 +23,10 @@ const page = await profile.newPage()
 const button = name => page.getByRole('button', { name, exact: true })
 const wordmark = name => page.locator('header').getByText(name, { exact: true })
 
-async function exportLibrary() {
+async function exportLibrary(legacy = false) {
   await button('Files').click()
   const pending = page.waitForEvent('download')
-  await button('Export JSON').click()
+  await button(legacy ? 'Export JSON' : 'Download backup JSON').click()
   const file = await pending
   return { name: file.suggestedFilename(), buffer: await readFile(await file.path()) }
 }
@@ -52,7 +52,7 @@ try {
   await page.getByLabel('Notes', { exact: true }).fill('Retain this synthetic note')
   await button('Save title').click()
   await page.getByText('Working copy saved', { exact: true }).waitFor()
-  const backup = await exportLibrary()
+  const backup = await exportLibrary(true)
   assert.equal(backup.name, 'filmmi-data.json')
   const original = JSON.parse(backup.buffer.toString('utf8'))
   assert.equal(original.revision, 1)

@@ -34,7 +34,7 @@ try {
   await click('Edit Upgrade sample')
   await page.getByLabel('Title',{exact:true}).fill('Edited before upgrade')
   await click('Save title')
-  await page.getByText('Working copy saved').waitFor()
+  await page.getByText('Local draft').waitFor()
   await page.evaluate(async () => {
     localStorage.setItem('sibling','intact')
     await window.caches.open('sibling-assets')

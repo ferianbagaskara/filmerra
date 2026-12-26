@@ -31,15 +31,15 @@ try {
     if (!request.url().startsWith(base) && !request.url().startsWith('blob:')) errors.push(request.url())
   })
   const button = name => page.getByRole('button', { name, exact: true })
-  const saved = () => page.getByText('Working copy saved', { exact: true }).first().waitFor()
+  const saved = () => page.getByText('Local draft', { exact: true }).first().waitFor()
   const seriesButton = button('Log episode · ' + series.title)
   const episodeDialog = page.getByRole('dialog', { name: 'Log episode' })
   const next = page.getByLabel('Episode watched')
   const date = page.getByLabel('Viewing date')
   const recent = page.getByRole('region', { name: 'Recently watched' })
-  const exportCopy = async () => {
+  const exportCopy = async (label = 'Download backup JSON') => {
     const download = page.waitForEvent('download')
-    await button('Export JSON').click()
+    await button(label).click()
     return JSON.parse(await readFile(await (await download).path(), 'utf8'))
   }
 
@@ -52,6 +52,7 @@ try {
   await page.getByRole('heading', { name: 'No titles to summarize' }).waitFor()
   await page.getByRole('link', { name: 'View library', exact: true }).click()
   await button('Files').click()
+  await button('Close / Switch file').click()
   await page.locator('input[type=file]').setInputFiles({
     name: 'synthetic.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fixture)),
   })
@@ -108,7 +109,7 @@ try {
   await button('Save episode').click()
   await page.getByText('Unsaved changes', { exact: true }).waitFor()
   assert(await seriesButton.isDisabled())
-  const pending = await exportCopy()
+  const pending = await exportCopy('Export JSON')
   assert.equal(pending.revision, fixture.revision + 1)
   assert.deepEqual(pending.titles[1].seasonProgress, [
     ...series.seasonProgress,

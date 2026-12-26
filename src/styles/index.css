@@ -240,10 +240,12 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: 999px }
 .appearance-segments button[aria-pressed=false]:hover { @apply bg-elevated text-ink-primary }
 .file-menu h2 { @apply text-sm font-semibold; overflow-wrap: anywhere }
 .file-menu p { @apply text-xs text-ink-muted leading-relaxed mt-1; overflow-wrap: anywhere; }
-.file-menu .actions { @apply grid gap-0 mt-3 pt-2 border-t border-hairline; }
+.file-menu .file-menu-detail { @apply flex items-center gap-2; }
+.file-menu .actions { @apply grid gap-0 mt-3 pt-1 border-t border-hairline; }
 .file-menu .actions button { @apply w-full justify-start rounded-xl border-0 px-2 gap-2 text-sm text-start; }
 .file-menu .actions svg { @apply text-ink-muted shrink-0 }
-.file-menu .actions .file-group-start { @apply border-t border-hairline mt-1 pt-1 rounded-none }
+.file-menu-divider { @apply border-t border-hairline my-1; }
+.gate-card .switch-current { @apply p-4 mt-4; }
 .header-utilities .primary { @apply shrink-0 px-4 }
 .page-heading { @apply mb-1 }
 @media (width >= 60rem) {

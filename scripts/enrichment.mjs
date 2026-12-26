@@ -34,7 +34,7 @@ try {
     await target.getByRole('button', {name, exact: true}).click()
     return JSON.parse(await readFile(await (await event).path(), 'utf8'))
   }
-  const saved = target => target.getByText('Working copy saved', {exact:true}).waitFor()
+  const saved = target => target.getByText('Local draft', {exact:true}).waitFor()
   const setFile = (input, name, raw) => input.setInputFiles({
     name, mimeType: 'application/json', buffer: Buffer.from(raw),
   })
@@ -43,7 +43,7 @@ try {
   await button('Open library').click()
   await saved(page)
   await button('Files').click()
-  await page.getByRole('region',{name:'Library file actions'}).getByRole('button',{name:'AI Sync',exact:true}).click()
+  await page.getByRole('region',{name:'Library file actions'}).getByRole('button',{name:'AI Sync (Prompt & Merge)',exact:true}).click()
   await dialog.getByText('2 eligible titles · 3 blank fields').waitFor()
   const exported = await download(page, 'Download enrichment JSON')
   const {contractVersion, datasetId, exportId, baseRevision, titles} = exported
@@ -62,7 +62,7 @@ try {
     await dialog.screenshot({path: '.local/enrichment-export-desktop.png'})
   }
   await button('Cancel').click()
-  assert.deepEqual(await download(page, 'Export JSON'), fixture)
+  assert.deepEqual(await download(page, 'Download backup JSON'), fixture)
   await button('Files').click()
   await button('AI Sync').focus()
   await page.keyboard.press('Enter')
@@ -99,7 +99,7 @@ try {
   await page.keyboard.press('Escape')
   await button('AI Sync').and(page.locator(':focus')).waitFor()
   await button('Files').click()
-  assert.deepEqual(await download(page, 'Export JSON'), fixture)
+  assert.deepEqual(await download(page, 'Download backup JSON'), fixture)
   await button('Files').click()
 
   const openFileReview = async () => {
@@ -165,7 +165,7 @@ try {
   await second.goto(base + '#library')
   await saved(second)
   await second.getByRole('button', {name:'Files', exact:true}).click()
-  assert.deepEqual(await download(second, 'Export JSON'), fixture)
+  assert.deepEqual(await download(second, 'Download backup JSON'), fixture)
   await second.close()
   await button('Retry save').click()
   await page.getByText('2 approved fills saved to the browser working copy.').waitFor()
@@ -184,9 +184,9 @@ try {
   await page.reload()
   await saved(page)
   await button('Files').click()
-  assert.deepEqual(await download(page, 'Export JSON'), pending)
+  assert.deepEqual(await download(page, 'Download backup JSON'), pending)
 
-  await page.getByRole('region',{name:'Library file actions'}).getByRole('button',{name:'AI Sync',exact:true}).click()
+  await page.getByRole('region',{name:'Library file actions'}).getByRole('button',{name:'AI Sync (Prompt & Merge)',exact:true}).click()
   const latest = await download(page, 'Download enrichment JSON')
   await button('Continue to import').click()
   await setFile(dialog.locator('input[type=file]'), 'next-response.json', JSON.stringify({
@@ -203,7 +203,7 @@ try {
   await button('Apply approved fills (1)').click()
   await page.getByRole('heading', {name: 'Another tab changed this library'}).waitFor()
   await writer.getByRole('button', {name: 'Files', exact: true}).click()
-  const durable = await download(writer, 'Export JSON')
+  const durable = await download(writer, 'Download backup JSON')
   assert.equal(durable.revision, pending.revision + 1)
   assert.equal(durable.titles[0].myRating, 'B')
   assert.deepEqual(durable.titles[1], pending.titles[1])
