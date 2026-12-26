@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
+import v1 from './fixtures/legacy-v1.json'
 import fixture from '../example-filmerra-data.json'
 import { pickNew, pickOpen, saveLinked, supportsFileLink, type FileHandleLike } from '../src/storage/fileLink'
 import { ConflictError, MAX_BYTES, parseDocument } from '../src/storage/workingCopy'
@@ -163,5 +164,27 @@ test('new-file action never overwrites an existing nonempty file', async () => {
   pickers(file.handle)
   await expect(pickNew(doc)).rejects.toThrow(/already contains data/)
   expect(file.read()).toBe(initial)
+  expect(file.handle.createWritable).not.toHaveBeenCalled()
+})
+
+test('v1 linked file is not rewritten on open or same revision; actual edit writes verified v2 history',async()=>{
+  const raw=JSON.stringify(v1)+'\n',file=fakeFile(raw)
+  pickers(file.handle)
+  const opened=(await pickOpen())!
+  expect(opened.link.baseline).toBe(raw)
+  expect(opened.doc.schemaVersion).toBe(2)
+  expect(await saveLinked(opened.link,opened.doc)).toBe(opened.link)
+  expect(file.read()).toBe(raw)
+  expect(file.handle.createWritable).not.toHaveBeenCalled()
+  const changed={...opened.doc,revision:opened.doc.revision+1}
+  await saveLinked(opened.link,changed)
+  expect(JSON.parse(file.read())).toEqual(changed)
+})
+test('a v1 linked file changing exact bytes blocks first canonical edit',async()=>{
+  const raw=JSON.stringify(v1),file=fakeFile(raw)
+  pickers(file.handle)
+  const opened=(await pickOpen())!
+  file.replace(raw+'\n')
+  await expect(saveLinked(opened.link,{...opened.doc,revision:opened.doc.revision+1})).rejects.toThrow(ConflictError)
   expect(file.handle.createWritable).not.toHaveBeenCalled()
 })

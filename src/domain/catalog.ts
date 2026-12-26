@@ -1,4 +1,4 @@
-import { comparisonKey, tiers, type Title } from './document'
+import { comparisonKey, priorities, tiers, type Title } from './document'
 
 export type Filters = {
   search: string
@@ -40,7 +40,7 @@ export function tagOptions(titles: readonly Title[], field: TagField): string[] 
     .map(([, label]) => label)
 }
 
-function matchesTier(value: Title['myRating'], filter: string): boolean {
+function matchesTier(value: Title['myRating'] | Title['watchPriority'], filter: string): boolean {
   return filter === '' || value === (filter === 'unset' ? null : filter)
 }
 
@@ -63,7 +63,8 @@ function compareSort(left: Title, right: Title, sort: Filters['sort']): number {
     case 'added': return compareStrings(timestampKey(right.createdAt), timestampKey(left.createdAt))
     case 'updated': return compareStrings(timestampKey(right.updatedAt), timestampKey(left.updatedAt))
     case 'rating': return tierRank(left.myRating) - tierRank(right.myRating)
-    case 'priority': return tierRank(left.watchPriority) - tierRank(right.watchPriority)
+    case 'priority': return (left.watchPriority === null ? priorities.length : priorities.indexOf(left.watchPriority)) -
+      (right.watchPriority === null ? priorities.length : priorities.indexOf(right.watchPriority))
     case 'title': return 0
   }
 }

@@ -15,3 +15,5 @@ Read DESIGN.md and product flow in PRD.md. Review the current UI first; reuse to
 
 Done when the primary task is clear at a glance, no decorative controls exist, and keyboard/touch interactions work. A passing scanner is necessary once scaffolded, not sufficient.
 
+
+For current tracking UI: preserve Erra geometry, no runtime/date entry, distinct S–D rating and P1–P5 priority controls, factual Recently added and Watchlist metrics, and explicit unknown-season-count coverage in Insights. No decorative or fabricated time charts.

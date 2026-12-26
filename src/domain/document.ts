@@ -5,9 +5,21 @@ z.config({ jitless: true })
 
 export const statuses = ['Not Started', 'Watching', 'On Hold', 'Completed', 'Dropped'] as const
 export const tiers = ['S', 'A', 'B', 'C', 'D'] as const
+export const priorities = ['P1', 'P2', 'P3', 'P4', 'P5'] as const
 export const priorityLabels = {
-  S: 'Must Watch', A: 'Highly Interested', B: 'Worth Watching', C: 'Low Priority', D: 'Optional',
+  P1: 'Must Watch', P2: 'High', P3: 'Medium', P4: 'Low', P5: 'Optional',
 }
+export const starterCategories = [
+  'Action', 'Adventure', 'Animation', 'Biography', 'Comedy', 'Crime', 'Documentary', 'Drama',
+  'Family', 'Fantasy', 'History', 'Horror', 'Music', 'Musical', 'Mystery', 'Romance', 'Sci-Fi',
+  'Sports', 'Thriller', 'War',
+] as const
+export const starterExperiences = [
+  'Fast-paced', 'Slow-burn', 'Immersive', 'Epic', 'Tense', 'Suspenseful', 'Emotional', 'Heartwarming',
+  'Character-driven', 'Mind-bending', 'Thought-provoking', 'Lighthearted', 'Relaxing', 'Disturbing',
+  'Feel-good',
+] as const
+const legacyPriorityMap = { S: 'P1', A: 'P2', B: 'P3', C: 'P4', D: 'P5' } as const
 
 // Normalize comparison keys only. Import must never silently rewrite the source.
 export function comparisonKey(text: string) {
@@ -21,28 +33,41 @@ export const tags = z.array(label).refine(
 const positive = z.int().positive()
 const instant = z.iso.datetime()
 
-export const seasonSchema = z.strictObject({
+const seasonFields = {
   seasonNumber: positive,
   episodesWatched: z.int().nonnegative(),
   episodeCount: positive.nullable(),
-  typicalEpisodeMinutes: positive.nullable(),
-}).refine(
-  season => season.episodeCount === null || season.episodesWatched <= season.episodeCount,
-  { path: ['episodesWatched'], message: 'Episodes watched cannot exceed the season total.' },
-)
+}
+const withinSeasonTotal = (season: {episodeCount: number | null; episodesWatched: number}) =>
+  season.episodeCount === null || season.episodesWatched <= season.episodeCount
+const seasonTotalIssue = { path: ['episodesWatched'], message: 'Episodes watched cannot exceed the season total.' }
+export const seasonSchema = z.strictObject(seasonFields).refine(withinSeasonTotal, seasonTotalIssue)
+const legacySeasonSchema = z.strictObject({ ...seasonFields, typicalEpisodeMinutes: positive.nullable() })
+  .refine(withinSeasonTotal, seasonTotalIssue)
 export type SeasonProgress = z.infer<typeof seasonSchema>
 
-const seasonProgress = z.array(seasonSchema).superRefine((seasons, context) => {
+function uniqueSeasons<T extends {seasonNumber: number}>(seasons: T[], context: z.RefinementCtx) {
   const seen = new Set<number>()
   seasons.forEach(({ seasonNumber }, index) => {
     if (seen.has(seasonNumber)) {
-      context.addIssue({
-        code: 'custom', path: [index, 'seasonNumber'], message: 'Enter each season once.',
-      })
+      context.addIssue({ code: 'custom', path: [index, 'seasonNumber'], message: 'Enter each season once.' })
     }
     seen.add(seasonNumber)
   })
-})
+}
+const seasonProgress = z.array(seasonSchema).superRefine(uniqueSeasons)
+const legacySeasonProgress = z.array(legacySeasonSchema).superRefine(uniqueSeasons)
+
+// Historical v1 values stay attached to original title/season identifiers even when
+// later edits change media type, season numbering, or status. Never create for new titles.
+export const legacyMetadataSchema = z.strictObject({
+  runtimeMinutes: positive.optional(),
+  lastWatchedOn: z.iso.date().optional(),
+  completedOn: z.iso.date().optional(),
+  seasonRuntimes: z.array(z.strictObject({ seasonNumber: positive, typicalEpisodeMinutes: positive }))
+    .min(1).superRefine(uniqueSeasons).optional(),
+}).refine(value => Object.values(value).some(item => item !== undefined), 'Historical metadata cannot be empty.')
+type LegacyMetadata = z.infer<typeof legacyMetadataSchema>
 
 const common = {
   id: z.uuid(),
@@ -50,53 +75,80 @@ const common = {
   releaseYear: positive.nullable(),
   watchStatus: z.enum(statuses),
   myRating: z.enum(tiers).nullable(),
-  watchPriority: z.enum(tiers).nullable(),
   category: tags,
   watchingExperience: tags,
-  lastWatchedOn: z.iso.date().nullable(),
-  completedOn: z.iso.date().nullable(),
   notes: z.string().nullable(),
   createdAt: instant,
   updatedAt: instant,
 }
-
+const legacyCommon = {
+  ...common, watchPriority: z.enum(tiers).nullable(),
+  lastWatchedOn: z.iso.date().nullable(), completedOn: z.iso.date().nullable(),
+}
+const legacyTitleSchema = z.discriminatedUnion('type', [
+  z.strictObject({ ...legacyCommon, type: z.literal('Movie'), runtimeMinutes: positive.nullable() }),
+  z.strictObject({ ...legacyCommon, type: z.literal('Series'), seasonProgress: legacySeasonProgress }),
+]).refine(title => title.watchStatus === 'Completed' || title.completedOn === null,
+  { path: ['completedOn'], message: 'Only completed titles can have a completion date.' })
+const currentCommon = { ...common, watchPriority: z.enum(priorities).nullable(), legacy: legacyMetadataSchema.optional() }
 export const titleSchema = z.discriminatedUnion('type', [
-  z.strictObject({ ...common, type: z.literal('Movie'), runtimeMinutes: positive.nullable() }),
-  z.strictObject({ ...common, type: z.literal('Series'), seasonProgress }),
-]).refine(
-  title => title.watchStatus === 'Completed' || title.completedOn === null,
-  { path: ['completedOn'], message: 'Only completed titles can have a completion date.' },
-)
+  z.strictObject({ ...currentCommon, type: z.literal('Movie') }),
+  z.strictObject({ ...currentCommon, type: z.literal('Series'), seasonProgress }),
+])
 export type Title = z.infer<typeof titleSchema>
 
-export const documentSchema = z.strictObject({
-  schemaVersion: z.literal(1),
+const documentFields = {
   datasetId: z.uuid(),
   revision: z.int().nonnegative(),
   updatedAt: instant,
-  titles: z.array(titleSchema).refine(
-    titles => new Set(titles.map(title => title.id.toLowerCase())).size === titles.length,
-    'Title IDs must be unique.',
-  ),
-  vocabularies: z.strictObject({
-    categories: tags,
-    watchingExperiences: tags,
-  }),
-  settings: z.strictObject({
-    language: label.optional(),
-    theme: z.enum(['light', 'dark']).optional(),
-  }).optional(),
+  vocabularies: z.strictObject({ categories: tags, watchingExperiences: tags }),
+  settings: z.strictObject({ language: label.optional(), theme: z.enum(['light', 'dark']).optional() }).optional(),
+}
+function uniqueTitles(titles: {id: string}[]) {
+  return new Set(titles.map(title => title.id.toLowerCase())).size === titles.length
+}
+export const legacyDocumentSchema = z.strictObject({
+  schemaVersion: z.literal(1), ...documentFields,
+  titles: z.array(legacyTitleSchema).refine(uniqueTitles, 'Title IDs must be unique.'),
+})
+export const documentSchema = z.strictObject({
+  schemaVersion: z.literal(2), ...documentFields,
+  titles: z.array(titleSchema).refine(uniqueTitles, 'Title IDs must be unique.'),
 })
 export type FilmerraDocument = z.infer<typeof documentSchema>
 
+// Strict, pure deterministic migration: never generate or rewrite identity/revision/timestamps.
+export function migrateV1(value: unknown): FilmerraDocument {
+  const doc = legacyDocumentSchema.parse(value)
+  const titles: Title[] = doc.titles.map(record => {
+    const { lastWatchedOn, completedOn, watchPriority, ...rest } = record
+    const legacy: LegacyMetadata = {}
+    if (lastWatchedOn !== null) legacy.lastWatchedOn = lastWatchedOn
+    if (completedOn !== null) legacy.completedOn = completedOn
+    const priority = watchPriority === null ? null : legacyPriorityMap[watchPriority]
+    if (rest.type === 'Movie') {
+      const { runtimeMinutes, ...movie } = rest
+      if (runtimeMinutes !== null) legacy.runtimeMinutes = runtimeMinutes
+      return { ...movie, watchPriority: priority, ...(Object.keys(legacy).length ? {legacy} : {}) }
+    }
+    const { seasonProgress: oldSeasons, ...series } = rest
+    const seasonRuntimes = oldSeasons.flatMap(season => season.typicalEpisodeMinutes === null ? [] :
+      [{seasonNumber: season.seasonNumber, typicalEpisodeMinutes: season.typicalEpisodeMinutes}])
+    if (seasonRuntimes.length) legacy.seasonRuntimes = seasonRuntimes
+    const seasons = oldSeasons.map(({ seasonNumber, episodesWatched, episodeCount }) => ({seasonNumber, episodesWatched, episodeCount}))
+    return { ...series, watchPriority: priority, seasonProgress: seasons, ...(Object.keys(legacy).length ? {legacy} : {}) }
+  })
+  return documentSchema.parse({ ...doc, schemaVersion: 2, titles })
+}
+
 export function createDocument(): FilmerraDocument {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     datasetId: crypto.randomUUID(),
     revision: 0,
     updatedAt: new Date().toISOString(),
     titles: [],
-    vocabularies: { categories: [], watchingExperiences: [] },
+    vocabularies: { categories: [...starterCategories], watchingExperiences: [...starterExperiences] },
   }
 }
 
@@ -111,9 +163,27 @@ export function hasDuplicateTitle(
   )
 }
 
-function extendVocabulary(existing: string[], additions: string[]) {
+export function extendVocabulary(existing: readonly string[], additions: readonly string[]) {
   const known = new Set(existing.map(comparisonKey))
-  return [...existing, ...additions.filter(tag => !known.has(comparisonKey(tag)))]
+  const result = [...existing]
+  for (const tag of additions) {
+    const key = comparisonKey(tag)
+    if (!known.has(key)) {
+      known.add(key)
+      result.push(tag)
+    }
+  }
+  return result
+}
+
+// Suggestions never mutate existing stored vocabularies or assigned labels.
+export function suggestedVocabularies(doc: FilmerraDocument) {
+  return {
+    categories: extendVocabulary(doc.vocabularies.categories,
+      [...doc.titles.flatMap(title => title.category), ...starterCategories]),
+    watchingExperiences: extendVocabulary(doc.vocabularies.watchingExperiences,
+      [...doc.titles.flatMap(title => title.watchingExperience), ...starterExperiences]),
+  }
 }
 
 export function upsertTitle(doc: FilmerraDocument, title: Title): FilmerraDocument {
@@ -121,6 +191,9 @@ export function upsertTitle(doc: FilmerraDocument, title: Title): FilmerraDocume
   const titles = [...doc.titles]
   const index = titles.findIndex(item => item.id === title.id)
   const record = { ...title, createdAt: titles[index]?.createdAt ?? updatedAt, updatedAt }
+  const legacy = titles[index]?.legacy
+  if (legacy) record.legacy = legacy
+  else delete record.legacy
   if (index < 0) titles.push(record)
   else titles[index] = record
 

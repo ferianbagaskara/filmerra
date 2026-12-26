@@ -20,3 +20,5 @@ Identify a failing phase: entry module unavailable, bootstrap/hydration, dynamic
 Serve old build, load synthetic document/preferences in persistent browser, edit and persist, deploy/serve new build at same origin/base, reopen/refresh same profile without storage reset. Verify expected version mounts, records and settings survive, and sibling-app sentinel keys/caches remain. Test failed entry/chunk, corrupted/blocked storage, denied permissions, update during pending saves, retry guard and failed retry. A fresh-browser smoke test is not a substitute.
 
 Finish using filmerra-verify; report actual browser and test evidence. Done when failures show useful recovery rather than a blank page, with no silent data loss or cross-app changes.
+
+For v1 libraries, load a validated v2 in-memory view without rewriting the raw working copy or linked file; preserve original archive/identity/revision and test first deliberate edit plus previous-copy recovery.

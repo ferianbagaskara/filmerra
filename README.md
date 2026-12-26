@@ -4,10 +4,10 @@ Filmerra helps you track the movies and series you want to watch, what you’re 
 
 ## What You Can Track
 
-- **Overview** shows what you’re watching, what you watched recently, and a breakdown of your viewing activity.
+- **Overview** shows what you’re watching, what you added recently, and a breakdown of your viewing activity.
 - **Library** holds all your movies and series. Search and filter by details like status, category, and watching experience.
 - **Watchlist** shows titles you haven’t started, sorted by watch priority by default. Turn on **Include On Hold** to see paused titles too.
-- **Insights** summarizes your library by status, media type, known viewing time, ratings, and tags.
+- **Insights** summarizes your library by status, media type, ratings, tags, P1–P5 Watchlist priorities, and known-count season progress.
 
 ## How to Use
 
@@ -24,8 +24,12 @@ From the welcome screen, choose **Load example library** to explore with synthet
 ### 3. Log your viewing progress
 
 1. In **Watchlist**, choose **Start watching** for a title, or **Resume** for a title on hold.
-2. In **Overview**, find it under **Continue watching**. For a series, choose **Log episode**, pick the episode and viewing date, then choose **Save episode**.
-3. For a movie, choose **Mark watched**, check the viewing date, and choose **Confirm watched**.
+2. In **Overview**, find it under **Continue watching**. For a series, choose **Log episode**, pick the episode, then choose **Save episode**.
+3. For a movie, choose **Mark watched**, then choose **Confirm watched**.
+
+## Priority and tags
+
+Watch priority is separate from personal rating: **P1 Must Watch**, **P2 High**, **P3 Medium**, **P4 Low**, **P5 Optional**. Personal rating remains S, A, B, C, D. Choose from starter categories and watching experiences or enter custom tags. Existing tags are kept. Movie tracking requires no runtime or viewing dates; series track seasons and episodes, with optional episode totals.
 
 ## AI Sync
 
@@ -33,7 +37,7 @@ Use your own AI tool (LLM) to suggest values for blank **Watch priority**, **Cat
 
 1. Open **Files** and choose **AI Sync (Prompt & Merge)**. Use **Copy prompt + JSON** and paste it into your AI tool. You can also use **Copy prompt** and **Download enrichment JSON** separately. Keep the Filmerra tab open.
 2. Choose **Continue to import**. Paste the model’s response into **Paste response JSON** and select **Review pasted JSON**, or use **Choose response file**.
-3. Check the suggestions you want to keep. Approve any new tags they need separately, then select **Apply approved fills**. Filmerra preserves existing values.
+3. Check the suggestions you want to keep. Starter or existing labels are suggested by default. Approve any novel tags they need separately, then select **Apply approved fills**. Filmerra preserves existing values.
 4. If the library changed while you were waiting for a response, use **Create fresh export** and request a new response.
 
 ## Quick Tips
@@ -47,7 +51,11 @@ Use your own AI tool (LLM) to suggest values for blank **Watch priority**, **Cat
 
 Filmerra preserves a browser working copy and can update a linked JSON file when supported and explicitly selected. Imported files remain unchanged. Export JSON to back up or move your library, and reopen the direct file after a browser reload to reconnect it.
 
-Filmerra has no accounts or tracking and does not upload your library. With **AI Sync**, you choose what to share with an external AI service. The enrichment export can include title names, ratings, priorities, and tags. It omits notes and viewing dates.
+Filmerra has no accounts or tracking and does not upload your library. With **AI Sync**, you choose what to share with an external AI service. The enrichment export can include title names, ratings, priorities, and tags. It omits notes, viewing progress, timestamps and archived historical values.
+
+## Existing libraries
+
+Filmerra reads old schema v1 libraries and backups without removing recorded history. Old priority S–D maps to P1–P5; personal ratings are unchanged. Removed runtime and viewing-date values are retained under optional `legacy` metadata in version 2 backups. Opening an existing browser copy or disk file does not rewrite it just to upgrade; a later actual edit saves canonical v2. Confirmed imports preserve the previous browser copy for recovery. Keep an original v1 backup if you need an older app version, which cannot read v2 files. AI responses from the previous contract require a fresh export.
 
 ## Run Locally
 

@@ -47,8 +47,11 @@ try {
   await dialog.getByText('2 eligible titles · 3 blank fields').waitFor()
   const exported = await download(page, 'Download enrichment JSON')
   const {contractVersion, datasetId, exportId, baseRevision, titles} = exported
+  assert.equal(contractVersion,2)
+  assert(exported.vocabularies.categories.includes('Sci-Fi'))
+  assert(exported.vocabularies.watchingExperiences.includes('Slow-burn'))
   assert.deepEqual(titles.map(title => title.eligibleFields), [['watchPriority'], ['category', 'watchingExperience']])
-  assert.doesNotMatch(JSON.stringify(exported), /notes|seasonProgress|lastWatchedOn/)
+  assert.doesNotMatch(JSON.stringify(exported), /notes|seasonProgress|lastWatchedOn|legacy|runtimeMinutes/)
   await button('Copy prompt').click()
   await dialog.getByText('Prompt copied.').waitFor()
   const clipboard = async () => (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n')
@@ -76,10 +79,16 @@ try {
   const response = JSON.stringify({
     contractVersion, datasetId, exportId, baseRevision,
     fills: [
-      {id: movie.id, watchPriority: 'S', myRating: 'D'},
+      {id: movie.id, watchPriority: 'P1', myRating: 'D'},
       {id: series.id, category: ['Quiet'], watchingExperience: ['Quiet']},
     ],
   })
+  await paste.fill(JSON.stringify({...JSON.parse(response),contractVersion:1}))
+  await button('Review pasted JSON').click()
+  await dialog.getByRole('alert').getByText(/Unsupported response envelope/).waitFor()
+  await paste.fill(response.replace('"watchPriority":"P1"','"watchPriority":"S"'))
+  await button('Review pasted JSON').click()
+  await dialog.getByText(/Use a priority tier from P1/).waitFor()
   await paste.fill('\x60\x60\x60json\n' + response + '\n\x60\x60\x60')
   await button('Review pasted JSON').click()
   await dialog.getByText('3 eligible · 1 blocked · 2 new vocabulary tags').waitFor()
@@ -156,7 +165,7 @@ try {
   assert.deepEqual(pending, {
     ...fixture, updatedAt: pending.updatedAt, revision: fixture.revision + 1,
     titles: [
-      {...movie, watchPriority: 'S', updatedAt: pending.updatedAt},
+      {...movie, watchPriority: 'P1', updatedAt: pending.updatedAt},
       {...series, watchingExperience: ['Quiet'], updatedAt: pending.updatedAt},
     ],
     vocabularies: {...fixture.vocabularies, watchingExperiences: ['Immersive', 'Quiet']},

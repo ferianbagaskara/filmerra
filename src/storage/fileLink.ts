@@ -68,7 +68,7 @@ async function readRaw(handle: FileHandleLike): Promise<string> {
 
 function serialize(doc: FilmerraDocument): string {
   const raw = JSON.stringify(doc, null, 2) + '\n'
-  parseDocument(raw)
+  parseDocument(raw, false)
   return raw
 }
 
@@ -136,7 +136,7 @@ export async function pickNew(doc: FilmerraDocument): Promise<FileLink | null> {
 export async function saveLinked(link: FileLink, doc: FilmerraDocument): Promise<FileLink> {
   const raw = serialize(doc)
   const baselineDoc = parseDocument(link.baseline)
-  const next = parseDocument(raw)
+  const next = parseDocument(raw, false)
   if (next.datasetId !== baselineDoc.datasetId || next.revision < baselineDoc.revision) {
     throw new ConflictError()
   }

@@ -24,15 +24,28 @@ function tagCounts(titles: readonly Title[], field: 'category' | 'watchingExperi
 
 export function summarizeInsights(titles: readonly Title[]) {
   const {
-    total, completed, movies, series, movieMinutes, seriesMinutes, completedMovies,
-    coveredMovies, watchedEpisodes, coveredEpisodes,
+    total, completed, movies, series,
   } = summarize(titles)
   const statusCounts = { 'Not Started': 0, Watching: 0, 'On Hold': 0, Completed: 0, Dropped: 0 }
   const ratingCounts = { S: 0, A: 0, B: 0, C: 0, D: 0 }
+  const priorityCounts = { P1: 0, P2: 0, P3: 0, P4: 0, P5: 0, Unassigned: 0 }
+  const seriesProgress = { knownSeasons: 0, unknownSeasons: 0, watchedEpisodes: 0, totalEpisodes: 0, trackedSeries: 0 }
   const favorites: Title[] = []
   let rated = 0
   for (const title of titles) {
     statusCounts[title.watchStatus]++
+    if (title.watchStatus === 'Not Started') priorityCounts[title.watchPriority ?? 'Unassigned']++
+    if (title.type === 'Series') {
+      if (title.seasonProgress.length) seriesProgress.trackedSeries++
+      for (const season of title.seasonProgress) {
+        if (season.episodeCount === null) seriesProgress.unknownSeasons++
+        else {
+          seriesProgress.knownSeasons++
+          seriesProgress.watchedEpisodes += season.episodesWatched
+          seriesProgress.totalEpisodes += season.episodeCount
+        }
+      }
+    }
     if (title.myRating === null) continue
     ratingCounts[title.myRating]++
     rated++
@@ -41,10 +54,14 @@ export function summarizeInsights(titles: readonly Title[]) {
   const categories = tagCounts(favorites, 'category')
   const experiences = tagCounts(favorites, 'watchingExperience')
   return {
-    total, completed, movies, series, movieMinutes, seriesMinutes, completedMovies,
-    coveredMovies, watchedEpisodes, coveredEpisodes,
+    total, completed, movies, series,
     completionRate: total === 0 ? null : completed / total,
     statusCounts, ratingCounts, rated, favorites: favorites.length,
+    priorityCounts, watchlistTotal: statusCounts['Not Started'],
+    seriesProgress: {
+      ...seriesProgress,
+      rate: seriesProgress.totalEpisodes === 0 ? null : seriesProgress.watchedEpisodes / seriesProgress.totalEpisodes,
+    },
     categories: categories.top, withCategories: categories.covered,
     experiences: experiences.top, withExperiences: experiences.covered,
   }

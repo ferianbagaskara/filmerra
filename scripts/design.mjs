@@ -16,25 +16,25 @@ const doc = { ...fixture, datasetId: randomUUID(), titles: [] }
 const record = (type, name, status, extra = {}) => ({
   id: randomUUID(), title: name, type, releaseYear: 2024, watchStatus: status,
   myRating: null, watchPriority: null, category: [], watchingExperience: [],
-  lastWatchedOn: null, completedOn: null, notes: null,
+  notes: null,
   createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
-  ...(type === 'Movie' ? { runtimeMinutes: null } : { seasonProgress: [] }), ...extra,
+  ...(type === 'Movie' ? {} : { seasonProgress: [] }), ...extra,
 })
 doc.vocabularies = { categories: ['Mystery', 'Drama', 'Adventure'], watchingExperiences: ['Immersive', 'Emotional', 'Relaxing'] }
 for (let i = 0; i < 13; i++) {
-  const extra = i === 0 ? {myRating:'A',category:['Mystery','Drama'],watchingExperience:['Immersive'],lastWatchedOn:'2026-12-22',completedOn:'2026-12-22'} :
-    i === 1 ? {myRating:'S',category:['Drama'],watchingExperience:['Emotional'],lastWatchedOn:'2026-12-19',completedOn:'2026-12-19'} :
-      i === 2 ? {myRating:'B',category:['Adventure'],watchingExperience:['Relaxing'],lastWatchedOn:'2026-12-16',completedOn:'2026-12-16'} : {}
+  const extra = i === 0 ? {myRating:'A',category:['Mystery','Drama'],watchingExperience:['Immersive'],createdAt:'2026-12-22T00:00:00Z',updatedAt:'2026-12-22T00:00:00Z'} :
+    i === 1 ? {myRating:'S',category:['Drama'],watchingExperience:['Emotional'],createdAt:'2026-12-19T00:00:00Z',updatedAt:'2026-12-19T00:00:00Z'} :
+      i === 2 ? {myRating:'B',category:['Adventure'],watchingExperience:['Relaxing'],createdAt:'2026-12-16T00:00:00Z',updatedAt:'2026-12-16T00:00:00Z'} : {}
   doc.titles.push(record('Movie', ['Paper Observatory','The Quiet Coast','The Last Lantern'][i] ?? `Synthetic movie ${i}`, 'Completed',
-    {runtimeMinutes:i === 12 ? null : i === 11 ? 106 : 110, ...extra}))
+    extra))
 }
 doc.titles.push(record('Movie','North Window','Watching'))
-for (let i = 0; i < 3; i++) doc.titles.push(record('Movie',i === 0 ? 'LongUnbrokenSyntheticTitleForNarrowViewportTestingWithoutPrivateData' : `Unstarted movie ${i}`, 'Not Started'))
-const season = (seasonNumber, episodesWatched, episodeCount, typicalEpisodeMinutes) => ({seasonNumber, episodesWatched, episodeCount, typicalEpisodeMinutes})
-doc.titles.unshift(record('Series','Cloudline Station','Watching',{seasonProgress:[season(2,3,8,40)]}))
-doc.titles.push(record('Series','Completed series A','Completed',{seasonProgress:[season(1,12,12,40),season(2,6,6,null)]}))
-doc.titles.push(record('Series','Completed series B','Completed',{seasonProgress:[season(1,13,13,40)]}))
-for (let i = 0; i < 8; i++) doc.titles.push(record('Series',`Unstarted series ${i}`, 'Not Started'))
+for (let i = 0; i < 3; i++) doc.titles.push(record('Movie',i === 0 ? 'LongUnbrokenSyntheticTitleForNarrowViewportTestingWithoutPrivateData' : `Unstarted movie ${i}`, 'Not Started',{watchPriority:i===0?'P1':null}))
+const season = (seasonNumber, episodesWatched, episodeCount) => ({seasonNumber, episodesWatched, episodeCount})
+doc.titles.unshift(record('Series','Cloudline Station','Watching',{seasonProgress:[season(2,3,8)]}))
+doc.titles.push(record('Series','Completed series A','Completed',{seasonProgress:[season(1,12,12),season(2,6,6)]}))
+doc.titles.push(record('Series','Completed series B','Completed',{seasonProgress:[season(1,13,13)]}))
+for (let i = 0; i < 8; i++) doc.titles.push(record('Series',`Unstarted series ${i}`, 'Not Started',{watchPriority:i===0?'P2':null}))
 
 const server = await preview({preview:{host:'127.0.0.1',port:0}})
 const base = server.resolvedUrls.local[0]
@@ -63,10 +63,20 @@ try {
   await b('Open library').click()
   await page.getByText('Local draft',{exact:true}).waitFor()
   await nav('Overview').click()
-  await page.getByText('2,436 min',{exact:true}).waitFor()
-  await page.getByText(/12\/13 completed movies.*28\/34 watched episodes.*Series est\. 1,120 min/).waitFor()
+  await page.getByRole('heading',{name:'Recently added'}).waitFor()
+  assert.equal(await page.getByRole('region',{name:'Recently added'}).locator('time').first().getAttribute('datetime'),'2026-12-22T00:00:00Z')
   const metrics = page.getByRole('region',{name:'Viewing summary'})
-  assert.deepEqual(await metrics.locator('.metric-card > dd:not(.metric-detail)').allTextContents(),['28','15','2','2,436 min'])
+  assert.deepEqual(await metrics.locator('.metric-card > dd:not(.metric-detail)').allTextContents(),['28','15','2','11'])
+  await nav('Insights').click()
+  const priorities = page.getByRole('region',{name:'Watchlist priorities'})
+  await priorities.waitFor()
+  assert.deepEqual(await priorities.locator('dt').allTextContents(),['P1','P2','P3','P4','P5','Unassigned'])
+  assert.deepEqual(await priorities.locator('dd').allTextContents(),['1','1','0','0','0','9'])
+  const seasonProgress=page.getByRole('region',{name:'Series progress'})
+  await seasonProgress.getByText(/87.2% watched · 34 of 39 known episodes/).waitFor()
+  await seasonProgress.getByText(/4 of 4 tracked seasons have known episode counts/).waitFor()
+  await nav('Overview').click()
+  await metrics.waitFor()
   for (const width of [1440,1200,1120,1024,960,768,390,320]) {
     await page.setViewportSize({width,height:900})
     for (const theme of ['light','dark']) {

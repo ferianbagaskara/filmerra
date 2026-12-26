@@ -129,7 +129,7 @@ export function EnrichmentDialog({doc, session, onRefresh, onClose, restoreFocus
             <h3 className="font-semibold">Export and prompt</h3>
             <p>{eligibleTitles.length} eligible {eligibleTitles.length === 1 ? 'title' : 'titles'} · {fieldCount} blank {fieldCount === 1 ? 'field' : 'fields'}</p>
             {fieldCount > 0 ? <>
-              <p>The export includes title names, ratings, priorities and tags. If you share it, the external service can read that information. Notes and viewing dates are omitted.</p>
+              <p>The export includes title names, ratings, priorities and tags. If you share it, the external service can read that information. Notes, timestamps, viewing progress and archived history are omitted.</p>
               <p>Keep this tab open while you get a response.</p>
               <label className="editor-field">
                 <span className="font-semibold">Enrichment prompt</span>

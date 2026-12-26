@@ -1,7 +1,6 @@
-import type { Title } from '../domain/document'
+import { priorityLabels, type Title } from '../domain/document'
 
 const ratingLabels = { S: 'Best', A: 'Great', B: 'Good', C: 'Bad', D: 'Trash' }
-const priorityLabels = { S: 'Must watch', A: 'Highly interested', B: 'Worth watching', C: 'Low priority', D: 'Optional' }
 
 export function StatusPill({ status }: { status: Title['watchStatus'] }) {
   return <span className="status-pill">
@@ -9,14 +8,16 @@ export function StatusPill({ status }: { status: Title['watchStatus'] }) {
   </span>
 }
 
-export function TierBadge({ tier, priority = false }: { tier: Title['myRating']; priority?: boolean }) {
-  if (!tier) return <span className="tier-empty"><span aria-hidden>—</span>
-    <span className="sr-only">{priority ? 'Unassigned priority' : 'Unrated'}</span>
+type BadgeProps = {tier: Title['myRating']; priority?: false} | {tier: Title['watchPriority']; priority: true}
+export function TierBadge(props: BadgeProps) {
+  if (!props.tier) return <span className="tier-empty"><span aria-hidden>—</span>
+    <span className="sr-only">{props.priority ? 'Unassigned priority' : 'Unrated'}</span>
   </span>
-  const label = (priority ? priorityLabels : ratingLabels)[tier]
-  return <span className={priority ? 'priority-badge' : 'rating-badge'} data-tier={tier}>
-    {priority && <span className="tier-dot" aria-hidden/>}
-    {tier}<span className="sr-only"> · {label}</span>
+  const label = props.priority ? priorityLabels[props.tier] : ratingLabels[props.tier]
+  return <span className={props.priority ? 'priority-badge' : 'rating-badge'}
+    data-tier={props.priority ? undefined : props.tier} data-priority={props.priority ? props.tier : undefined}>
+    {props.priority && <span className="tier-dot" aria-hidden/>}
+    {props.tier}<span className="sr-only"> · {label}</span>
   </span>
 }
 

@@ -11,7 +11,7 @@ function summary(title: Title) {
   if (title.type === 'Series') {
     const last = title.seasonProgress.at(-1)
     if (last) details.push(`S${last.seasonNumber} · ${last.episodesWatched}${last.episodeCount ? ' of ' + last.episodeCount : ''} episodes`)
-  } else if (title.runtimeMinutes) details.push(title.runtimeMinutes + ' min')
+  }
   return details.filter(Boolean).join(' · ')
 }
 
@@ -82,7 +82,7 @@ export function Library({library:l, watchlist=false, onSync}: {
           </button>}
         </div></td>
         <td><span className="cell-label" aria-hidden>{watchlist ? 'Priority' : 'Rating'}</span>
-          <div><TierBadge tier={watchlist ? t.watchPriority : t.myRating} priority={watchlist}/></div>
+          <div>{watchlist ? <TierBadge tier={t.watchPriority} priority/> : <TierBadge tier={t.myRating}/>}</div>
         </td>
       </tr>)}</tbody>
     </table>
