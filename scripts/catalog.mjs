@@ -73,7 +73,7 @@ const field = name => page.getByRole('combobox', {name, exact:true})
 const search = page.getByRole('searchbox', {name:'Search titles', exact:true})
 const edits = page.getByRole('button', {name:/^Edit /})
 const watchlistResults = page.getByRole('region', {name:'Watchlist results', exact:true})
-const saved = () => page.getByText('Working copy saved', {exact:true}).first().waitFor()
+const saved = () => page.getByText('Local draft', {exact:true}).first().waitFor()
 const rows = async (expected, rowButtons = edits) => {
   if (expected.length) await rowButtons.and(button('Edit ' + expected[0])).waitFor()
   assert.deepEqual(await rowButtons.evaluateAll(items =>
@@ -91,7 +91,7 @@ const count = expected => page.getByText(
 const exportCopy = async () => {
   await button('Files').click()
   const pendingDownload = page.waitForEvent('download')
-  await button('Export JSON').click()
+  await button('Download backup JSON').click()
   const actual = JSON.parse(await readFile(await (await pendingDownload).path(), 'utf8'))
   await button('Files').click()
   return actual

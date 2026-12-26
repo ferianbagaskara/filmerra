@@ -19,7 +19,7 @@ From the welcome screen, choose **Load example library** to explore with synthet
 
 - On a browser that supports direct file access, choose **Create new file** or **Open filmerra-data.json**. Direct saves update the selected file after each successful browser save. The file link is for this session; reopen the file to reconnect after reload.
 - To work in the browser only, choose **Create library** or **Import JSON as browser copy** (in other browsers, **Open filmerra-data.json** uses the file import flow). Review the preview and choose **Open library**.
-- Choose **Add title**, enter your movie or series details, and select **Save title**. Use the file status pill to export a backup, open another file, or save the current library to a new file.
+- Choose **Add title**, enter your movie or series details, and select **Save title**. Use the file status pill to download a backup or choose **Close / Switch file** to open another library or save the current one to a new file.
 
 ### 3. Log your viewing progress
 
@@ -31,17 +31,17 @@ From the welcome screen, choose **Load example library** to explore with synthet
 
 Use your own AI tool (LLM) to suggest values for blank **Watch priority**, **Category**, and **Watching experience** fields.
 
-1. Open **Files** and choose **AI Sync**. Use **Copy prompt + JSON** and paste it into your AI tool. You can also use **Copy prompt** and **Download enrichment JSON** separately. Keep the Filmerra tab open.
+1. Open **Files** and choose **AI Sync (Prompt & Merge)**. Use **Copy prompt + JSON** and paste it into your AI tool. You can also use **Copy prompt** and **Download enrichment JSON** separately. Keep the Filmerra tab open.
 2. Choose **Continue to import**. Paste the model’s response into **Paste response JSON** and select **Review pasted JSON**, or use **Choose response file**.
 3. Check the suggestions you want to keep. Approve any new tags they need separately, then select **Apply approved fills**. Filmerra preserves existing values.
 4. If the library changed while you were waiting for a response, use **Create fresh export** and request a new response.
 
 ## Quick Tips
 
-- **Working copy saved** means the library is saved in this browser; **Saved to disk** means the linked JSON file was written and verified. **Disk unsaved** means to keep or export the browser copy and check the file connection.
+- **Local draft** means the library is saved in this browser (the menu displays the default backup name, `filmerra-data.json`); **Saved to disk** means the linked JSON file was written and verified. **Disk unsaved** means to keep or export the browser copy and check the file connection.
 - Settings (gear button) switches between light and dark mode.
-- Use **Files** → **Export JSON** to back up your library. Keep a backup before switching browsers or devices, clearing browser data, or opening another library.
-- Use **Recover previous copy** to preview the most recently replaced browser copy.
+- Use **Files** → **Download backup JSON** to back up your library. Keep a backup before switching browsers or devices, clearing browser data, or opening another library.
+- Choose **Files** → **Close / Switch file** to leave the library view. The saved browser copy is retained. **Resume current library** returns without modifying it; opening or creating a different library requires confirmation. **Recover previous copy** previews the most recently replaced browser copy. Reloading resumes the saved browser copy.
 
 ## Privacy & Your Data
 

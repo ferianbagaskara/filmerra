@@ -96,7 +96,7 @@ try {
   }
   await demoPage.close()
   await page.getByRole('button', {name:'Create library'}).click()
-  await page.getByText('Working copy saved', {exact:true}).waitFor()
+  await page.getByText('Local draft', {exact:true}).waitFor()
   await page.getByRole('heading', {name:'Overview', exact:true}).waitFor()
   await page.waitForURL(url + '#overview')
   // A real keyboard navigation starts from a fresh document; programmatic focus after a pointer click need not be focus-visible.
