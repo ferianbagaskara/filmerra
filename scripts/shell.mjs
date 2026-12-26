@@ -69,7 +69,10 @@ try {
   await page.getByText('Working copy saved', {exact:true}).waitFor()
   await page.getByRole('heading', {name:'Overview', exact:true}).waitFor()
   await page.waitForURL(url + '#overview')
-  await page.getByRole('link', {name: 'Overview', exact:true}).focus()
+  // A real keyboard navigation starts from a fresh document; programmatic focus after a pointer click need not be focus-visible.
+  await page.reload()
+  await page.getByRole('link', {name: 'Overview', exact:true}).waitFor()
+  await page.keyboard.press('Tab')
   assert(await page.locator('nav a:focus-visible').count())
   await page.keyboard.press('Enter')
   await page.getByRole('link', {name: 'Library', exact:true}).click()
