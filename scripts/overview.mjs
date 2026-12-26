@@ -60,7 +60,7 @@ try {
   await saved()
   await page.getByRole('link', { name: 'Overview', exact: true }).click()
   await page.getByText('454 min', { exact: true }).waitFor()
-  await page.getByText(/8 of 11 watched episodes.*352 min estimated/).waitFor()
+  await page.getByText(/8\/11 watched episodes.*Series est\. 352 min/).waitFor()
   assert.deepEqual(await recent.locator('time').evaluateAll(nodes => nodes.map(node => node.dateTime)), ['2025-12-30'])
 
   await seriesButton.focus()
@@ -120,7 +120,7 @@ try {
   await saved()
   await page.reload()
   await page.getByText('Season 3 · 1 episode watched', { exact: true }).waitFor()
-  await page.getByText(/8 of 12 watched episodes/).waitFor()
+  await page.getByText(/8\/12 watched episodes/).waitFor()
 
   await button('Mark watched · ' + activeMovie.title).click()
   await date.fill('2026-01-03')
@@ -130,7 +130,7 @@ try {
   await recent.getByText(activeMovie.title).waitFor()
   assert.deepEqual(await recent.locator('time').evaluateAll(nodes => nodes.map(node => node.dateTime)),
     ['2026-01-03', '2026-01-02', '2025-12-30'])
-  await page.getByText(/1 of 2 completed movies/).waitFor()
+  await page.getByText(/1\/2 completed movies/).waitFor()
   await button('Files').click()
   const final = await exportCopy()
   assert.equal(final.revision, fixture.revision + 2)

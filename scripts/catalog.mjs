@@ -78,8 +78,13 @@ const rows = async (expected, rowButtons = edits) => {
   if (expected.length) await rowButtons.and(button('Edit ' + expected[0])).waitFor()
   assert.deepEqual(await rowButtons.evaluateAll(items =>
     items.map(item => item.getAttribute('aria-label').slice('Edit '.length))), expected)
-  assert.deepEqual((await rowButtons.allInnerTexts()).map(label => label.trim()), expected,
-    'Edit names should contain the visible button text')
+  assert.deepEqual(await rowButtons.evaluateAll(items =>
+    items.map(item => item.querySelector('.record-title-name')?.textContent.trim())), expected,
+  'Edit names should contain the visible title text')
+  assert(await rowButtons.evaluateAll(items => items.every(item => {
+    const description = item.ownerDocument.getElementById(item.getAttribute('aria-describedby'))
+    return !!description?.textContent && item.contains(description)
+  })), 'The edit target retains its meaningful visible description')
 }
 const watchlistRows = async expected => {
   await watchlistResults.waitFor()

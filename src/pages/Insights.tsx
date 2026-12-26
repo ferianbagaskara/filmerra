@@ -44,7 +44,7 @@ export function Insights({ titles }: { titles: readonly Title[] | undefined }) {
   </section>
 
   return <>
-    <div className="grid gap-x-5 md:grid-cols-2">
+    <div className="grid gap-4 md:grid-cols-2">
       <section className="panel" aria-labelledby="insights-status">
         <h2 id="insights-status">Completion and status</h2>
         <p><strong className="insight-rate">{percent.format(stats.completionRate)}</strong> complete ·{' '}
@@ -83,7 +83,7 @@ export function Insights({ titles }: { titles: readonly Title[] | undefined }) {
       {stats.favorites === 0 ? <p>No titles rated S or A yet.</p> : <>
         <p>{stats.favorites} {stats.favorites === 1 ? 'title' : 'titles'} rated S or A.
           Each list shows up to five tags. A title can count toward multiple tags.</p>
-        <div className="mt-4 grid gap-5 md:grid-cols-2">
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
           <TasteGroup label="Top categories" tags={stats.categories} covered={stats.withCategories} sample={stats.favorites} />
           <TasteGroup label="Top watching experiences" tags={stats.experiences} covered={stats.withExperiences}
             sample={stats.favorites} />

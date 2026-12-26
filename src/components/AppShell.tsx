@@ -120,21 +120,20 @@ export function AppShell() {
           if (open) library.dismissFiles()
           setSettingsOpen(open)
         }} choose={(next: Theme) => { setTheme(next); setSaved(saveTheme(next)) }}/>
-        {!welcome && doc && <button className="primary gap-1" aria-label="Add title"
+        {!welcome && doc && <button className="primary add-action" aria-label="Add title"
           disabled={phase !== 'ready' || !!library.candidate}
-          onClick={() => library.setEditor('new')}><Plus size={17} aria-hidden/>
+          onClick={() => library.setEditor('new')}><Plus size={16} strokeWidth={1.75} aria-hidden/>
           <span className="add-label">Add title</span></button>}
         </div>
       </div>
     </header>
     {!saved && welcome && <p role="status" className="wrap">Theme changed for this page only. Browser storage is unavailable.</p>}
-    {welcome ? <ConnectionGate library={library} switching={switching} onResume={resumeLibrary} headingRef={switchHeading}/> : <main className="wrap">
+    {welcome ? <ConnectionGate library={library} switching={switching} onResume={resumeLibrary} headingRef={switchHeading}/> : <main className="wrap app-content">
       {!saved && <p role="status">Theme changed for this page only. Browser storage is unavailable.</p>}
       <div className="page-heading">
         <h1 ref={heading} tabIndex={-1} aria-live="polite">{view.name}</h1>
-
+        {library.sample && <p className="sample-label">Example library · synthetic records</p>}
       </div>
-      {library.sample && <p className="text-xs text-ink-muted mt-2">Example library · synthetic records</p>}
       {phase === 'ready' && receipt && receipt.doc === doc && <p role="status">
         {receipt.count} approved {receipt.count === 1 ? 'fill' : 'fills'} saved to the browser working copy.
       </p>}

@@ -1,5 +1,11 @@
 # Filmerra progress
 
+## Unified Erra family layout (implemented locally)
+
+- Adopted the approved Finerra/Gimerra/Filmerra concept geometry: 1200px container including 24px desktop/16px mobile gutters; 82px airy header and centered 50px dock with 40px desktop/44px touch controls; 20px page heading, 30px desktop metric values, 24px/16px card radius, 20px/16px padding, 16px section/grid gap. Sample disclosure shares the heading row. Four existing Filmerra metrics and all viewing actions are retained, including runtime coverage and explicit series estimate. The 156px desktop KPI baseline can grow for real data, and the catalog combines title and metadata in a compact accessible edit target. Title editor is 560px wide on desktop.
+- Theme-aware status colors and 6px semantic meters, floating mobile dock, keyboard focus, responsive layouts, and the existing three-action file menu use the same family grammar. Storage, schema, domain calculations, enrichment contract, and dependencies did not change.
+- `npm run verify` passed (99 unit tests, typecheck, lint, schema/JSON fixture, anti-slop, production build); full Chromium `npm run check:shell` passed. A dedicated synthetic 28-title layout regression verified exact Overview values, 16 viewport/theme combinations (320–1440px), actual 82px/50px/40px shell and 128px/156px desktop KPI rhythm at 1440px, sample labeling, touch targets, all view captures, 560px dialog, keyboard, exact exported JSON, and real forced unsaved/linked-disk warning headers at 960/390/320px. Full browser suite also exercised catalog interactions, AI Sync, conflicts, quota/recovery, and same-profile upgrade. Physical devices, native OS picker and native browser zoom remain unverified. No remote publication performed.
+
 ## Compact file menu and safe switch view (implemented locally)
 
 - Match the Gimerra file menu: Local draft and local-browser status, filename, Download backup JSON, AI Sync (Prompt & Merge), and Close / Switch file. Linked disk saves and failures retain their distinct truthful status and actual filename.
