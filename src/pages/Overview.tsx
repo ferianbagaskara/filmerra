@@ -6,7 +6,7 @@ import { ProgressDialog } from '../components/ProgressDialog'
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 
-export function Overview({ library }: { library: LibraryState }) {
+export function Overview({ library, onOpenLibrary }: { library: LibraryState; onOpenLibrary: () => void }) {
   const [progress, setProgress] = useState<Title | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const continueHeading = useRef<HTMLHeadingElement>(null)
@@ -19,7 +19,7 @@ export function Overview({ library }: { library: LibraryState }) {
     <p>{doc ? 'Add a movie or series to start your viewing log.' : 'Create or open a library to start your viewing log.'}</p>
     {doc ? <button className="primary mt-6" disabled={disabled} onClick={() => library.setEditor('new')}>
       Add your first title
-    </button> : <a href="#library" className="primary mt-6">View library</a>}
+    </button> : <button type="button" className="primary mt-6" onClick={onOpenLibrary}>View library</button>}
   </section>
 
   const stats = summarize(doc.titles)

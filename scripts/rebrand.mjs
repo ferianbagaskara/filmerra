@@ -87,7 +87,9 @@ try {
     await page.goto(newUrl + '#library')
   }
   await wordmark('Filmerra').waitFor()
-  assert.equal(page.url(), newUrl + '#library')
+  await page.waitForURL(newUrl)
+  await page.getByRole('button',{name:'Library',exact:true}).click()
+  assert.equal(page.url(), newUrl)
   for (const asset of ['script[type=module]', 'script[src$="/startup.js"]', 'link[rel=stylesheet]', 'link[rel=icon]']) {
     const path = await page.locator(asset).getAttribute(asset.startsWith('script') ? 'src' : 'href')
     assert(path && new URL(path, newUrl).href.startsWith(newUrl), 'Asset must use the app base: ' + asset)

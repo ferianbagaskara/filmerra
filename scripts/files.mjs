@@ -47,7 +47,8 @@ try {
     Object.defineProperty(window,'showOpenFilePicker',{value:undefined})
     Object.defineProperty(window,'showSaveFilePicker',{value:undefined})
   })
-  await page.goto(base+'#library')
+  await page.goto(base+'#library') // legacy bookmark compatibility
+  await page.waitForURL(base)
   await page.locator('input[type=file]').setInputFiles('example-filmerra-data.json')
   await button('Open library').click()
   await saved(page)
@@ -100,7 +101,7 @@ try {
   directContext.setDefaultTimeout(5000)
   const direct = await directContext.newPage()
   await direct.addInitScript(({source}) => {
-    const mock = {raw: '', incoming: source, writes: 0}
+    const mock = {raw: '', incoming: source, writes: 0, openCalls:0, saveCalls:0}
     function handle(name, key) {
       return {name,
         getFile: async () => new Blob([mock[key]], {type:'application/json'}),
@@ -111,11 +112,12 @@ try {
         },
       }
     }
-    Object.defineProperty(window,'showSaveFilePicker',{value:async () => handle('synthetic-cinema.json','raw')})
-    Object.defineProperty(window,'showOpenFilePicker',{value:async () => [handle('existing-cinema.json','incoming')]})
+    Object.defineProperty(window,'showSaveFilePicker',{value:async () => {mock.saveCalls++;return handle('synthetic-cinema.json','raw')}})
+    Object.defineProperty(window,'showOpenFilePicker',{value:async () => {mock.openCalls++;return [handle('existing-cinema.json','incoming')]}})
     window.fileMenuMock = mock
   },{source:JSON.stringify(fixture)})
   await direct.goto(base+'#library')
+  await direct.waitForURL(base)
   await direct.locator('input[type=file]').setInputFiles('example-filmerra-data.json')
   await button('Open library',direct).click()
   await saved(direct)
@@ -168,6 +170,7 @@ try {
   assert.equal(await direct.evaluate(() => window.fileMenuMock.writes),1)
   await direct.reload()
   await saved(direct)
+  assert.deepEqual(await direct.evaluate(()=>({writes:window.fileMenuMock.writes,open:window.fileMenuMock.openCalls,save:window.fileMenuMock.saveCalls})),{writes:0,open:0,save:0})
   await openMenu(direct)
   await menu(direct).getByText('filmerra-data.json',{exact:true}).waitFor()
   assert.deepEqual(await backup(direct),pending)

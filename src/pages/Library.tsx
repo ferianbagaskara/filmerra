@@ -15,8 +15,8 @@ function summary(title: Title) {
   return details.filter(Boolean).join(' · ')
 }
 
-export function Library({library:l, watchlist=false, onSync}: {
-  library:LibraryState; watchlist?: boolean; onSync:MouseEventHandler<HTMLButtonElement>
+export function Library({library:l, watchlist=false, onSync, onOpenLibrary}: {
+  library:LibraryState; watchlist?: boolean; onSync:MouseEventHandler<HTMLButtonElement>; onOpenLibrary:()=>void
 }) {
   const [filters, setFilters] = useState(() => defaults(watchlist))
   const [error, setError] = useState('')
@@ -54,7 +54,7 @@ export function Library({library:l, watchlist=false, onSync}: {
       {watchlist && !records.some(t => inWatchlist(t, filters.includeHeld))
         ? <><p>{filters.includeHeld ? 'Add titles or change a title’s status in Library.' :
           'Select Include On Hold to see paused titles too.'}</p>
-          <a href="#library" className="editor-secondary inline-flex items-center justify-center rounded-full min-h-11 mt-4">View library</a></>
+          <button type="button" className="editor-secondary mt-4" onClick={onOpenLibrary}>View library</button></>
         : <><p>Adjust your search or filters to find a title.</p>
           <button className="editor-secondary mt-4" onClick={() => {
             setFilters(defaults(watchlist))

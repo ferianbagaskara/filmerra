@@ -4,9 +4,11 @@ import { env } from 'node:process'
 import { build, preview } from 'vite'
 import { chromium } from 'playwright-core'
 
-// Two production asset graphs with the same schema. Only the first has a marker.
-const outDir = '.local/upgrade-baseline'
-await build({
+// CI exercises two production asset graphs; an actual prior deployed build can
+// also be supplied to verify the old hash-based navigation upgrade.
+const previous = env.FILMERRA_PRE_STANDARD_DIST
+const outDir = previous ?? '.local/upgrade-baseline'
+if (!previous) await build({
   build: { outDir },
   plugins: [{
     name:'baseline-marker',
@@ -26,7 +28,7 @@ try {
   await page.goto(url)
   const click = name => page.getByRole('button',{name,exact:true}).click()
   await click('Create library')
-  assert.equal(await page.locator('body').getAttribute('data-baseline'),'yes')
+  if (!previous) assert.equal(await page.locator('body').getAttribute('data-baseline'),'yes')
   await switchTheme(page, 'dark')
   await click('Add title')
   await page.getByLabel('Title',{exact:true}).fill('Upgrade sample')
@@ -35,6 +37,22 @@ try {
   await page.getByLabel('Title',{exact:true}).fill('Edited before upgrade')
   await click('Save title')
   await page.getByText('Local draft').waitFor()
+  const rawCopy = () => page.evaluate(() => new Promise((resolve,reject)=>{
+    const request=window.indexedDB.open('filmmi')
+    request.onsuccess=()=>{
+      const db=request.result,tx=db.transaction('documents','readonly')
+      const active=tx.objectStore('documents').get('active')
+      tx.oncomplete=()=>{db.close();resolve(active.result)}
+      tx.onabort=()=>{db.close();reject(tx.error)}
+    }
+    request.onerror=()=>reject(request.error)
+  }))
+  const raw=await rawCopy()
+  // The historical build uses links and fragments; the current one uses buttons.
+  await page.getByRole(previous?'link':'button',{name:'Insights',exact:true}).click()
+  await page.getByRole('heading',{name:'Insights',exact:true}).waitFor()
+  if(previous) assert.equal(page.url(),server.resolvedUrls.local[0]+'#insights')
+  else assert.equal(page.url(),server.resolvedUrls.local[0])
   await page.evaluate(async () => {
     localStorage.setItem('sibling','intact')
     await window.caches.open('sibling-assets')
@@ -43,7 +61,12 @@ try {
   await server.close()
   server = await preview({preview:{host,port,strictPort:true}})
   await page.reload()
+  await page.getByRole('heading',{name:'Insights',exact:true}).waitFor()
+  await page.waitForURL(server.resolvedUrls.local[0])
+  assert.equal(await rawCopy(),raw)
+  await page.getByRole('button',{name:'Library',exact:true}).click()
   await page.getByRole('button',{name:'Edit Edited before upgrade'}).waitFor()
+  assert.equal(page.url(),server.resolvedUrls.local[0])
   assert.equal(await page.locator('body').getAttribute('data-baseline'),null)
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
   assert.equal(await page.evaluate(() => localStorage.getItem('sibling')),'intact')

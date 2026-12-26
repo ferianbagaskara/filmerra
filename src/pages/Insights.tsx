@@ -36,12 +36,12 @@ function TasteGroup({ label, tags, covered, sample }: {
   </div>
 }
 
-export function Insights({ titles }: { titles: readonly Title[] | undefined }) {
+export function Insights({ titles, onOpenLibrary }: { titles: readonly Title[] | undefined; onOpenLibrary: () => void }) {
   const stats = useMemo(() => summarizeInsights(titles ?? []), [titles])
   if (stats.completionRate === null) return <section className="panel text-center py-16">
     <h2>No titles to summarize</h2>
     <p>{titles ? 'Add titles in Library to see your viewing patterns.' : 'Create or open a library to see your viewing patterns.'}</p>
-    <a href="#library" className="primary mt-6">View library</a>
+    <button type="button" className="primary mt-6" onClick={onOpenLibrary}>View library</button>
   </section>
 
   return <>

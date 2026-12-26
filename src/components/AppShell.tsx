@@ -10,7 +10,8 @@ import { ConnectionGate } from './ConnectionGate'
 import { SettingsMenu } from './SettingsMenu'
 import { TitleEditor } from './TitleEditor'
 import { readTheme, saveTheme, type Theme } from '../lib/startup/theme'
-import { currentView, views } from '../pages/views'
+import { views } from '../pages/views'
+import { useView } from '../pages/useView'
 import { createEnrichment, type EnrichmentSession } from '../enrichment/proposal'
 import { EnrichmentDialog } from './EnrichmentDialog'
 import type { FilmerraDocument } from '../domain/document'
@@ -23,7 +24,7 @@ export function AppShell() {
   const [receipt, setReceipt] = useState<{doc: FilmerraDocument; count: number} | null>(null)
   const syncTrigger = useRef<HTMLButtonElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const [view, setView] = useState(() => currentView(location.hash))
+  const {view, navigate} = useView()
   const catalog = view.name === 'Library' || view.name === 'Watchlist'
   const [theme, setTheme] = useState(() =>
     readTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
@@ -45,12 +46,6 @@ export function AppShell() {
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme
   }, [theme])
-  useEffect(() => {
-    const navigate = () => setView(currentView(location.hash))
-    window.addEventListener('hashchange', navigate)
-    navigate()
-    return () => window.removeEventListener('hashchange', navigate)
-  }, [])
   useEffect(() => { document.title = welcome ? 'Filmerra' : view.name + ' · Filmerra' }, [view, welcome])
   useEffect(() => {
     if (!fileMenu || syncOpen || editor) return
@@ -88,6 +83,13 @@ export function AppShell() {
     window.scrollTo(0, 0)
   }
 
+  function openLibrary() {
+    navigate('Library')
+    // The empty-state action disappears after navigating. Return keyboard focus
+    // to the destination heading instead of leaving it on the document body.
+    requestAnimationFrame(() => heading.current?.focus({preventScroll:true}))
+  }
+
   function openSync(event: MouseEvent<HTMLButtonElement>) {
     if (!doc || phase !== 'ready' || library.candidate || editor) return
     syncTrigger.current = event.currentTarget
@@ -104,9 +106,9 @@ export function AppShell() {
         </div>
         {!welcome && <nav aria-label="Main">
           {views.map(({name, icon: Tab}) =>
-            <a key={name} href={'#' + name.toLowerCase()} aria-current={view.name === name ? 'page' : undefined}>
+            <button type="button" key={name} onClick={() => navigate(name)} aria-current={view.name === name ? 'page' : undefined}>
               <Tab className="nav-icon" size={18} strokeWidth={1.75} aria-hidden />{name}
-            </a>)}
+            </button>)}
         </nav>}
         <div className="header-utilities">
         {!welcome && <div className="relative" ref={fileArea}>
@@ -144,9 +146,9 @@ export function AppShell() {
       </section>}
       {recovery && <Files library={library}/>}
       {catalog ? <Library key={view.name + doc?.datasetId} library={library}
-        watchlist={view.name === 'Watchlist'} onSync={openSync}/> :
-      view.name === 'Overview' ? <Overview key={doc?.datasetId} library={library}/> :
-      (doc || phase === 'ready') && <Insights titles={doc?.titles}/>}
+        watchlist={view.name === 'Watchlist'} onSync={openSync} onOpenLibrary={openLibrary}/> :
+      view.name === 'Overview' ? <Overview key={doc?.datasetId} library={library} onOpenLibrary={openLibrary}/> :
+      (doc || phase === 'ready') && <Insights titles={doc?.titles} onOpenLibrary={openLibrary}/>}
     </main>}
     {editor && doc && <TitleEditor doc={doc} title={editor === 'new' ? undefined : editor}
       onClose={() => library.setEditor(null)} onSave={library.change} onDelete={library.change}/>}

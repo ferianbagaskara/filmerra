@@ -1,6 +1,6 @@
 # Filmerra — Product Requirements Document
 
-Status: approved MVP requirements, schema v2
+Status: approved MVP requirements, schema v2 | Erra Standard
 Product: Filmerra
 
 ## 1. Product direction
@@ -20,7 +20,7 @@ No cover art, poster images, image storage, remote metadata or streaming integra
 
 ## 2. Core views
 
-Exactly four primary views. All are derived from a single library; no separate duplicate watchlist data.
+Exactly four primary views. All are derived from a single library; no separate duplicate watchlist data. Tabs use the clean app base URL: navigation updates the selected in-memory view and a guarded per-tab `filmerra:view` session preference, not the library or browser history. Valid old #overview/#library/#watchlist/#insights links are accepted and normalized in place, preserving path/query/history state. Ignore unknown preferences/fragments; default to Overview when no valid tab exists. Blocked storage or History API must not prevent navigation.
 
 | View | Required behavior |
 |---|---|
@@ -32,7 +32,7 @@ Exactly four primary views. All are derived from a single library; no separate d
 ## 3. User workflows
 
 ### First use and file management
-Create a new empty library or open a validated Filmerra JSON. A demo library is optional, clearly labeled and never mixed silently with personal data. When reopening the app, resume the last recoverable working copy. File status distinguishes working copy saved, external file saving/saved, unsaved, and error. Allow explicit export, import/open, and switch with unsaved-change protection.
+Create a new empty library or open a validated Filmerra JSON. A demo library is optional, clearly labeled and never mixed silently with personal data. On refresh, automatically resume the last validated browser working copy and valid selected tab; only show the welcome gate when no working copy is open (or when the user explicitly chooses Close / Switch file). Existing disk handles are session-only: after reload show Local draft, never claim a disk save, silently write a selected file or request permission. Switching/cancel/resume does not reset the tab or library; new/confirmed replacement uses the currently selected view without navigation side effects from persistence. File status distinguishes working copy saved, external file saving/saved, unsaved, and error. Allow explicit export, import/open, and switch with unsaved-change protection.
 
 ### Add / edit title
 Required: title and media type. Default status = Not Started. Optional fields remain unset until the user enters them. Add/Edit form uses visible labels, inline validation and accessible dialog. Show duplicate warning for matching normalized title/type/year; user may keep distinct entries. Support deleting with explicit confirmation. Optional note is plain text.

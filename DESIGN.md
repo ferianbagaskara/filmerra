@@ -1,6 +1,6 @@
 # Filmerra — Visual Design System
 
-Status: v0.5 (Unified Erra family design) | Shared family: Erra Design System
+Status: v0.6 (Erra Standard behavior and geometry) | Shared family: Erra Design System
 
 ## 1. Identity and purpose
 
@@ -42,7 +42,7 @@ Semantic pairings:
 ## 3. Typography, geometry, spacing
 
 - Locally bundled Plus Jakarta Sans weights 400/500/600/700, system sans fallback.
-- Main page heading 20px / 600 / 26px line height; metric 30px / 700 desktop and 23px mobile; section heading 16px / 600 / 22px line height; body and controls 14px / 400–500 (primary actions 600); metadata 12px (11px for dense mobile KPI details). Use readable line heights and wrap long real data instead of clipping it.
+- Main page heading 20px / 600 / 26px line height; metric 30px / 700 desktop and 24px mobile; section heading 16px / 600 / 22px line height; body and controls 14px / 400–500 (primary actions 600); metadata 12px (11px for dense mobile KPI details). Use readable line heights and wrap long real data instead of clipping it.
 - Tabular lining numerals for counts, episode numbers, fractions and creation dates. Align numeric columns; don't use monospace except actual technical text.
 - Desktop cards 24px radius, mobile cards 16px, inputs/table wrappers 12px, nav/button/badge pills fully rounded; 1px subtle borders, no heavy shadows.
 - 4/8/12/16/20/24/32px spacing. Use a 16px section/grid gap, 20px desktop/16px mobile card padding, 12px gap after the compact page heading, and 40px desktop / 44px touch interactive controls. The standard KPI row starts at y=128px on desktop (82px header + 8px top + 26px heading + 12px gap); sample labels share the heading row. KPI cards have a 156px minimum height desktop, 138px on two-column mobile and 112px on the narrow single-column layout; grow to fit long values or meaningful detail.
@@ -52,7 +52,13 @@ Semantic pairings:
 
 Desktop: airy nonsticky canvas header, 82px high with a 1200px centered container **including** 24px side gutters (1152px content). Left: Filmerra Cinema Frame mark (24px) and 17px semibold wordmark. Center: four-tab pill navigation Overview / Library / Watchlist / Insights, 14px labels, 40px inner controls, 4px surrounding padding and 1px border (50px dock for fine pointers). Equal side tracks genuinely center the dock where it fits; intrinsic content minimums avoid collision at tighter desktop widths. Dark neutral active pill on light theme, inverted on dark. Right: labeled file status pill, neutral 16px settings icon, single lavender + Add title CTA. Settings contains a neutral 288px appearance popover with explicit Light / Dark segmented controls, selected state, Escape/outside dismissal and keyboard focus return. No fake language, vocabulary or privacy controls.
 
-Tablet and mobile: switch desktop navigation to a centered floating bottom dock before header controls collide (below 960px). Tablet/mobile gutters are 16px, all four icon-over-label tabs have 50px high targets (at least 44px in both axes) and fit down to 320px; use safe-area padding and preserve clearance for keyboard-focused controls and last content. Retain the brand, readable file status, gear and Add action in the header. Use adaptive popovers within the viewport, not clipped desktop menus. Table becomes structured cards below 768px. Avoid horizontal page overflow.
+Tablet and mobile: 76px airy header; switch desktop navigation to a centered floating bottom dock before header controls collide (below 960px). Tablet/mobile gutters are 16px, all four icon-over-label tabs have 48px high targets (62px dock including 6px padding and border) (at least 44px in both axes) and fit down to 320px; use safe-area padding and preserve clearance for keyboard-focused controls and last content. Retain the brand, readable file status, gear and Add action in the header. Use adaptive popovers within the viewport, not clipped desktop menus. Table becomes structured cards below 768px. Avoid horizontal page overflow. Respect safe-area insets at viewport edges, dock, menus and dialogs.
+
+### Welcome and file switching
+Use a centered 560px maximum-width gate with 24px desktop/16px mobile radius, 20px desktop/16px mobile padding, concise 20px semibold heading and real stacked Open, Create and Load example actions. Keep the browser-only import/create and recovery alternatives where supported. Center vertically in the available viewport when content fits; let short screens scroll rather than clip actions. During hydration show opening status, not empty/fake content. Close / Switch retains the current browser copy; Resume returns to the current view with no write.
+
+### Navigation and startup
+All four tabs are actual accessible buttons with pointer hover, visible focus, selected `aria-current=page`, and no fragment navigation or history pushes. Remember a valid selected view per browser tab using guarded `filmerra:view` sessionStorage; on refresh auto-resume the validated working copy and tab, or default to Overview when unavailable. Recognized legacy fragments take precedence and normalize in place without reload/query/state loss; ignore unsupported fragments, clear them on explicit app navigation. Do not store the view or link handles in the library. Never request disk permission or write merely on refresh; a disconnected file is a Local draft.
 
 ## 5. Page patterns
 
@@ -83,7 +89,7 @@ Tablet and mobile: switch desktop navigation to a centered floating bottom dock 
 ## 6. Components and interactions
 
 - One primary action per region; lavender pill with dark ink. Secondary action neutral outline or text; destructive action clearly labeled and confirmed.
-- Inputs 12px radius, visible labels and field errors; standard title editor is 560px wide on desktop with a 24px radius and padded, scrollable mobile layout with 16px radius. Retain sufficient input-boundary contrast, 40px / 44px control targets, and Radix focus trap, Escape and focus restoration. Larger AI Sync or progress dialogs retain their useful task-specific layout.
+- Inputs 12px radius, visible labels and field errors; standard editor, progress and AI Sync dialogs are at most 560px wide on desktop with a 24px radius; keep a centered, padded, scrollable mobile dialog with 16px radius and safe-area clearance. Compact destructive confirmations may be narrower. Retain sufficient input-boundary contrast, 40px / 44px control targets, 16px text-entry/select font on mobile/touch devices, and Radix focus trap, Escape and focus restoration. Never hide the footer or clip the usable form.
 - Table/mobile card/filters draw on shared primitives; avoid one-off styling. Native controls preferred.
 - File status shows accurate state (Local draft, Saved to disk, saving, unsaved or error). The compact popover shows the linked filename or the default backup name (`filmerra-data.json`), then a labeled status dot. Only three actions are visible: Download backup JSON, AI Sync (Prompt & Merge), and Close / Switch file. The switch gate keeps the current browser copy and session link; Resume current library returns without a write. Opening, creating, saving as a new file, recovering and disk retry remain available from the switch gate. Require the existing validated replacement preview and confirmation; never delete a working copy or substitute decorative success for actual persistence.
 - Startup fallback: plain neutral surface, Filmerra branding when available, concise loading/failure copy and real retry/recovery action; no blank root, spinner forever or decorative animation. ErrorBoundary is accessible and must not offer an unsafe one-click data wipe.
@@ -100,7 +106,7 @@ Tablet and mobile: switch desktop navigation to a centered floating bottom dock 
 
 ## 8. Verification checklist
 
-Review each changed screen in light/dark, at desktop 1440px, tablet 768px, mobile 390px and 320px, and 200% zoom. Check scroll, focus, active states, real data/empty/error, long titles and no overflow; confirm header and bottom nav; verify AI Sync export/import, rejected changes, vocabulary approval and cancellation with synthetic data; inspect one keyboard flow and click target size. Run anti-slop scanner plus manual design review; scanner pass alone does not prove good UX.
+Review each changed screen in light/dark, at desktop 1440px, breakpoint 960px, tablet 768px, mobile 390px and 320px, and 200% zoom. Check scroll, focus, active states, real data/empty/error, long titles and no overflow; confirm header and bottom nav; verify AI Sync export/import, rejected changes, vocabulary approval and cancellation with synthetic data; inspect one keyboard flow and click target size. Run anti-slop scanner plus manual design review; scanner pass alone does not prove good UX.
 
 References: FINANS `docs/DESIGN.md`, Gimme `DESIGN.md`, approved Fer Design System draft, Filmerra anti-slop Overview and Library mockups. These are visual references, not mandates to copy finance/game functionality.
 

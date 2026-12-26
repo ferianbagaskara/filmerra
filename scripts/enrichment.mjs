@@ -38,7 +38,8 @@ try {
   const setFile = (input, name, raw) => input.setInputFiles({
     name, mimeType: 'application/json', buffer: Buffer.from(raw),
   })
-  await page.goto(base + '#library')
+  await page.goto(base + '#library') // test legacy deep-link compatibility
+  await page.waitForURL(base)
   await setFile(page.locator('input[type=file]'), 'synthetic.json', JSON.stringify(fixture))
   await button('Open library').click()
   await saved(page)

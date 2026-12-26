@@ -46,15 +46,15 @@ const errors = [], report = []
 page.on('pageerror',error=>errors.push(error.message))
 page.on('request',r=>{if(!r.url().startsWith(base)&&!r.url().startsWith('blob:'))errors.push(r.url())})
 const b = (name,target=page) => target.getByRole('button',{name,exact:true})
-const nav = name=>page.getByRole('link',{name,exact:true})
+const nav = name=>page.getByRole('button',{name,exact:true})
 const screenshot = (name,width,theme)=>page.screenshot({path:`.local/erra-${name}-${width}-${theme}.png`})
 const compare = async () => page.evaluate(() => {
   const rect = selector => {const e=document.querySelector(selector),r=e.getBoundingClientRect(),c=getComputedStyle(e);return {x:r.x,y:r.y,w:r.width,h:r.height,font:c.fontSize,radius:c.borderRadius,padding:c.paddingLeft}}
   const shell = rect('.shell-grid'), brand = rect('.brand-lockup'), utilities = rect('.header-utilities'), dock = rect('nav'), heading = rect('.page-heading h1'), metrics = rect('.overview-metrics'), card = rect('.metric-card')
-  const navItems = [...document.querySelectorAll('nav a')].map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,font:getComputedStyle(e).fontSize}})
+  const navItems = [...document.querySelectorAll('nav button')].map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,font:getComputedStyle(e).fontSize}})
   const utilityItems = [...document.querySelectorAll('.header-utilities button')].map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,font:getComputedStyle(e).fontSize}})
-  const next = rect('[aria-labelledby=continue-heading]')
-  return {shell,brand,utilities,dock,heading,metrics,card,navItems,utilityItems,next,overflow:document.documentElement.scrollWidth>innerWidth||document.body.scrollWidth>innerWidth,innerWidth}
+  const next = rect('[aria-labelledby=continue-heading]'), value = rect('.metric-card > dd:not(.metric-detail)')
+  return {shell,brand,utilities,dock,heading,metrics,card,value,navItems,utilityItems,next,overflow:document.documentElement.scrollWidth>innerWidth||document.body.scrollWidth>innerWidth,innerWidth}
 })
 try {
   await mkdir('.local',{recursive:true})
@@ -88,7 +88,7 @@ try {
       assert(!m.overflow, `${width}/${theme}: horizontal overflow`)
       assert(m.brand.x+m.brand.w <= (width>=960?m.dock.x:m.utilities.x)+1,`${width}/${theme}: brand overlap`)
       assert(m.utilities.x+m.utilities.w <= width+1)
-      assert.equal(m.shell.h,82)
+      assert.equal(m.shell.h,width>=960?82:76)
       assert.equal(m.heading.font,'20px')
       if (width>=960) {
         assert(m.dock.x+m.dock.w<=m.utilities.x+1,`${width}/${theme}: dock overlap`)
@@ -99,6 +99,7 @@ try {
         assert.equal(m.metrics.y,128)
         assert.equal(m.card.radius,'24px')
         assert.equal(m.card.padding,'20px')
+        assert.equal(m.value.font,'30px')
         assert(m.card.h>=156)
         assert.equal(m.next.y,m.metrics.y+m.metrics.h+16)
         if (width>=1120) assert(Math.abs(m.dock.x+m.dock.w/2-width/2)<=1,'Desktop dock should be centered when it fits')
@@ -107,6 +108,8 @@ try {
         assert(m.utilityItems.every(x=>x.w>=44&&x.h>=44))
         assert.equal(m.card.radius,'16px')
         assert.equal(m.card.padding,'16px')
+        assert.equal(m.value.font,'24px')
+        assert.equal(m.dock.h,62)
         await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight))
         const last=await page.getByRole('region',{name:'Viewing breakdown'}).boundingBox(), dock=await page.getByRole('navigation',{name:'Main'}).boundingBox()
         assert(last.y+last.height<=dock.y+1,'Last content must clear floating navigation')
@@ -119,13 +122,17 @@ try {
         for (const name of ['Library','Watchlist','Insights']) {
           await nav(name).click();await page.getByRole('heading',{name,exact:true}).waitFor();await page.evaluate(()=>window.scrollTo(0,0))
           assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+          if(name==='Library'||name==='Watchlist') assert(await page.locator('.status-pill, .priority-badge').evaluateAll(es=>
+            es.every(e=>['flex','inline-flex'].includes(getComputedStyle(e).display)&&parseFloat(getComputedStyle(e).borderRadius)>12)))
           await screenshot(name.toLowerCase(),width,theme)
         }
         await b('Add title').click()
         const dialog=page.getByRole('dialog',{name:'Add title',exact:true});await dialog.waitFor()
         const box=await dialog.boundingBox();assert(box.x>=0&&box.x+box.width<=width&&box.y>=0&&box.y+box.height<=900)
         if(width===1440)assert.equal(box.width,560)
-        const input=await page.getByLabel('Title',{exact:true}).boundingBox();assert(input.height>=(width>=960?40:44))
+        const titleInput=page.getByLabel('Title',{exact:true})
+        const input=await titleInput.boundingBox();assert(input.height>=(width>=960?40:44))
+        if(width<544)assert.equal(await titleInput.evaluate(e=>getComputedStyle(e).fontSize),'16px')
         await dialog.screenshot({path:`.local/erra-editor-${width}-${theme}.png`})
         await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});await b('Add title').and(page.locator(':focus')).waitFor()
         await nav('Overview').click();await metrics.waitFor()
@@ -165,9 +172,43 @@ try {
   await sample.close()
   const touch=await browser.newPage({viewport:{width:1024,height:900},hasTouch:true})
   await touch.goto(base);await b('Load example library',touch).click();await touch.getByRole('heading',{name:'Overview',exact:true}).waitFor()
-  assert(await touch.locator('nav a, .header-utilities button').evaluateAll(es=>es.every(e=>e.getBoundingClientRect().height>=44)))
+  assert(await touch.locator('nav button, .header-utilities button').evaluateAll(es=>es.every(e=>e.getBoundingClientRect().height>=44)))
   assert(await touch.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await touch.close()
+  // Short mobile and a 200%-zoom-equivalent CSS viewport: retain real menu,
+  // title editor and AI Sync actions inside the screen, including their footer.
+  const short = []
+  for (const [width,height] of [[320,480],[390,568],[720,450]]) {
+    await page.setViewportSize({width,height})
+    const inside=box=>box && box.x>=0 && box.y>=0 && box.x+box.width<=width+1 && box.y+box.height<=height+1
+    const openMenu=async()=>{
+      if(await b('Files').getAttribute('aria-expanded')!=='true')await b('Files').click()
+      await page.getByRole('region',{name:'Library file actions'}).waitFor()
+    }
+    await openMenu()
+    const menu=await page.locator('.file-menu').boundingBox()
+    assert(inside(menu));await page.keyboard.press('Escape')
+    await b('Add title').click()
+    const editor=page.getByRole('dialog',{name:'Add title',exact:true})
+    await editor.waitFor()
+    const editorBox=await editor.boundingBox(),save=await b('Save title').boundingBox()
+    assert(inside(editorBox)&&inside(save))
+    await editor.screenshot({path:`.local/erra-short-editor-${width}x${height}.png`})
+    await page.keyboard.press('Escape');await editor.waitFor({state:'hidden'})
+    await openMenu();await b('AI Sync (Prompt & Merge)').click()
+    const sync=page.getByRole('dialog',{name:'AI Sync',exact:true})
+    await sync.waitFor()
+    const syncBox=await sync.boundingBox(),cancel=await sync.getByRole('button',{name:'Cancel',exact:true}).boundingBox()
+    assert(inside(syncBox)&&inside(cancel))
+    await sync.screenshot({path:`.local/erra-short-ai-${width}x${height}.png`})
+    await sync.getByRole('button',{name:'Cancel',exact:true}).click()
+    await sync.waitFor({state:'hidden'})
+    if(await b('Files').getAttribute('aria-expanded')==='true')await page.keyboard.press('Escape')
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    short.push({width,height,menu,editor:editorBox,save,sync:syncBox,cancel})
+  }
+  assert.deepEqual(errors,[])
+  await writeFile('.local/erra-short-layout-report.json',JSON.stringify(short,null,2))
   await writeFile('.local/erra-layout-report.json', JSON.stringify(report,null,2))
   log('Erra layout verified: 16 viewport/theme combinations, equal desktop rhythm, sample labeling, keyboard/dialog, populated views and exact backup.')
 } finally {await browser.close();await server.close()}

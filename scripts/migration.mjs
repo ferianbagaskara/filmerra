@@ -74,6 +74,7 @@ try {
     server=await preview({preview:{host,port,strictPort:true}})
   }
   await page.reload();await button('Edit Paper Observatory').waitFor();await saved()
+  assert.equal(page.url(),server.resolvedUrls.local[0])
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
   assert.deepEqual(await stored(),{active:originalRaw,previous:priorRaw})
   assert.deepEqual(await backup(),expected)

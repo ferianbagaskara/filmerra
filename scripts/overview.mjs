@@ -46,11 +46,11 @@ try {
   await page.goto(base)
   await button('Create library').click()
   await saved()
-  const insights = page.getByRole('link', { name: 'Insights', exact: true })
+  const insights = page.getByRole('button', { name: 'Insights', exact: true })
   await insights.focus()
   await page.keyboard.press('Enter')
   await page.getByRole('heading', { name: 'No titles to summarize' }).waitFor()
-  await page.getByRole('link', { name: 'View library', exact: true }).click()
+  await page.getByRole('button', { name: 'View library', exact: true }).click()
   await button('Files').click()
   await button('Close / Switch file').click()
   await page.locator('input[type=file]').setInputFiles({
@@ -58,7 +58,7 @@ try {
   })
   await button('Open library').click()
   await saved()
-  await page.getByRole('link', { name: 'Overview', exact: true }).click()
+  await page.getByRole('button', { name: 'Overview', exact: true }).click()
   await recent.waitFor()
   assert.deepEqual(await page.getByRole('region',{name:'Viewing summary'}).locator('.metric-card > dd:not(.metric-detail)').allTextContents(), ['3','1','2','0'])
   assert.deepEqual(await recent.locator('time').evaluateAll(nodes => nodes.map(node => node.dateTime)), addedOrder)
@@ -170,7 +170,7 @@ try {
         await page.screenshot({ path: '.local/insights-' + width + '-' + theme + '.png', fullPage: true })
     }
   }
-  await page.getByRole('link', { name: 'Library', exact: true }).click()
+  await page.getByRole('button', { name: 'Library', exact: true }).click()
   await button('Edit ' + series.title).click()
   await page.getByLabel('Personal rating', { exact: true }).selectOption('S')
   await button('Save title').click()

@@ -17,3 +17,5 @@ No deploy or public repo change is implied by verification.
 
 
 For schema/priority changes, verify both legacy and canonical fixtures, exact raw baseline/no boot rewrite, first real edit, existing-profile and previous-copy recovery, linked file conflicts, stale AI envelope rejection, vocabulary approvals, and derived metrics with unknown episode totals.
+
+Erra Standard regression: exact legacy hash -> clean URL (path/query/state preserved), keyboard button navigation and no history pushes/hard reload, last-tab refresh, storage/history denial, sibling storage intact, switch and cancel, and honest linked-file reload. Assert header 82/76px, KPI 30/24px, 560px welcome/dialog, long status and safe-area/overflow checks in both themes.

@@ -22,3 +22,5 @@ Serve old build, load synthetic document/preferences in persistent browser, edit
 Finish using filmerra-verify; report actual browser and test evidence. Done when failures show useful recovery rather than a blank page, with no silent data loss or cross-app changes.
 
 For v1 libraries, load a validated v2 in-memory view without rewriting the raw working copy or linked file; preserve original archive/identity/revision and test first deliberate edit plus previous-copy recovery.
+
+Keep tab state separate from data; namespaced validated session preference and supported legacy fragments are safe to normalize using guarded history.replaceState. No forced history reload or hard navigation, sibling key change, file permission request or disk write on refresh. Verify existing profile automatically reopens validated browser copy and prior tab even under route/asset upgrade; blocked navigation storage does not prevent use.
