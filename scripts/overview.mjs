@@ -32,6 +32,7 @@ try {
   const button = name => page.getByRole('button', { name, exact: true })
   const saved = () => page.getByText('Working copy saved', { exact: true }).first().waitFor()
   const seriesButton = button('Log episode · ' + series.title)
+  const episodeDialog = page.getByRole('dialog', { name: 'Log episode' })
   const next = page.getByLabel('Episode watched')
   const date = page.getByLabel('Viewing date')
   const recent = page.getByRole('region', { name: 'Recently watched' })
@@ -63,10 +64,10 @@ try {
   assert(await button('Save episode').isDisabled())
   assert.deepEqual(await next.locator('option').allTextContents(),
     ['Choose an episode', 'Season 2, episode 4', 'Season 3, episode 1'])
+  await episodeDialog.locator(':focus').waitFor()
   await page.keyboard.press('Escape')
-  await seriesButton.evaluate(node => {
-    if (document.activeElement !== node) throw new Error('Focus did not return to Log episode')
-  })
+  await episodeDialog.waitFor({ state: 'hidden' })
+  await seriesButton.and(page.locator(':focus')).waitFor({ state: 'attached' })
 
   await mkdir('.local', { recursive: true })
   for (const width of [1440, 768, 390, 320]) {
@@ -89,7 +90,7 @@ try {
   }
 
   await seriesButton.click()
-  await page.getByRole('dialog', { name: 'Log episode' }).screenshot({ path: '.local/overview-log-mobile-dark.png' })
+  await episodeDialog.screenshot({ path: '.local/overview-log-mobile-dark.png' })
   await next.selectOption('3')
   await date.fill('2026-01-02')
   await page.evaluate(() => {

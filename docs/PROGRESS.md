@@ -2,6 +2,7 @@
 
 Status: The GitHub Pages workflow is ready for review. The Pages publishing source and first hosted run still need verification.
 
+- The Overview browser test now waits for the Log episode dialog to close after Escape and checks that the original trigger receives focus. A controlled production-build run reproduced the assertion racing the dialog's deferred focus restoration. The updated Overview check passed five consecutive runs, and `npm run verify` and `npm run check:shell` passed.
 - CI uploads `dist` only after verification and browser tests pass on a push to `main`. The separate deployment job uses the same artifact and the `github-pages` environment. Set the repository's Pages publishing source to GitHub Actions if needed before the first deployment.
 - Workflow YAML and the branch/event gates passed local checks. `npm run verify` passed with 85 tests, `npm run check:shell` passed against `/filmerra/`, and the retained-build regression preserved the existing library, theme, and sibling data. The dependency advisory check could not reach the npm registry.
 
