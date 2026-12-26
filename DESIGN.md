@@ -1,10 +1,10 @@
 # Filmerra — Visual Design System
 
-Status: v0.4 (Gimerra UI alignment) | Shared family: Fer Design System
+Status: v0.5 (Unified Erra family design) | Shared family: Erra Design System
 
 ## 1. Identity and purpose
 
-Filmerra is a calm, curated personal cinema log: cinematic in identity, data-first in presentation. Match FINANS/Gimme's Soft Modern Consumer visual grammar. **Same design family, different personality.** Filmerra's signature is the Cinema Frame mark (selected concept 06), lavender accent and text-first season/episode progress. Cover art is intentionally absent in v1.
+Filmerra is a calm, curated personal cinema log: cinematic in identity, data-first in presentation. Match the approved Finerra/Gimerra/Filmerra Soft Modern Consumer family concept. **Same design family, different personality.** Filmerra's signature is the Cinema Frame mark (selected concept 06), lavender accent and text-first season/episode progress. Cover art is intentionally absent in v1.
 
 Shared foundation: Plus Jakarta Sans, neutral surfaces, hairline borders, rounded geometry, familiar header/mobile navigation, predictable controls and accessible states. Filmerra-specific: its logo, lavender CTA and movie/series vocabulary, text-based viewing summaries. Preserve product functionality defined in PRD.md.
 
@@ -23,7 +23,7 @@ Apply CSS semantic tokens in `src/styles/index.css` using Tailwind v4 CSS-first 
 | Subtle / bg-subtle | #EEF0F3 | #222731 |
 | Hairline / border-hairline | #E6E8EC | #2A303C |
 | Primary ink / ink-primary | #111111 | #F3F4F6 |
-| Muted ink / ink-muted | #6B7280 | #9CA3AF |
+| Muted ink / ink-muted | #626B79 | #9CA3AF |
 | Muted ink on subtle | #626B79 | #9CA3AF |
 | Active nav / pill-active | #1F2937 | #F3F4F6 |
 | Active nav ink | #FFFFFF | #111111 |
@@ -32,7 +32,7 @@ Apply CSS semantic tokens in `src/styles/index.css` using Tailwind v4 CSS-first 
 | Ink on bright | #111111 | #111111 |
 
 Semantic pairings:
-- Status pills use a neutral outlined surface with explicit status text and a small semantic dot: Completed emerald, Watching amber, Not Started sky, On Hold taupe, Dropped rose.
+- Status pills use a neutral outlined surface with explicit status text and a small semantic dot: Completed emerald (#16805B light / #34D399 dark), Watching amber (#AC7F13 / #E4B443), Not Started sky (#3988BA / #4BA3D7), On Hold taupe (#997D65 / #B79A83), Dropped rose (#D96178 / #F09AAD).
 - Personal rating S/A/B/C/D uses compact semantic tier fills (yellow/emerald/sky/taupe/rose respectively), dark ink on bright colors, and the exact tier letter. Watch priority S–D uses a neutral outlined pill with a semantic dot. Rating and priority remain independent, with their distinct meanings available to assistive technology.
 - File status uses distinct labeled dots: linked disk saved (emerald), browser-only Local draft (sky), pending activity (amber), unsaved/recovery (rose). Do not claim a disk save in browser-only mode.
 - Chart bars may share status and rating colors, with explicit text counts. Nonsemantic charts use neutral bars. Color alone never conveys meaning.
@@ -42,29 +42,29 @@ Semantic pairings:
 ## 3. Typography, geometry, spacing
 
 - Locally bundled Plus Jakarta Sans weights 400/500/600/700, system sans fallback.
-- Page title 24–28px / 700; metric 28–32px / 700; section/card heading 15–16px / 600; body & controls 13–14px / 400–500; supporting labels 11–12px / 500. Use readable mobile line heights and increase where necessary.
+- Main page heading 20px / 600 / 26px line height; metric 30px / 700 desktop and 23px mobile; section heading 16px / 600 / 22px line height; body and controls 14px / 400–500 (primary actions 600); metadata 12px (11px for dense mobile KPI details). Use readable line heights and wrap long real data instead of clipping it.
 - Tabular lining numerals for counts, episode numbers, fractions, dates and durations. Align numeric columns; don't use monospace except actual technical text.
 - Desktop cards 24px radius, mobile cards 16px, inputs/table wrappers 12px, nav/button/badge pills fully rounded; 1px subtle borders, no heavy shadows.
-- 4/8/12/16/20/24/32px spacing; 16–20px section gaps, card padding 16–24px. Clear heading hierarchy and scan lines.
+- 4/8/12/16/20/24/32px spacing. Use a 16px section/grid gap, 20px desktop/16px mobile card padding, 12px gap after the compact page heading, and 40px desktop / 44px touch interactive controls. The standard KPI row starts at y=128px on desktop (82px header + 8px top + 26px heading + 12px gap); sample labels share the heading row. KPI cards have a 156px minimum height desktop, 138px on two-column mobile and 112px on the narrow single-column layout; grow to fit genuine runtime coverage or long values.
 - Lucide line icons 16–20px with consistent stroke; use only to identify actions or meaningful statuses.
 
 ## 4. App shell
 
-Desktop: airy canvas header, 1200px centered content, 24px gutters and 20px vertical header padding. Left: Filmerra Cinema Frame mark (24px) and wordmark (16px bold). Center: compact four-tab pill navigation Overview / Library / Watchlist / Insights; dark neutral active pill on light theme, inverted on dark. Right: labeled file status pill, neutral 16px settings icon, single lavender + Add title CTA. Settings contains a neutral 288px appearance popover with explicit Light / Dark segmented controls, selected state, Escape/outside dismissal and keyboard focus return. No fake language, vocabulary or privacy controls.
+Desktop: airy nonsticky canvas header, 82px high with a 1200px centered container **including** 24px side gutters (1152px content). Left: Filmerra Cinema Frame mark (24px) and 17px semibold wordmark. Center: four-tab pill navigation Overview / Library / Watchlist / Insights, 14px labels, 40px inner controls, 4px surrounding padding and 1px border (50px dock for fine pointers). Equal side tracks genuinely center the dock where it fits; intrinsic content minimums avoid collision at tighter desktop widths. Dark neutral active pill on light theme, inverted on dark. Right: labeled file status pill, neutral 16px settings icon, single lavender + Add title CTA. Settings contains a neutral 288px appearance popover with explicit Light / Dark segmented controls, selected state, Escape/outside dismissal and keyboard focus return. No fake language, vocabulary or privacy controls.
 
-Tablet and mobile: switch desktop navigation to a centered floating bottom dock before header controls collide (below 960px). All four icon-plus-label tabs have at least 44px touch targets and fit down to 320px; use safe-area padding and preserve clearance for keyboard-focused controls and last content. Retain the brand, readable file status, gear and Add action in the header. Use adaptive popovers within the viewport, not clipped desktop menus. Table becomes structured cards below 768px. Avoid horizontal page overflow.
+Tablet and mobile: switch desktop navigation to a centered floating bottom dock before header controls collide (below 960px). Tablet/mobile gutters are 16px, all four icon-over-label tabs have 50px high targets (at least 44px in both axes) and fit down to 320px; use safe-area padding and preserve clearance for keyboard-focused controls and last content. Retain the brand, readable file status, gear and Add action in the header. Use adaptive popovers within the viewport, not clipped desktop menus. Table becomes structured cards below 768px. Avoid horizontal page overflow.
 
 ## 5. Page patterns
 
 ### Overview
-- Four neutral KPI cards (Total titles, Completed, Watching, Known watch time), grouped in one responsive grid. Show only real counts, completion progress against all titles and runtime coverage; no decorative icon tiles.
-- Continue watching: compact cards in a responsive two-column group, title, last recorded season/episode, episode count/progress only when known, one meaningful quick action ("Log episode" or "Update progress"). No player controls or fake real-time remaining time.
+- Four neutral KPI cards (Total titles, Completed, Watching, Known watch time), grouped in one responsive grid with aligned label/number baselines. Show only real counts, completion progress against all titles and runtime coverage as covered/total completed movies and covered/total watched episodes, plus the explicitly estimated series portion; no decorative icon tiles.
+- Continue watching: compact cards in a responsive two-column group, title, last recorded season/episode, episode count/progress only when known, one meaningful quick action ("Log episode" or "Mark watched") in a separated footer. Title and existing progress/metadata remain an accessible edit target. No player controls or fake real-time remaining time.
 - Recently watched: title, date, rating, category and watching experience. No image or empty cover placeholder. Use concise metadata and separate category/experience when necessary.
 - Viewing breakdown: compact labeled count bars; no ornamental charts or gradients. Desktop lower sections side by side, stack mobile.
 
 ### Library
 - Heading and a restrained toolbar card: search, All/Movies/Series segmented filter, status, sort and visible secondary filters on desktop. Collapse secondary controls on narrow screens; include meaningful Unanalyzed count/AI Sync when eligible titles exist. Provide a clear reset and result count.
-- Compact typography-first table: Title (type/year and series progress), Category, Watching experience, Status, Rating. Subtle wrapping neutral tags, neutral status dot pills, compact semantic rating pills and outlined priority pills. Row edit affordance is a real keyboard-accessible button/link. No bogus grid switch; mobile cards present same content, no repeated icon clutter.
+- Compact typography-first table: 16px desktop side padding, 8px vertical body padding around a 40px edit target (44px touch) to keep ordinary rows near 56px and let wrapped titles/tags expand. Title and metadata share an accessible edit target, with the visible title name and descriptive type/year/series progress. Title (type/year and series progress), Category, Watching experience, Status, Rating. Subtle wrapping neutral tags, neutral status dot pills, compact semantic rating pills and outlined priority pills. Row edit affordance is a real keyboard-accessible button/link. No bogus grid switch; mobile cards present same content, no repeated icon clutter.
 - Empty state: "No titles yet" + Add title; filtered empty state: "No matching titles" + Clear filters.
 
 ### Watchlist
@@ -83,7 +83,7 @@ Tablet and mobile: switch desktop navigation to a centered floating bottom dock 
 ## 6. Components and interactions
 
 - One primary action per region; lavender pill with dark ink. Secondary action neutral outline or text; destructive action clearly labeled and confirmed.
-- Inputs 12px radius, visible labels and field errors; responsive modal/drawer built on accessible Radix primitives, with focus trap, Escape and focus restoration.
+- Inputs 12px radius, visible labels and field errors; standard title editor is 560px wide on desktop with a 24px radius and padded, scrollable mobile layout with 16px radius. Retain sufficient input-boundary contrast, 40px / 44px control targets, and Radix focus trap, Escape and focus restoration. Larger AI Sync or progress dialogs retain their useful task-specific layout.
 - Table/mobile card/filters draw on shared primitives; avoid one-off styling. Native controls preferred.
 - File status shows accurate state (Local draft, Saved to disk, saving, unsaved or error). The compact popover shows the linked filename or the default backup name (`filmerra-data.json`), then a labeled status dot. Only three actions are visible: Download backup JSON, AI Sync (Prompt & Merge), and Close / Switch file. The switch gate keeps the current browser copy and session link; Resume current library returns without a write. Opening, creating, saving as a new file, recovering and disk retry remain available from the switch gate. Require the existing validated replacement preview and confirmation; never delete a working copy or substitute decorative success for actual persistence.
 - Startup fallback: plain neutral surface, Filmerra branding when available, concise loading/failure copy and real retry/recovery action; no blank root, spinner forever or decorative animation. ErrorBoundary is accessible and must not offer an unsafe one-click data wipe.

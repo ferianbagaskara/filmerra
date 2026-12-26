@@ -65,11 +65,12 @@ export function Library({library:l, watchlist=false, onSync}: {
       <caption className="sr-only">{watchlist ? 'Watchlist' : 'Library'} titles</caption>
       <thead><tr>{labels.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
       <tbody>{titles.map(t => <tr key={t.id}>
-        <th scope="row"><button disabled={disabled}
+        <th scope="row"><button className="record-title" disabled={disabled}
           aria-describedby={'title-details-' + t.id}
           aria-label={'Edit ' + t.title} onClick={() => l.setEditor(t)}>
-          <span>{t.title} <Pencil aria-hidden className="inline align-middle text-ink-muted" size={16}/></span>
-        </button><small id={'title-details-' + t.id}>{summary(t)}</small></th>
+          <span className="record-title-name">{t.title} <Pencil aria-hidden className="inline align-middle text-ink-muted" size={16}/></span>
+          <small id={'title-details-' + t.id}>{summary(t)}</small>
+        </button></th>
         <td><span className="cell-label" aria-hidden>Category</span><Tags tags={t.category}/></td>
         <td><span className="cell-label" aria-hidden>Watching experience</span><Tags tags={t.watchingExperience}/></td>
         <td><span className="cell-label" aria-hidden>Status</span><div className="row-status">

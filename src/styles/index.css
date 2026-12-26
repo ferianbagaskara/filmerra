@@ -8,7 +8,7 @@
   --color-subtle: #eef0f3;
   --color-hairline: #e6e8ec;
   --color-ink-primary: #111;
-  --color-ink-muted: #6b7280;
+  --color-ink-muted: #626b79;
   --color-muted-on-subtle: #626b79;
   --color-pill-active: #1f2937;
   --color-pill-ink: #fff;
@@ -18,6 +18,13 @@
 }
 :root {
   color-scheme: light;
+  --control-size: 44px;
+  --section-gap: 16px;
+  --status-completed: #16805b;
+  --status-watching: #ac7f13;
+  --status-not-started: #3988ba;
+  --status-held: #997d65;
+  --status-dropped: #d96178;
   scroll-padding-block: 1rem calc(6rem + env(safe-area-inset-bottom));
 }
 [data-theme=dark] {
@@ -33,9 +40,14 @@
   --color-pill-active: #f3f4f6;
   --color-pill-ink: #111;
   --color-cta-hover: #b7a2ff;
+  --status-completed: #34d399;
+  --status-watching: #e4b443;
+  --status-not-started: #4ba3d7;
+  --status-held: #b79a83;
+  --status-dropped: #f09aad;
 }
-body { @apply bg-canvas text-ink-primary text-sm tabular-nums; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums lining-nums }
-.wrap { @apply mx-auto max-w-[1200px] px-4 sm:px-6 }
+body { @apply bg-canvas text-ink-primary text-sm tabular-nums; line-height: 1.5; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums lining-nums }
+.wrap { @apply mx-auto max-w-[1200px] px-4 }
 main { @apply pt-2; padding-bottom: calc(7rem + env(safe-area-inset-bottom)) }
 h1 { @apply text-2xl md:text-[28px] font-bold leading-tight tracking-tight }
 #startup, main[role=alert] { @apply max-w-lg mx-auto p-6 }
@@ -45,7 +57,7 @@ h1 { @apply text-2xl md:text-[28px] font-bold leading-tight tracking-tight }
 button, .primary, nav a {
   @apply inline-flex items-center justify-center rounded-full font-semibold cursor-pointer;
 }
-button, .primary { @apply min-h-11 min-w-11 }
+button, .primary { min-height: var(--control-size); min-width: var(--control-size) }
 button:hover, nav a:hover { @apply bg-subtle }
 button:disabled { @apply opacity-50 cursor-not-allowed }
 button:active, a:active { text-decoration: underline; outline: 1px solid currentColor }
@@ -65,45 +77,68 @@ nav {
   border-radius: 999px;
   background: var(--color-elevated);
 }
-nav a { @apply flex-1 flex-col gap-1 text-[11px] min-h-14 text-muted-on-subtle; min-width: 0 }
+nav a { @apply flex-1 flex-col gap-1 text-[11px] font-medium text-muted-on-subtle; min-height: 50px; min-width: 0 }
 nav a[aria-current] { @apply bg-pill-active text-pill-ink }
 @media (width >= 60rem) {
-  :root { scroll-padding-block-end: 1rem }
+  :root { --control-size: 40px; scroll-padding-block-end: 1rem }
+  .wrap { @apply px-6 }
   main { padding-bottom: 4rem }
   nav { position: static; max-width: none; padding: .25rem }
-  nav a { @apply flex-none min-h-10 px-4 text-[13px] }
+  nav a { @apply flex-none px-4 text-sm; min-height: var(--control-size); white-space: nowrap }
   .nav-icon { display: none }
 }
-.panel, .records { @apply mt-5 rounded-2xl md:rounded-3xl border border-hairline bg-surface p-5 md:p-6; overflow-wrap: anywhere }
-.panel h2 { @apply text-base font-semibold }
-.overview-summary { @apply mt-4 }
-.overview-metrics { @apply grid gap-3 grid-cols-2 lg:grid-cols-4 }
-.metric-card { @apply flex min-w-0 flex-col items-start rounded-2xl md:rounded-3xl border border-hairline bg-surface p-4 md:p-5; overflow-wrap: anywhere }
-.metric-card dt { @apply text-xs font-medium text-ink-muted }
-.metric-card > dd:not(.metric-detail) { @apply mt-2 text-2xl sm:text-3xl font-bold tracking-tight }
-.metric-card .metric-detail { @apply mt-2 w-full text-xs leading-relaxed text-ink-muted }
-.metric-detail meter { @apply block w-full h-2 mb-1 }
-.overview-meta { @apply text-xs text-ink-muted }
+/* Shared content rhythm. Sample and normal libraries use the same heading row. */
+.app-content > * + * { margin-top: var(--section-gap) }
+.app-content > .page-heading + * { margin-top: 12px }
+.panel, .records { @apply rounded-2xl border border-hairline bg-surface p-4; overflow-wrap: anywhere }
+.panel h2 { @apply text-base font-semibold; line-height: 22px; letter-spacing: -.015em }
+.overview-metrics { @apply grid gap-3 grid-cols-2 }
+.metric-card { @apply flex min-w-0 flex-col items-start rounded-2xl border border-hairline bg-surface p-4; min-height: 138px; overflow-wrap: anywhere }
+.metric-card dt { @apply text-xs font-medium text-ink-muted; display: flex; align-items: center; min-height: 18px; line-height: 18px }
+.metric-card > dd:not(.metric-detail) { @apply font-bold tracking-tight; margin-top: 9px; font-size: 23px; line-height: 1.2 }
+.metric-card .metric-detail { @apply w-full text-ink-muted; margin-top: 9px; font-size: 11px; line-height: 16px }
+.metric-detail meter { @apply block w-full; height: 6px; margin-bottom: 6px }
 .section-heading { @apply flex items-center gap-2 }
 .continue-list { @apply mt-4 grid gap-3 md:grid-cols-2 }
 .continue-card { @apply flex flex-col items-start justify-between gap-3 rounded-2xl border border-hairline bg-elevated p-4 }
-.continue-card > div { @apply w-full }
-.continue-card > button { @apply self-end }
-.episode-meter { @apply block w-full h-2 mt-3 }
+.continue-card > div { @apply w-full min-w-0 }
+.continue-title { @apply flex w-full flex-col items-start justify-center text-start rounded-lg; gap: 3px; overflow-wrap: anywhere }
+.continue-name { @apply text-sm font-semibold; letter-spacing: -.01em }
+.continue-meta { @apply text-xs font-normal text-ink-muted; line-height: 18px }
+.continue-footer { @apply flex justify-end border-t border-hairline pt-3 }
+.episode-meter { @apply block w-full mt-3; height: 6px }
+.continue-card .editor-secondary { @apply border-hairline bg-elevated }
+@media (width >= 60rem) {
+  .panel, .records { @apply rounded-3xl p-5 }
+  .overview-metrics { @apply gap-4 grid-cols-4 }
+  .metric-card { @apply rounded-3xl p-5; min-height: 156px }
+  .metric-card dt { min-height: 24px }
+  .metric-card > dd:not(.metric-detail) { font-size: 30px }
+  .metric-card .metric-detail { font-size: 12px; line-height: 18px }
+  .continue-list { @apply gap-4 }
+}
+
 @media (width < 23rem) {
   .overview-metrics { grid-template-columns: minmax(0,1fr) }
+  .metric-card { min-height: 112px }
 }
-.overview-list { @apply mt-3 divide-y divide-hairline border-t border-hairline }
-.overview-list > li { @apply py-2 }
-.overview-meta { @apply flex flex-wrap gap-x-4 gap-y-1 mt-1 }
+.overview-list { @apply mt-4 divide-y divide-hairline }
+.overview-list > li { @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 }
+.recent-copy { @apply min-w-0; flex: 1 1 12rem }
+.recent-date { @apply text-xs text-ink-muted tabular-nums whitespace-nowrap }
+.overview-meta { @apply flex flex-wrap gap-x-1.5 gap-y-1 mt-1 text-xs text-ink-muted }
 .overview-meta > div { @apply flex flex-wrap gap-x-1 }
-.overview-meta dd { @apply text-ink-primary }
+.overview-meta > div + div::before { content: '·'; margin-right: .125rem }
+.overview-meta dd { @apply text-ink-muted }
 .count-breakdown { @apply mt-4 space-y-3 text-sm }
 .count-breakdown > div { @apply grid grid-cols-[1fr_auto] gap-1 }
-.count-breakdown meter { @apply col-span-2 w-full h-2 }
+.count-breakdown meter { @apply col-span-2 w-full; height: 6px }
+.overview-lower .count-breakdown { @apply mt-6 }
 meter { appearance: none; border-radius: 999px; --bar-color: var(--color-ink-muted) }
+meter::-webkit-meter-inner-element { display: block; height: 100% }
 meter::-webkit-meter-bar {
   @apply border-0 rounded-full;
+  height: 100%;
   background: var(--color-subtle);
 }
 meter::-webkit-meter-optimum-value { background: var(--bar-color); border-radius: 999px }
@@ -113,20 +148,23 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: 999px }
 .actions button:not(.primary) { @apply border border-hairline px-4 }
 .records { @apply p-0 md:p-0 overflow-hidden }
 .records table { @apply w-full text-left table-fixed }
-.records th, .records td { @apply px-4 py-2.5 align-middle }
+.records th, .records td { @apply px-4 py-2 align-middle }
 .records thead { @apply bg-subtle text-xs text-muted-on-subtle }
-.records thead th { @apply font-semibold }
+.records thead th { @apply font-semibold py-3 }
 .records th:first-child { width: 30% }
 .records th:nth-child(4) { width: 17% }
 .records th:last-child { width: 9% }
 .records tbody tr { @apply border-t border-hairline }
 .records button { @apply text-left rounded-lg justify-start w-full; overflow-wrap: anywhere }
 .records button:hover { @apply underline }
+.records .record-title { @apply flex-col items-start justify-center; gap: 2px }
+.record-title-name { @apply text-sm font-semibold; line-height: 20px }
 .records small { @apply block font-medium text-xs text-ink-muted }
 .records .start-title { @apply text-xs font-semibold underline underline-offset-4 }
 .cell-label { display: none }
 .row-status { @apply flex flex-col items-start }
-.catalog-controls { @apply mt-4 mb-4 p-4 md:p-5 }
+.catalog-controls { @apply p-4 }
+@media (width >= 60rem) { .catalog-controls { @apply p-5 } }
 .catalog-results > :is(.records, .panel) { @apply mt-0 }
 .catalog-bar, .catalog-extra {
   display: grid;
@@ -136,11 +174,11 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: 999px }
 }
 .catalog-search, .catalog-type, .catalog-more, .catalog-sync { grid-column: 1 / -1 }
 .catalog-search, .catalog-choice, .catalog-more {
-  @apply flex min-h-11 min-w-0 items-center rounded-xl border border-hairline bg-elevated px-3 gap-2;
+  @apply flex min-w-0 items-center rounded-xl border border-hairline bg-elevated px-3 gap-2; min-height: var(--control-size);
 }
 .catalog-search { @apply text-ink-muted }
 .catalog-search input, .catalog-choice select {
-  @apply min-w-0 w-full h-11 bg-transparent text-ink-primary;
+  @apply min-w-0 w-full bg-transparent text-ink-primary; min-height: var(--control-size);
 }
 .catalog-search input::placeholder { @apply text-ink-muted }
 .catalog-search:focus-within, .catalog-choice:focus-within {
@@ -149,17 +187,17 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: 999px }
 }
 .catalog-search input:focus-visible, .catalog-choice select:focus-visible { outline: none }
 .catalog-type { @apply flex rounded-full border border-hairline bg-subtle p-1 }
-.catalog-type button { @apply flex-1 px-3 text-xs text-muted-on-subtle whitespace-nowrap; flex-basis: auto }
+.catalog-type button { @apply flex-1 px-3 text-sm font-medium text-muted-on-subtle whitespace-nowrap; flex-basis: auto }
 .catalog-type button[aria-pressed=true] { @apply bg-pill-active text-pill-ink }
 .catalog-type button[aria-pressed=false]:hover { @apply bg-surface }
 .catalog-choice { @apply text-xs font-medium text-ink-muted flex-col items-stretch gap-0 pt-2 }
-.catalog-choice select { @apply text-[13px] cursor-pointer }
+.catalog-choice select { @apply text-sm cursor-pointer }
 .catalog-choice option { @apply bg-surface }
-.catalog-more { @apply justify-center text-[13px] }
+.catalog-more { @apply justify-center text-sm }
 .catalog-check { @apply flex min-h-11 items-center gap-2 text-xs font-medium cursor-pointer; min-width: 0 }
 .catalog-check input { @apply size-4 accent-pill-active shrink-0 }
 .catalog-sync { @apply flex flex-wrap items-center justify-between gap-x-3 }
-.catalog-sync-action { @apply gap-1.5 border border-hairline bg-elevated px-3 text-xs whitespace-nowrap }
+.catalog-sync-action { @apply gap-1.5 border border-hairline bg-elevated px-3 text-sm whitespace-nowrap }
 .catalog-extra { @apply mt-3 }
 #extra-filters:not(.filters-expanded) { display: none }
 .catalog-count { @apply flex min-h-11 items-center justify-between text-xs text-ink-muted mt-3 pt-1 border-t border-hairline }
@@ -169,21 +207,17 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: 999px }
   .catalog-search { grid-column: span 2 }
   .catalog-type, .catalog-more { grid-column: auto }
   .catalog-extra { grid-template-columns: repeat(4, minmax(0, 1fr)) }
-  .catalog-type button { @apply min-h-9 }
   .records th, .records td { @apply px-3 }
 }
 @media (width >= 60rem) {
+  .records th, .records td { @apply px-4 }
   .catalog-bar { grid-template-columns: minmax(0, 1fr) auto minmax(8rem, .6fr) minmax(9rem, .75fr) }
   .catalog-search { grid-column: 1 / 3 }
   .catalog-sync { grid-column: 3 / -1; justify-content: flex-end }
   .catalog-type { grid-column: 1 / 3; justify-self: start; min-width: 13rem }
-  .records button { min-height: 36px }
   .catalog-bar .catalog-choice { @apply flex-row items-center gap-2 pt-0 whitespace-nowrap }
-  .catalog-bar .catalog-choice select { @apply h-9 }
-  .catalog-search input { @apply h-10 }
   .catalog-more { display: none }
   #extra-filters { display: block !important }
-  .catalog-extra .catalog-choice select { @apply h-9 }
   .catalog-count { @apply mt-3 }
 }
 @media (width < 48rem) {
@@ -201,16 +235,16 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: 999px }
 }
 .status-pill, .priority-badge { @apply border border-hairline bg-elevated; }
 .semantic-dot, .tier-dot { @apply inline-block size-2 shrink-0 rounded-full; background: var(--bar-color, var(--color-ink-muted)) }
-[data-status="Completed"] { --bar-color: #169b70 }
-[data-status="Watching"] { --bar-color: #b98915 }
-[data-status="Not Started"] { --bar-color: #3988ba }
-[data-status="On Hold"] { --bar-color: #9b8069 }
-[data-status="Dropped"] { --bar-color: #d96178 }
-[data-tier="S"] { --tier-color: #fde047; --bar-color: #b98915 }
-[data-tier="A"] { --tier-color: #34d399; --bar-color: #169b70 }
-[data-tier="B"] { --tier-color: #38bdf8; --bar-color: #3988ba }
-[data-tier="C"] { --tier-color: #d6c2ae; --bar-color: #9b8069 }
-[data-tier="D"] { --tier-color: #fda4af; --bar-color: #d96178 }
+[data-status="Completed"] { --bar-color: var(--status-completed) }
+[data-status="Watching"] { --bar-color: var(--status-watching) }
+[data-status="Not Started"] { --bar-color: var(--status-not-started) }
+[data-status="On Hold"] { --bar-color: var(--status-held) }
+[data-status="Dropped"] { --bar-color: var(--status-dropped) }
+[data-tier="S"] { --tier-color: #fde047; --bar-color: var(--status-watching) }
+[data-tier="A"] { --tier-color: #34d399; --bar-color: var(--status-completed) }
+[data-tier="B"] { --tier-color: #38bdf8; --bar-color: var(--status-not-started) }
+[data-tier="C"] { --tier-color: #d6c2ae; --bar-color: var(--status-held) }
+[data-tier="D"] { --tier-color: #fda4af; --bar-color: var(--status-dropped) }
 .rating-badge { @apply justify-center min-w-7; background: var(--tier-color); color: var(--color-on-bright) }
 .tier-empty { @apply text-ink-muted }
 .title-tags { @apply flex flex-wrap gap-1; min-width: 0 }
@@ -218,18 +252,18 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: 999px }
 .insight-rate { @apply text-2xl font-bold text-ink-primary tracking-tight }
 /* Shared app-family chrome and first-run connection gate. */
 .app-header { @apply bg-canvas relative z-10 }
-.welcome-header { @apply flex items-center justify-between py-5 }
-.shell-grid { @apply flex items-center justify-between gap-2 py-5 }
-.brand-lockup { @apply flex items-center gap-2 text-base font-bold whitespace-nowrap; flex-shrink: 0 }
-.header-utilities { @apply flex items-center justify-end gap-1.5 min-w-0 }
-.header-icon { @apply bg-elevated border border-hairline text-ink-muted; }
+.welcome-header { @apply flex items-center justify-between; min-height: 82px }
+.shell-grid { @apply flex items-center justify-between gap-2; min-height: 82px }
+.brand-lockup { @apply flex items-center gap-2 whitespace-nowrap; flex-shrink: 0; font-size: 17px; font-weight: 650; letter-spacing: -.015em }
+.header-utilities { @apply flex items-center justify-end gap-2 min-w-0 }
+.header-icon { @apply bg-elevated border border-hairline text-ink-muted; width: var(--control-size) }
 .header-icon:hover { @apply text-ink-primary }
-.file-status { @apply bg-elevated border border-hairline px-3 gap-2 text-xs font-medium; }
+.file-status { @apply bg-elevated border border-hairline px-3 gap-2 text-sm font-medium; }
 .file-dot { @apply size-2 rounded-full bg-ink-muted shrink-0; }
-.file-dot[data-tone="saved"] { background: #169b70 }
-.file-dot[data-tone="local"] { background: #3988ba }
-.file-dot[data-tone="pending"] { background: #b98915 }
-.file-dot[data-tone="warning"] { background: #d96178 }
+.file-dot[data-tone="saved"] { background: var(--status-completed) }
+.file-dot[data-tone="local"] { background: var(--status-not-started) }
+.file-dot[data-tone="pending"] { background: var(--status-watching) }
+.file-dot[data-tone="warning"] { background: var(--status-dropped) }
 .file-status > span:nth-child(2) { line-height: 1.25; min-width: 0 }
 .header-menu { @apply absolute right-0 top-full mt-2 z-20 rounded-2xl border border-hairline bg-elevated p-3; width: min(18rem, calc(100vw - 2rem)); max-height: min(70dvh, 38rem); overflow-y: auto }
 .settings-menu { @apply p-4; }
@@ -246,39 +280,42 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: 999px }
 .file-menu .actions svg { @apply text-ink-muted shrink-0 }
 .file-menu-divider { @apply border-t border-hairline my-1; }
 .gate-card .switch-current { @apply p-4 mt-4; }
-.header-utilities .primary { @apply shrink-0 px-4 }
-.page-heading { @apply mb-1 }
+.header-utilities .primary { @apply shrink-0 px-4; gap: 6px }
+.page-heading { @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-1 }
+.page-heading h1 { font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: -.025em }
+.sample-label { @apply text-xs text-ink-muted text-end; font-weight: 500; line-height: 18px }
 @media (width >= 60rem) {
-  .shell-grid { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); }
+  /* Equal side tracks center the dock when possible; content minimums prevent
+     overlap at intermediate desktop widths or with longer file-status labels. */
+  .shell-grid { display: grid; grid-template-columns: minmax(max-content,1fr) auto minmax(max-content,1fr) }
   .shell-grid .file-status { @apply whitespace-nowrap }
-  .header-utilities button { @apply min-h-10 }
-  .header-icon { @apply min-w-10 }
 }
-@media (width >= 60rem) and (width < 70rem) {
-  .shell-grid { grid-template-columns: auto auto 1fr; gap: .75rem }
-  nav a { @apply px-3 }
-}
-.gate-wrap { @apply flex justify-center items-start; min-height: calc(100dvh - 4rem); padding-top: clamp(2rem, 10vh, 6rem); padding-bottom: 2rem; }
+@media (pointer: coarse) { :root { --control-size: 44px } }
+.gate-wrap { @apply flex justify-center items-start; min-height: calc(100dvh - 82px); padding-top: clamp(2rem, 10vh, 6rem); padding-bottom: 2rem; }
 .gate-card { @apply w-full max-w-lg rounded-2xl md:rounded-3xl border border-hairline bg-surface p-6 md:p-8; }
 .gate-card h1 { @apply text-xl md:text-2xl; }
+.gate-card .panel { @apply mt-4 }
 .gate-card .actions { @apply grid gap-2; }
-.gate-card .actions button { @apply w-full px-4; }
+.gate-card .actions button { @apply w-full px-4 gap-2; }
 .gate-card .actions button:not(.primary) { @apply bg-canvas; }
 .gate-privacy { @apply mt-5 pt-4 border-t border-hairline text-xs leading-relaxed text-ink-muted; }
 @media (width < 60rem) {
   .file-menu, .settings-menu { position: fixed; inset-inline: auto 1rem; top: 4.75rem; }
-  .file-status { @apply px-2.5 gap-1.5 }
+  .file-status { @apply px-2.5 gap-1.5 text-xs }
+  .header-utilities { @apply gap-1.5 }
 }
 @media (width < 40rem) {
-  .header-utilities .primary { @apply px-0 }
+  .brand-lockup { font-size: 15px; gap: .375rem }
+  .header-utilities .primary { @apply px-0; width: var(--control-size) }
   .add-label { display: none }
   .file-status > span:nth-child(2) { max-width: 6rem; overflow-wrap: anywhere }
+  .sample-label { font-size: 11px }
 }
 @media (width < 24rem) {
   .brand-lockup { font-size: 12px; gap: .25rem }
   .brand-lockup img { width: 20px; height: 20px }
   .file-status > span:nth-child(2) { max-width: 4rem; }
-  .file-status { padding-inline: .375rem; gap: .25rem; min-width: 0 }
+  .file-status { padding-inline: .375rem; gap: .25rem; }
   .header-utilities { gap: .25rem }
   .shell-grid { gap: .25rem }
 }

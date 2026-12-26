@@ -145,6 +145,14 @@ try {
   await direct.getByLabel('Notes',{exact:true}).fill('Synthetic disk conflict')
   await button('Save title',direct).click()
   await direct.getByText('Disk unsaved',{exact:true}).waitFor()
+  for (const width of [960,390,320]) {
+    await direct.setViewportSize({width,height:900})
+    assert(await direct.evaluate(()=>{
+      const [brand,dock,utilities]=[...document.querySelector('.shell-grid').children].map(node=>node.getBoundingClientRect())
+      return brand.right <= (innerWidth>=960?dock.left:utilities.left)+1 && (innerWidth<960||dock.right<=utilities.left+1) && utilities.right<=innerWidth && document.documentElement.scrollWidth<=innerWidth
+    }),`The linked disk-warning header must fit at ${width}px`)
+  }
+  await direct.setViewportSize({width:1440,height:900})
   await openMenu(direct)
   await menu(direct).getByText('Disk unsaved · browser copy saved',{exact:true}).waitFor()
   assert.equal(await status(direct).locator('..').locator('.file-dot').getAttribute('data-tone'),'warning')

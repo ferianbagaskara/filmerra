@@ -87,7 +87,7 @@ body:has(.editor-overlay) { overflow: hidden }
 .editor-field :is(input, select, textarea) {
   inline-size: 100%;
   min-inline-size: 0;
-  min-block-size: 44px;
+  min-block-size: var(--control-size);
   padding-inline: .75rem;
   color: var(--color-ink-primary);
   background: var(--color-surface);
@@ -123,7 +123,8 @@ body:has(.editor-overlay) { overflow: hidden }
 }
 
 .editor-secondary {
-  border: 1px solid var(--color-ink-muted);
+  border: 1px solid var(--color-hairline);
+  background: var(--color-elevated);
   padding-inline: .875rem;
 }
 
@@ -264,11 +265,7 @@ body:has(.editor-overlay) { overflow: hidden }
   }
 }
 
-@media (width >= 48rem) {
-  .editor-field :is(input, select, textarea) { min-block-size: 40px }
-}
-
-.title-editor-panel { inline-size: min(36rem, calc(100% - 2rem)); }
+.title-editor-panel { inline-size: min(35rem, calc(100% - 2rem)); }
 .title-editor-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem }
 .editor-close { color: var(--color-ink-muted); flex-shrink: 0 }
 .editor-close:hover { color: var(--color-ink-primary) }
