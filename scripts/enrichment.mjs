@@ -101,6 +101,18 @@ try {
   await button('Review pasted JSON').click()
   await dialog.getByRole('alert').getByText(/duplicate object member/).waitFor()
   assert(await button('Apply approved fills (0)').isDisabled())
+  for (const [raw,reason] of [
+    [response.replace('"myRating":','"\\u005f_proto__":{},"myRating":'),/dangerous object member/],
+    [response.replace('"myRating":"D"','"notes":'+'['.repeat(200)+'0'+']'.repeat(200)),/nesting/],
+  ]) {
+    await paste.fill(raw)
+    await button('Review pasted JSON').click()
+    await dialog.getByRole('alert').getByText(reason).waitFor()
+    assert(await button('Apply approved fills (0)').isDisabled())
+  }
+  await setFile(dialog.locator('input[type=file]'),'invalid-utf8.json',Buffer.from([0xc0,0xaf]))
+  await dialog.getByRole('alert').getByText(/UTF-8/).waitFor()
+  assert(await button('Apply approved fills (0)').isDisabled())
   await paste.fill(response)
   await button('Review pasted JSON').click()
   await reviewHeading.waitFor()

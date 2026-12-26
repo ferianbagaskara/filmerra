@@ -6,7 +6,8 @@ import { chromium } from 'playwright-core'
 
 // CI exercises two production asset graphs; an actual prior deployed build can
 // also be supplied to verify the old hash-based navigation upgrade.
-const previous = env.FILMERRA_PRE_STANDARD_DIST
+const hashBaseline = env.FILMERRA_PRE_STANDARD_DIST
+const previous = env.FILMERRA_PRE_SAFETY_DIST ?? hashBaseline
 const outDir = previous ?? '.local/upgrade-baseline'
 if (!previous) await build({
   build: { outDir },
@@ -49,9 +50,9 @@ try {
   }))
   const raw=await rawCopy()
   // The historical build uses links and fragments; the current one uses buttons.
-  await page.getByRole(previous?'link':'button',{name:'Insights',exact:true}).click()
+  await page.getByRole(hashBaseline?'link':'button',{name:'Insights',exact:true}).click()
   await page.getByRole('heading',{name:'Insights',exact:true}).waitFor()
-  if(previous) assert.equal(page.url(),server.resolvedUrls.local[0]+'#insights')
+  if(hashBaseline) assert.equal(page.url(),server.resolvedUrls.local[0]+'#insights')
   else assert.equal(page.url(),server.resolvedUrls.local[0])
   await page.evaluate(async () => {
     localStorage.setItem('sibling','intact')

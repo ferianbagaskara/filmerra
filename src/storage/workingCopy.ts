@@ -1,6 +1,8 @@
 import { documentSchema, migrateV1, type FilmerraDocument } from '../domain/document'
 
-export const MAX_BYTES = 10 * 1024 * 1024
+import { assertJsonSize, MAX_JSON_BYTES, parseStrictJSON } from '../lib/strictJSON'
+
+export const MAX_BYTES = MAX_JSON_BYTES
 const storeName = 'documents'
 const timeoutMs = 5000
 
@@ -8,6 +10,15 @@ export class ConflictError extends Error {
   constructor() {
     super('The working copy changed. Reload it before saving again.')
     this.name = 'ConflictError'
+  }
+}
+
+export class BrowserCopyError extends Error {
+  constructor(reason: 'changed' | 'unavailable') {
+    super(reason === 'changed'
+      ? 'The browser working copy changed in another tab.'
+      : 'The current browser working copy could not be verified.')
+    this.name = 'BrowserCopyError'
   }
 }
 
@@ -19,17 +30,12 @@ export class MigrationSizeError extends Error {
 }
 
 export function parseDocument(raw: string, allowLegacy = true): FilmerraDocument {
-  if (raw.length > MAX_BYTES || new TextEncoder().encode(raw).length > MAX_BYTES) {
-    throw new Error('The library exceeds the 10 MiB size limit.')
-  }
-  let value: unknown
-  try {
-    value = JSON.parse(raw)
-  } catch {
-    throw new Error('The library is not valid JSON.')
-  }
+  const value = parseStrictJSON(raw)
   const result = documentSchema.safeParse(value)
-  if (result.success) return result.data
+  if (result.success) {
+    assertJsonSize(JSON.stringify(result.data), 'The decoded library')
+    return result.data
+  }
   if (allowLegacy && value !== null && typeof value === 'object' && 'schemaVersion' in value && value.schemaVersion === 1) {
     let migrated: FilmerraDocument
     try { migrated = migrateV1(value) }
@@ -113,6 +119,15 @@ async function access(key: 'active' | 'previous', update?: Update): Promise<stri
 
 export function readCopy() {
   return access('active')
+}
+
+// Exact raw equality also checks the validated dataset ID and revision without
+// accepting same-revision competing edits or normalization of legacy bytes.
+export async function assertCurrentCopy(expected: string | null): Promise<void> {
+  let actual: string | null
+  try { actual = await readCopy() }
+  catch { throw new BrowserCopyError('unavailable') }
+  if (actual !== expected) throw new BrowserCopyError('changed')
 }
 
 export function readPrevious() {

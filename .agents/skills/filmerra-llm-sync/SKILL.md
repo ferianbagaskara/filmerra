@@ -13,7 +13,7 @@ Read PRD.md section 6 and inspect the current schema. Keep the enrichment contra
 - Ask the LLM for strict response JSON only, echoing contract identifiers and only proposed fields per stable ID. Uncertain values remain blank. No external API or automatic transfer.
 
 ## Import and diff
-- Parse bounded raw JSON or a single JSON code fence; reject malformed or unsupported envelope, identity/revision mismatch, unknown/duplicate IDs before mutation.
+- Use the shared strict JSON boundary for bounded raw JSON or a single JSON code fence; reject invalid UTF-8, duplicate decoded object members, prototype-sensitive keys, excessive depth, oversized or malformed data, unsupported envelope, identity/revision mismatch and unknown/duplicate IDs before mutation. Bound generated enrichment JSON, with compact fallback rather than truncation; never block original library recovery export.
 - Validate allowed field values, canonical priority and independent tag vocabularies. Block read-only modifications, any nonblank overwrites/append, invalid values and proposed record mutations; display why.
 - Preview each valid field before/after and require selection. New category and experience tags need independent opt-in. Declining any required new tag blocks that field unless a revised proposal is reviewed.
 - No data changes on import, preview or cancellation.

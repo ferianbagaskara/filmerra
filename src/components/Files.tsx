@@ -22,8 +22,8 @@ export function Files({library:l, welcome=false, switching=false, onResume}: {
     <button className="primary" onClick={l.reload}>Retry opening</button>
   </section>
   if (l.dirty) return <section className="panel" role="alert">
-    <h2>{phase === 'conflict' ? 'Another tab changed this library' : 'Could not save the working copy'}</h2>
-    <p>Your unsaved version is in this tab. Export it before leaving or reopening the browser copy.
+    <h2>{phase === 'stale' ? 'Browser copy needs attention' : phase === 'conflict' ? 'Another tab changed this library' : 'Could not save the working copy'}</h2>
+    <p>{phase === 'stale' ? l.message : 'Your unsaved version is in this tab. Export it before leaving or reopening the browser copy.'}
       {phase === 'failed' && ' Check available browser storage and retry.'}</p>
     <div className="actions">
       <button className="primary" onClick={l.exportJSON}>Export JSON</button>
@@ -37,10 +37,15 @@ export function Files({library:l, welcome=false, switching=false, onResume}: {
     <p>{candidate.doc.titles.length} titles · Revision {candidate.doc.revision} · ID {candidate.doc.datasetId}</p>
     {(doc || phase === 'damaged') && <p>This replaces the browser copy. Only the most recent replaced copy is kept for recovery.
       Export a backup first.</p>}
+    {doc && candidate.doc.datasetId === doc.datasetId && candidate.doc.revision < doc.revision &&
+      <p role="alert"><strong>Older revision.</strong> Revision {candidate.doc.revision} is older than your current revision {doc.revision}. Opening it intentionally replaces the active library with that older version.</p>}
+    {doc && candidate.doc.datasetId === doc.datasetId && candidate.doc.revision === doc.revision &&
+      JSON.stringify(candidate.doc) !== JSON.stringify(doc) && <p role="alert"><strong>Different content at the same revision.</strong> Opening this copy replaces the current records.</p>}
+    {l.message && <p role="alert">{l.message}</p>}
     <div className="actions">
-      <button className="primary" onClick={() => { l.open(); if (switching) onResume?.() }}>Open library</button>
-      <button onClick={l.cancel}>Cancel</button>
-      {(doc || phase === 'damaged') && <button onClick={l.exportJSON}>Export current copy</button>}
+      <button className="primary" disabled={l.busy} onClick={() => void l.open().then(opened => { if (opened && switching) onResume?.() })}>Open library</button>
+      <button onClick={l.cancel} disabled={l.busy}>Cancel</button>
+      {(doc || phase === 'damaged') && <button onClick={l.exportJSON} disabled={l.busy}>Export current copy</button>}
     </div>
   </section>
   const chooseImport = () => input.current?.click()

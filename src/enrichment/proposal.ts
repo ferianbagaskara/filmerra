@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { MAX_JSON_BYTES, parseStrictJSON } from '../lib/strictJSON'
 import { comparisonKey, documentSchema, extendVocabulary, priorities, priorityLabels, suggestedVocabularies, tags, type FilmerraDocument, type Title } from '../domain/document'
 
 const fields = ['watchPriority', 'category', 'watchingExperience'] as const
@@ -58,50 +59,10 @@ export function isCurrentExport(doc: FilmerraDocument, session: EnrichmentSessio
     doc.revision === session.snapshot.baseRevision
 }
 
-export const MAX_PROPOSAL_BYTES = 10 * 1024 * 1024
-
-// JSON.parse validates syntax but keeps only the last value for a repeated key.
-// Scan the validated source iteratively so escaped keys are compared as decoded text.
-function rejectDuplicateMembers(json: string) {
-  const tokens = /["{}]/g
-  const stringDelimiters = /["\\]/g
-  const memberSeparator = /[ \t\r\n]*:/y
-  const objects: Set<string>[] = []
-  for (let token = tokens.exec(json); token; token = tokens.exec(json)) {
-    if (token[0] === '{') objects.push(new Set())
-    else if (token[0] === '}') objects.pop()
-    else {
-      stringDelimiters.lastIndex = tokens.lastIndex
-      for (let delimiter = stringDelimiters.exec(json); delimiter; delimiter = stringDelimiters.exec(json)) {
-        if (delimiter[0] === '"') break
-        stringDelimiters.lastIndex++
-      }
-      tokens.lastIndex = stringDelimiters.lastIndex
-      memberSeparator.lastIndex = tokens.lastIndex
-      if (!memberSeparator.test(json)) continue
-      const key = JSON.parse(json.slice(token.index, tokens.lastIndex)) as string
-      const members = objects.at(-1)!
-      if (members.has(key)) throw new Error('The response contains a duplicate object member. Use each key once.')
-      members.add(key)
-    }
-  }
-}
+export const MAX_PROPOSAL_BYTES = MAX_JSON_BYTES
 
 function decode(raw: string) {
-  if (raw.length > MAX_PROPOSAL_BYTES || new TextEncoder().encode(raw).length > MAX_PROPOSAL_BYTES) {
-    throw new Error('Choose a response up to 10 MiB.')
-  }
-  const clean = raw.trim()
-  const fenced = /^\x60\x60\x60json[ \t]*\r?\n([\s\S]*?)\r?\n\x60\x60\x60$/i.exec(clean)
-  const json = fenced?.[1] ?? clean
-  let value: unknown
-  try {
-    value = JSON.parse(json)
-  } catch {
-    throw new Error('Use valid JSON or a single Markdown JSON code fence.')
-  }
-  rejectDuplicateMembers(json)
-  return value
+  return parseStrictJSON(raw, { label: 'The response', allowFence: true })
 }
 
 type Location = { id: string; title: string }

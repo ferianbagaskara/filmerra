@@ -37,21 +37,21 @@ Use your own AI tool (LLM) to suggest values for blank **Watch priority**, **Cat
 
 1. Open **Files** and choose **AI Sync (Prompt & Merge)**. Use **Copy prompt + JSON** and paste it into your AI tool. You can also use **Copy prompt** and **Download enrichment JSON** separately. Keep the Filmerra tab open.
 2. Choose **Continue to import**. Paste the model’s response into **Paste response JSON** and select **Review pasted JSON**, or use **Choose response file**.
-3. Check the suggestions you want to keep. Starter or existing labels are suggested by default. Approve any novel tags they need separately, then select **Apply approved fills**. Filmerra preserves existing values.
+3. Check the suggestions you want to keep. Starter or existing labels are suggested by default. Approve any novel tags they need separately, then select **Apply approved fills**. Filmerra preserves existing values and rejects ambiguous or unsafe JSON before showing proposals.
 4. If the library changed while you were waiting for a response, use **Create fresh export** and request a new response.
 
 ## Quick Tips
 
-- **Local draft** means the library is saved in this browser (the menu displays the default backup name, `filmerra-data.json`); **Saved to disk** means the linked JSON file was written and verified. **Disk unsaved** means to keep or export the browser copy and check the file connection.
+- **Local draft** means the library is saved in this browser (the menu displays the default backup name, `filmerra-data.json`); **Saved to disk** means the linked JSON file was written and verified. **Disk unsaved** means to keep or export the browser copy and check the file connection. **Browser conflict** means another tab may have changed the active browser copy, or storage could not be verified. Export this tab’s JSON if needed, then reopen the browser copy before editing or saving to disk again.
 - Settings (gear button) switches between light and dark mode.
 - Use **Files** → **Download backup JSON** to back up your library. Keep a backup before switching browsers or devices, clearing browser data, or opening another library.
-- Choose **Files** → **Close / Switch file** to leave the library view. The saved browser copy is retained. **Resume current library** returns without modifying it; opening or creating a different library requires confirmation. **Recover previous copy** previews the most recently replaced browser copy. Reloading resumes the validated browser copy and your last selected tab in the same browsing session. Tabs keep the clean app URL; old #library/#overview/#watchlist/#insights links still open the intended tab and are normalized without a reload.
+- Choose **Files** → **Close / Switch file** to leave the library view. The saved browser copy is retained. **Resume current library** returns without modifying it; opening or creating a different library requires confirmation. **Recover previous copy** previews the most recently replaced browser copy. An older revision of the same library displays a warning; export the current copy before intentionally replacing it. Reloading resumes the validated browser copy and your last selected tab in the same browsing session. Tabs keep the clean app URL; old #library/#overview/#watchlist/#insights links still open the intended tab and are normalized without a reload.
 
 ## Privacy & Your Data
 
-Filmerra preserves a browser working copy and can update a linked JSON file when supported and explicitly selected. Imported files remain unchanged. Export JSON to back up or move your library, and reopen the direct file after a browser reload to reconnect it.
+Filmerra preserves a browser working copy and can update a linked JSON file when supported and explicitly selected. Imported files remain unchanged. Export JSON to back up or move your library, and reopen the direct file after a browser reload to reconnect it. Linked saves check exact browser and disk copies before writing, and recheck after saving. Two separate storage systems cannot guarantee an atomic write against simultaneous external changes; avoid editing the same library in multiple tabs or apps.
 
-Filmerra has no accounts or tracking and does not upload your library. With **AI Sync**, you choose what to share with an external AI service. The enrichment export can include title names, ratings, priorities, and tags. It omits notes, viewing progress, timestamps and archived historical values.
+Filmerra has no accounts or tracking and does not upload your library. With **AI Sync**, you choose what to share with an external AI service. The enrichment export can include title names, ratings, priorities, and tags. It omits notes, viewing progress, timestamps and archived historical values. Library and AI JSON inputs are limited to 10 MiB of UTF-8, with bounded nesting, no duplicate object members (including escaped duplicates), and no prototype-sensitive keys. Invalid or oversized files cannot replace your library; an unreadable original browser copy remains downloadable for recovery.
 
 ## Existing libraries
 
