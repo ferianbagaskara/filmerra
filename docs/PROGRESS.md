@@ -1,6 +1,9 @@
 # Filmerra progress
 
-Status: Filmerra branding is implemented. The renamed repository and GitHub Pages URL are awaiting verification.
+Status: Filmerra builds for the requested `/filmerra/` GitHub Pages path. Hosted verification is pending.
+
+- The catalog browser test now waits for the Watchlist results region after hash navigation and checks the exact ordered rows within it. With hash-change delivery held, the old test read the Library rows.
+- `npm run verify`, the standalone production catalog test, and `npm run check:shell` passed. The shell check loaded the production assets under `/filmerra/`, and the retained-build upgrade reopened the same library after the path change.
 
 ## Filmerra rebrand
 
@@ -9,7 +12,7 @@ Status: Filmerra branding is implemented. The renamed repository and GitHub Page
 - Local verification passed typecheck, lint, 85 unit tests, synthetic JSON validation, anti-slop, and production build.
 - A same-origin Chromium check opened a retained pre-rename build, saved a library, and opened Filmerra in the same profile. The working-copy JSON matched byte for byte, including dataset ID and revision. The theme preference and sibling storage and cache survived.
 - `npm run check:shell` passed on the production build. Checked startup recovery, library import and export, AI Sync, and the wordmark in both themes at desktop and mobile widths.
-- This checkout has no remote and the connected GitHub account did not expose a matching repository. The current build still uses the historical `/filmmi-web/` base. Confirm the renamed repository and its Pages URL before updating the deployment base or publishing.
+- The production base is `/filmerra/`. The previous path is retained in the browser regression that loads a pre-rename build.
 
 ## Rename compatibility review
 

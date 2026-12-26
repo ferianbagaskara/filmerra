@@ -71,13 +71,18 @@ const button = name => page.getByRole('button', {name, exact:true})
 const field = name => page.getByRole('combobox', {name, exact:true})
 const search = page.getByRole('searchbox', {name:'Search titles', exact:true})
 const edits = page.getByRole('button', {name:/^Edit /})
+const watchlistResults = page.getByRole('region', {name:'Watchlist results', exact:true})
 const saved = () => page.getByText('Working copy saved', {exact:true}).first().waitFor()
-const rows = async expected => {
-  if (expected.length) await button('Edit ' + expected[0]).waitFor()
-  assert.deepEqual(await edits.evaluateAll(items =>
+const rows = async (expected, rowButtons = edits) => {
+  if (expected.length) await rowButtons.and(button('Edit ' + expected[0])).waitFor()
+  assert.deepEqual(await rowButtons.evaluateAll(items =>
     items.map(item => item.getAttribute('aria-label').slice('Edit '.length))), expected)
-  assert.deepEqual((await edits.allInnerTexts()).map(label => label.trim()), expected,
+  assert.deepEqual((await rowButtons.allInnerTexts()).map(label => label.trim()), expected,
     'Edit names should contain the visible button text')
+}
+const watchlistRows = async expected => {
+  await watchlistResults.waitFor()
+  await rows(expected, watchlistResults.getByRole('button', {name:/^Edit /}))
 }
 const count = expected => page.getByText(
   `${expected} ${expected === 1 ? 'title' : 'titles'}`, {exact:true},
@@ -212,10 +217,11 @@ try {
   await page.setViewportSize({width:390,height:844})
 
   await page.getByRole('link', {name:'Watchlist', exact:true}).click()
-  await rows([birch, amber, cedar])
+  await page.waitForURL(base + '#watchlist')
+  await watchlistRows([birch, amber, cedar])
   const includeHeld = page.getByRole('checkbox', {name:'Include On Hold', exact:true})
   await includeHeld.check()
-  await rows([birch, amber, delta, cedar])
+  await watchlistRows([birch, amber, delta, cedar])
   await button('Resume ' + delta).waitFor()
   await screenshot('watchlist', 'mobile', 'light')
   await lastRowClearsNav()
@@ -228,17 +234,17 @@ try {
   await button('Switch to light mode').click()
   await screenshot('watchlist', 'desktop', 'light')
   await includeHeld.uncheck()
-  await rows([birch, amber, cedar])
+  await watchlistRows([birch, amber, cedar])
   assert.deepEqual(await exportCopy(), fixture)
 
   await button('Start watching ' + birch).click()
-  await rows([amber, cedar])
-  assert(await page.getByRole('region',{name:'Watchlist results'}).evaluate(
+  await watchlistRows([amber, cedar])
+  assert(await watchlistResults.evaluate(
     region => region === region.ownerDocument.activeElement))
   await saved()
   await page.reload()
   await saved()
-  await rows([amber, cedar])
+  await watchlistRows([amber, cedar])
   const persisted = await exportCopy()
   assert.equal(persisted.titles.find(t => t.title === birch).watchStatus, 'Watching')
   assert.equal(persisted.revision, fixture.revision + 1)
@@ -250,11 +256,11 @@ try {
   await includeHeld.check()
   await button('Resume ' + delta).click()
   await saved()
-  await rows([amber, cedar])
+  await watchlistRows([amber, cedar])
   await page.reload()
   await saved()
   await includeHeld.check()
-  await rows([amber, cedar])
+  await watchlistRows([amber, cedar])
   const resumed = await exportCopy()
   assert.equal(resumed.titles.find(t => t.title === delta).watchStatus, 'Watching')
   assert.equal(resumed.revision, fixture.revision + 2)

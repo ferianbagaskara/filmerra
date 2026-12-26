@@ -10,7 +10,7 @@ const browser = await chromium.launch({ executablePath: env.CHROMIUM_PATH })
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const url = server.resolvedUrls.local[0]
 try {
-  assert(url.endsWith('/filmmi-web/'))
+  assert(url.endsWith('/filmerra/'))
   await verifyRecovery(browser, url)
   await mkdir('.local', {recursive: true})
   const page = await browser.newPage({ colorScheme: 'light' })
@@ -19,6 +19,11 @@ try {
   page.on('pageerror', e => errors.push(e.message))
   page.on('request', r => { if (!r.url().startsWith(url)) errors.push(r.url()) })
   await Promise.all([
+    page.waitForResponse(response => response.ok() && response.url() === url + 'startup.js'),
+    page.waitForResponse(response => response.ok() && response.url().startsWith(url + 'assets/')
+      && response.request().resourceType() === 'script'),
+    page.waitForResponse(response => response.ok() && response.url().startsWith(url + 'assets/')
+      && response.request().resourceType() === 'stylesheet'),
     page.waitForResponse(response => response.ok() && response.url().startsWith(url)
       && response.request().resourceType() === 'font' && response.url().endsWith('.woff2')),
     page.goto(url),
