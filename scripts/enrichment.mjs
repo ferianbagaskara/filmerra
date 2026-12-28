@@ -172,9 +172,20 @@ try {
     }
   })
   await button('Apply approved fills (2)').click()
-  await page.getByText('Could not save the working copy', {exact:true}).waitFor()
+  await dialog.getByRole('alert').getByText(/Could not save approved fills/).waitFor()
   assert.equal(await page.getByText(/approved fills saved/).count(), 0)
-  const pending = await download(page, 'Export JSON')
+  assert(await check('Paper Observatory · Watch priority').isChecked())
+  assert(await check('Cloudline Station · Watching experience').isChecked())
+  const second = await context.newPage()
+  await second.goto(base + '#library')
+  await saved(second)
+  await second.getByRole('button', {name:'Files', exact:true}).click()
+  assert.deepEqual(await download(second, 'Download backup JSON'), fixture)
+  await second.close()
+  await button('Apply approved fills (2)').click()
+  await page.getByText('2 approved fills saved to the browser working copy.').waitFor()
+  await button('Files').click()
+  const pending = await download(page, 'Download backup JSON')
   assert.deepEqual(pending, {
     ...fixture, updatedAt: pending.updatedAt, revision: fixture.revision + 1,
     titles: [
@@ -183,18 +194,7 @@ try {
     ],
     vocabularies: {...fixture.vocabularies, watchingExperiences: ['Immersive', 'Quiet']},
   })
-  const second = await context.newPage()
-  await second.goto(base + '#library')
-  await saved(second)
-  await second.getByRole('button', {name:'Files', exact:true}).click()
-  assert.deepEqual(await download(second, 'Download backup JSON'), fixture)
-  await second.close()
-  await button('Retry save').click()
-  await page.getByText('2 approved fills saved to the browser working copy.').waitFor()
-
-  await button('AI Sync').click()
-  await dialog.getByRole('alert').getByText('The library changed. Create a fresh export to continue.').waitFor()
-  await button('Create fresh export').click()
+  await page.getByRole('region',{name:'Library file actions'}).getByRole('button',{name:'AI Sync (Prompt & Merge)',exact:true}).click()
   const renewed = await download(page, 'Download enrichment JSON')
   assert.notEqual(renewed.exportId, exportId)
   assert.equal(renewed.baseRevision, fixture.revision + 1)
@@ -223,7 +223,7 @@ try {
   await writer.getByRole('button', {name: 'Save title', exact: true}).click()
   await saved(writer)
   await button('Apply approved fills (1)').click()
-  await page.getByRole('heading', {name: 'Another tab changed this library'}).waitFor()
+  await dialog.getByRole('alert').getByText(/browser working copy changed in another tab/).waitFor()
   await writer.getByRole('button', {name: 'Files', exact: true}).click()
   const durable = await download(writer, 'Download backup JSON')
   assert.equal(durable.revision, pending.revision + 1)

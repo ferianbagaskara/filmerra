@@ -12,6 +12,10 @@ Read PRD.md section 6 and inspect the current schema. Keep the enrichment contra
 - Include minimal title/rating/classification context needed for taste-based priority proposals, not notes, historical metadata, timestamps, progress, file handles or unrelated preferences. Explain user sharing outside Filmerra.
 - Ask the LLM for strict response JSON only, echoing contract identifiers and only proposed fields per stable ID. Uncertain values remain blank. No external API or automatic transfer.
 
+## Resume
+- Follow the pending-export lifecycle in PRD section 6. Preserve one bounded versioned metadata ticket across dialog closure/reload/browser restart, and reconstruct only from the unchanged full canonical document. Keep prompts, snapshots, responses and approvals out of this ticket.
+- Revalidate the current durable ticket before copy/download, review and apply. Explicit new export supersedes older responses; committed library changes consume/invalidate the ticket through the same IndexedDB transaction. Keep exact active raw and current-ticket CAS at commit, including cross-tab races. Failed metadata persistence shows the in-page limitation; no bypass or incoming-ID rewrite.
+
 ## Import and diff
 - Use the shared strict JSON boundary for bounded raw JSON or a single JSON code fence; reject invalid UTF-8, duplicate decoded object members, prototype-sensitive keys, excessive depth, oversized or malformed data, unsupported envelope, identity/revision mismatch and unknown/duplicate IDs before mutation. Bound generated enrichment JSON, with compact fallback rather than truncation; never block original library recovery export.
 - Validate allowed field values, canonical priority and independent tag vocabularies. Block read-only modifications, any nonblank overwrites/append, invalid values and proposed record mutations; display why.
@@ -24,6 +28,8 @@ Read PRD.md section 6 and inspect the current schema. Keep the enrichment contra
 
 ## Tests
 Use synthetic fixtures. Cover valid partial fill, existing value and immutable-field protection, unauthorized/malformed fields, duplicate/unknown IDs, wrong dataset/export/version, stale revisions and edits between preview/apply, independent vocabularies, starter label acceptance, declined/novel tag approval, selective approval, cancellation, zero changes, malformed/fenced JSON and save failure. Verify no forbidden mutation enters active document. Run project checks and an actual export → import → review → apply synthetic journey where possible.
+
+Run the resumable-enrichment browser regression for close/reopen, reload, same-profile browser restart, explicit regeneration and cross-tab stale-apply rejection.
 
 Done when only approved eligible blank fields can change, and the app can recover safely from storage failure.
 

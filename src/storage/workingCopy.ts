@@ -71,7 +71,15 @@ function openDatabase(): Promise<IDBDatabase> {
   })
 }
 
-type Update = { raw: string, expected: string | null, backup: boolean }
+type Update = { raw: string, expected: string | null, backup: boolean, pendingExport?: string | null }
+const pendingExportKey = 'ai-sync:pending:v1'
+
+export class PendingExportError extends Error {
+  constructor() {
+    super('The pending AI Sync export changed. Reopen AI Sync to resume the current export.')
+    this.name = 'PendingExportError'
+  }
+}
 
 // Keep the comparison and both writes in one readwrite transaction across tabs.
 // Never parse the stored value on read: even broken JSON must remain exportable.
@@ -101,10 +109,25 @@ async function access(key: 'active' | 'previous', update?: Update): Promise<stri
           }
           if (!update) return
           if (current !== update.expected) throw new ConflictError()
-          // Once writes begin only the transaction outcome can confirm their status.
-          clearTimeout(timer)
-          if (update.backup && current !== null) store.put(current, 'previous')
-          store.put(update.raw, 'active')
+          const commit = () => {
+            // The export guard and library update share one cross-tab transaction.
+            clearTimeout(timer)
+            if (update.backup && current !== null) store.put(current, 'previous')
+            store.put(update.raw, 'active')
+            store.delete(pendingExportKey)
+          }
+          if (update.pendingExport === undefined) commit()
+          else {
+            const pending = store.get(pendingExportKey)
+            pending.onsuccess = () => {
+              if ((pending.result ?? null) !== update.pendingExport) {
+                failure = new PendingExportError()
+                tx.abort()
+              } else {
+                try { commit() } catch (error) { failure = error; tx.abort() }
+              }
+            }
+          }
         } catch (error) {
           failure = error
           tx.abort()
@@ -134,11 +157,71 @@ export function readPrevious() {
   return access('previous')
 }
 
-export async function writeCopy(raw: string, expected: string | null, backup: boolean): Promise<void> {
+export async function writeCopy(raw: string, expected: string | null, backup: boolean, pendingExport?: string | null): Promise<void> {
   const next = parseDocument(raw, false)
   if (!backup && expected !== null) {
     const last = parseDocument(expected)
     if (next.datasetId !== last.datasetId || next.revision <= last.revision) throw new ConflictError()
   }
-  await access('active', { raw, expected, backup })
+  await access('active', { raw, expected, backup, pendingExport })
+}
+
+
+// Only AI export metadata lives at this key. Library writes invalidate it in
+// their existing transaction; no separate cache can revive an obsolete export.
+async function pendingAccess(expectedActive: string | null, update?: {expected: string | null; next: string}) {
+  const db = await openDatabase()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await new Promise<string | null>((resolve, reject) => {
+      const tx = db.transaction(storeName, update ? 'readwrite' : 'readonly')
+      const store = tx.objectStore(storeName)
+      let result: string | null = null
+      let failure: unknown
+      timer = setTimeout(() => {
+        reject(new Error('Reading AI Sync metadata timed out.'))
+        try { tx.abort() } catch { /* The transaction may already be finished. */ }
+      }, timeoutMs)
+      tx.onabort = () => reject(failure ?? tx.error ?? new Error('AI Sync metadata is unavailable.'))
+      tx.oncomplete = () => resolve(result)
+      const active = store.get('active')
+      active.onsuccess = () => {
+        if ((active.result ?? null) !== expectedActive) {
+          failure = new BrowserCopyError('changed')
+          tx.abort()
+          return
+        }
+        const request = store.get(pendingExportKey)
+        request.onsuccess = () => {
+          const value: unknown = request.result
+          // Non-string metadata is corrupt, not a working-copy failure.
+          // Its sentinel cannot be mistaken for a valid pending export.
+          result = value === undefined ? null : typeof value === 'string' ? value : '!invalid-ai-sync-metadata'
+          if (!update) return
+          if (result !== update.expected) {
+            failure = new PendingExportError()
+            tx.abort()
+            return
+          }
+          try {
+            // Once the write is issued, only the transaction can confirm its outcome.
+            clearTimeout(timer)
+            store.put(update.next, pendingExportKey)
+            result = update.next
+          } catch (error) { failure = error; tx.abort() }
+        }
+      }
+    })
+  } finally {
+    clearTimeout(timer)
+    db.close()
+  }
+}
+
+export function readPendingExport(expectedActive: string | null) {
+  return pendingAccess(expectedActive)
+}
+
+export function writePendingExport(expectedActive: string | null, expected: string | null, next: string) {
+  return pendingAccess(expectedActive, {expected, next})
 }

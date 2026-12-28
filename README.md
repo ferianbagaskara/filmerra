@@ -35,10 +35,12 @@ Watch priority is separate from personal rating: **P1 Must Watch**, **P2 High**,
 
 Use your own AI tool (LLM) to suggest values for blank **Watch priority**, **Category**, and **Watching experience** fields.
 
-1. Open **Files** and choose **AI Sync (Prompt & Merge)**. Use **Copy prompt + JSON** and paste it into your AI tool. You can also use **Copy prompt** and **Download enrichment JSON** separately. Keep the Filmerra tab open.
+1. Open **Files** and choose **AI Sync (Prompt & Merge)**. Use **Copy prompt + JSON** and paste it into your AI tool. You can also use **Copy prompt** and **Download enrichment JSON** separately. When the dialog says the export is saved, you may close it, refresh, or reopen the same browser later.
 2. Choose **Continue to import**. Paste the model’s response into **Paste response JSON** and select **Review pasted JSON**, or use **Choose response file**.
 3. Check the suggestions you want to keep. Starter or existing labels are suggested by default. Approve any novel tags they need separately, then select **Apply approved fills**. Filmerra preserves existing values and rejects ambiguous or unsafe JSON before showing proposals.
-4. If the library changed while you were waiting for a response, use **Create fresh export** and request a new response.
+4. Keep the library unchanged until you import the response. Editing or replacing it invalidates the export, including changes in another tab. **Start new export** deliberately replaces the pending export and rejects older responses. Reopening AI Sync otherwise resumes the saved export.
+
+Only export identifiers and a library fingerprint are saved for resuming; prompts, responses and approvals are not stored. Review and approve the returned JSON each time. A storage warning means the export is available only on the current page, and applying still requires working browser storage. Clearing browser data, changing browser/profile/device, or using an older export whose session was already lost cannot be recovered by changing IDs in the response.
 
 ## Quick Tips
 
