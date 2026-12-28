@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createDocument, deleteTitle, upsertTitle, type FilmerraDocument, type Title } from '../domain/document'
-import { assertCurrentCopy, BrowserCopyError, ConflictError, MigrationSizeError, MAX_BYTES, parseDocument, readCopy, readPrevious, writeCopy } from '../storage/workingCopy'
+import { assertCurrentCopy, BrowserCopyError, ConflictError, MigrationSizeError, MAX_BYTES, parseDocument, PendingExportError, readCopy, readPrevious, writeCopy } from '../storage/workingCopy'
 import { applyProposal, type Approvals, type EnrichmentSession } from '../enrichment/proposal'
 import { downloadJSON } from '../lib/downloadJSON'
 import { JsonInputError, readJsonBlob } from '../lib/strictJSON'
@@ -98,10 +98,10 @@ export function useLibrary() {
   }
 
   // Never advance the comparison baseline until the transaction has committed.
-  async function save(next: FilmerraDocument, replace: boolean, nextLink: FileLink | null = replace ? null : fileLink) {
+  async function save(next: FilmerraDocument, replace: boolean, nextLink: FileLink | null = replace ? null : fileLink, pendingExport?: string | null) {
     const raw = JSON.stringify(next)
     setCandidate(null)
-    setDoc(next)
+    if (pendingExport === undefined) setDoc(next)
     setReplacement(replace)
     setPendingLink(nextLink)
     setPhase('saving')
@@ -109,7 +109,8 @@ export function useLibrary() {
     setFiles(false)
     setEditor(null)
     try {
-      await writeCopy(raw, base, replace)
+      await writeCopy(raw, base, replace, pendingExport)
+      if (pendingExport !== undefined) setDoc(next)
       setBase(raw)
       setFileLink(nextLink)
       if (replace) setDiskMessage('')
@@ -119,6 +120,11 @@ export function useLibrary() {
           : () => saveLinked(nextLink, next, () => assertCurrentCopy(raw)))
       } else setPhase('ready')
     } catch (error) {
+      if (pendingExport !== undefined) {
+        setPhase('ready')
+        if (error instanceof ConflictError || error instanceof PendingExportError || error instanceof BrowserCopyError) throw error
+        throw new Error('Could not save approved fills. Your library is unchanged. Keep this dialog open and try applying again.', {cause: error})
+      }
       setPhase(error instanceof ConflictError ? 'conflict' : 'failed')
       window.scrollTo(0, 0)
     }
@@ -132,7 +138,7 @@ export function useLibrary() {
     void save(next, false)
   }
 
-  function enrich(session: EnrichmentSession, raw: string, approvals: Approvals) {
+  async function enrich(session: EnrichmentSession, raw: string, approvals: Approvals, pendingExport: string | null) {
     if (!doc || phase !== 'ready' || candidate || editor) {
       throw new Error('Wait until the working copy is ready before applying fills.')
     }
@@ -141,7 +147,7 @@ export function useLibrary() {
     if (new Blob([JSON.stringify(next)]).size > MAX_BYTES) {
       throw new Error('These fills would make the library larger than 10 MiB. Select fewer fills.')
     }
-    void save(next, false)
+    await save(next, false, fileLink, pendingExport)
     return next
   }
 
@@ -257,7 +263,7 @@ export function useLibrary() {
 
 
   return {
-    doc, phase, busy, dirty, candidate, message, files, editor, setEditor, change, enrich, preview,
+    doc, base, phase, busy, dirty, candidate, message, files, editor, setEditor, change, enrich, preview,
     fileStatus: fileLink ? (diskMessage ? 'Disk unsaved' : 'Saved to disk') : 'Local draft',
     fileName: fileLink?.handle.name ?? 'filmerra-data.json', diskMessage, directSupported: supportsFileLink(),
     openLinked, createLinked, retryDisk, sample:doc?.datasetId === demo.datasetId,

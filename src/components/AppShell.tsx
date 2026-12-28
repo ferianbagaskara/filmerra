@@ -12,15 +12,20 @@ import { TitleEditor } from './TitleEditor'
 import { readTheme, saveTheme, type Theme } from '../lib/startup/theme'
 import { views } from '../pages/views'
 import { useView } from '../pages/useView'
-import { createEnrichment, type EnrichmentSession } from '../enrichment/proposal'
+import { assertPendingEnrichment, openPendingEnrichment, type PendingEnrichment } from '../enrichment/pending'
 import { EnrichmentDialog } from './EnrichmentDialog'
 import type { FilmerraDocument } from '../domain/document'
 
 export function AppShell() {
   const library = useLibrary()
   const {doc, phase, editor} = library
-  const [enrichment, setEnrichment] = useState<EnrichmentSession | null>(null)
+  const [enrichment, setEnrichment] = useState<PendingEnrichment | null>(null)
   const [syncOpen, setSyncOpen] = useState(false)
+  const [syncBusy, setSyncBusy] = useState(false)
+  const [syncError, setSyncError] = useState('')
+  const syncOperation = useRef(0)
+  const latest = useRef({doc, phase, enrichment, editor, candidate: library.candidate})
+  latest.current = {doc, phase, enrichment, editor, candidate: library.candidate}
   const [receipt, setReceipt] = useState<{doc: FilmerraDocument; count: number} | null>(null)
   const syncTrigger = useRef<HTMLButtonElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -90,12 +95,38 @@ export function AppShell() {
     requestAnimationFrame(() => heading.current?.focus({preventScroll:true}))
   }
 
+  async function prepareSync(fresh = false) {
+    if (!doc || phase !== 'ready' || library.candidate || editor || syncBusy) return
+    const operation = ++syncOperation.current
+    setSyncBusy(true)
+    setSyncError('')
+    try {
+      const next = await openPendingEnrichment(doc, library.base, enrichment, fresh)
+      if (operation !== syncOperation.current) return
+      if (latest.current.doc !== doc || latest.current.phase !== 'ready' || latest.current.editor || latest.current.candidate) {
+        throw new Error('The library changed. Reopen AI Sync to create a fresh export.')
+      }
+      setEnrichment(next)
+      setReceipt(null)
+      setSyncOpen(true)
+    } catch (error) {
+      if (operation === syncOperation.current) setSyncError(error instanceof Error ? error.message : 'Could not prepare AI Sync.')
+    } finally {
+      if (operation === syncOperation.current) setSyncBusy(false)
+    }
+  }
+
   function openSync(event: MouseEvent<HTMLButtonElement>) {
-    if (!doc || phase !== 'ready' || library.candidate || editor) return
     syncTrigger.current = event.currentTarget
-    setEnrichment(current => current ?? createEnrichment(doc))
-    setReceipt(null)
-    setSyncOpen(true)
+    void prepareSync()
+  }
+
+  async function validateSync() {
+    if (!doc || !enrichment) throw new Error('Reopen AI Sync to continue.')
+    await assertPendingEnrichment(doc, enrichment)
+    if (latest.current.doc !== doc || latest.current.enrichment !== enrichment) {
+      throw new Error('The library or pending export changed. Reopen AI Sync to continue.')
+    }
   }
 
   return <>
@@ -152,15 +183,21 @@ export function AppShell() {
     </main>}
     {editor && doc && <TitleEditor doc={doc} title={editor === 'new' ? undefined : editor}
       onClose={() => library.setEditor(null)} onSave={library.change} onDelete={library.change}/>}
-    {syncOpen && doc && enrichment && <EnrichmentDialog doc={doc} session={enrichment}
-      onClose={() => setSyncOpen(false)} onRefresh={() => setEnrichment(createEnrichment(doc))}
+    {syncBusy && !syncOpen && <p className="wrap" role="status">Preparing AI Sync…</p>}
+    {syncError && !syncOpen && <p className="wrap" role="alert">{syncError}</p>}
+    {syncOpen && doc && enrichment && <EnrichmentDialog key={enrichment.session.snapshot.exportId}
+      doc={doc} session={enrichment.session} pendingNotice={enrichment.notice} onValidate={validateSync}
+      preparing={syncBusy} preparationError={syncError}
+      onClose={() => { ++syncOperation.current; setSyncBusy(false); setSyncOpen(false) }}
+      onRefresh={() => prepareSync(true)}
       restoreFocus={() => {
         const trigger = syncTrigger.current
         if (trigger?.isConnected && !trigger.disabled) trigger.focus()
         else heading.current?.focus()
       }}
-      onApply={(raw, approvals, count) => {
-        const next = library.enrich(enrichment, raw, approvals)
+      onApply={async (raw, approvals, count) => {
+        await validateSync()
+        const next = await library.enrich(enrichment.session, raw, approvals, enrichment.ticket)
         setReceipt({doc: next, count})
         setSyncOpen(false)
       }}/>}

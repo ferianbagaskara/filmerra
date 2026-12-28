@@ -31,3 +31,9 @@ The static startup fallback runs independently of React and offers a user-initia
 If a save fails or another tab changes the library, export unsaved edits from the affected tab before reopening the browser copy. If the browser copy is unreadable, use **Download original** before replacing it. **Recover previous copy** previews the most recently replaced browser copy.
 
 See the [product requirements](../PRD.md), [design system](../DESIGN.md), and [progress ledger](PROGRESS.md).
+
+## Resumable AI Sync
+
+`src/enrichment/pending.ts` validates bounded export tickets and fingerprints the full canonical document with Web Crypto SHA-256. The existing Filmerra IndexedDB `documents` store holds only ticket metadata at `ai-sync:pending:v1`; there is no database or library-schema upgrade. `workingCopy.ts` performs ticket CAS/regeneration, and compares the expected ticket with the active raw baseline before the approved library write in one transaction. Ordinary committed edits/replacements invalidate the ticket. Keep native disk-write safety checks unchanged.
+
+Run `scripts/resumable-enrichment.mjs` against the production build to cover dialog close/reopen, page refresh, a real browser restart with the same persistent profile, cross-tab regeneration between review/apply, unchanged data after rejection, fresh approval and ticket consumption. Metadata unit tests cover bounded/corrupt records, full-content divergence at the same revision, concurrent first open and storage failure. The ticket is a correlation/integrity guard, not encryption or a boundary against other same-origin scripts.

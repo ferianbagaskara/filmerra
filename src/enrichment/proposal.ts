@@ -22,11 +22,11 @@ function blank(record: Title, field: Field) {
   return field === 'watchPriority' ? record[field] === null : record[field].length === 0
 }
 
-export function createEnrichment(doc: FilmerraDocument) {
+export function createEnrichment(doc: FilmerraDocument, exportId: string = crypto.randomUUID()) {
   const header = {
     contractVersion: 2,
     datasetId: doc.datasetId,
-    exportId: crypto.randomUUID(),
+    exportId,
     baseRevision: doc.revision,
   } as const
   const snapshot = {

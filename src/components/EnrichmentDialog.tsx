@@ -12,10 +12,14 @@ import '../styles/editor.css'
 type Props = {
   doc: FilmerraDocument
   session: EnrichmentSession
-  onRefresh: () => void
+  pendingNotice: string
+  preparing: boolean
+  preparationError: string
+  onValidate: () => Promise<void>
+  onRefresh: () => Promise<void>
   onClose: () => void
   restoreFocus: () => void
-  onApply: (raw: string, approvals: Approvals, count: number) => void
+  onApply: (raw: string, approvals: Approvals, count: number) => Promise<void>
 }
 
 function toggle(previous: Set<string>, key: string) {
@@ -29,7 +33,7 @@ function diffValue(fill: ProposalReview['fills'][number]) {
   return fill.field === 'watchPriority' ? fill.value + ' — ' + priorityLabels[fill.value] : fill.value.join(', ')
 }
 
-export function EnrichmentDialog({doc, session, onRefresh, onClose, restoreFocus, onApply}: Props) {
+export function EnrichmentDialog({doc, session, pendingNotice, preparing, preparationError, onValidate, onRefresh, onClose, restoreFocus, onApply}: Props) {
   const [step, setStep] = useState<'export' | 'import'>('export')
   const [pasted, setPasted] = useState('')
   const [reviewed, setReviewed] = useState<{raw: string; review: ProposalReview} | null>(null)
@@ -38,6 +42,7 @@ export function EnrichmentDialog({doc, session, onRefresh, onClose, restoreFocus
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [reading, setReading] = useState(false)
+  const busy = reading || preparing
   const heading = useRef<HTMLHeadingElement>(null)
   const reviewHeading = useRef<HTMLHeadingElement>(null)
   const paste = useRef<HTMLTextAreaElement>(null)
@@ -63,13 +68,15 @@ export function EnrichmentDialog({doc, session, onRefresh, onClose, restoreFocus
     setError('')
   }
 
-  function review(raw: string) {
+  async function review(raw: string) {
     resetReview()
+    setReading(true)
     try {
+      await onValidate()
       setReviewed({raw, review: reviewProposal(doc, session, raw)})
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not review the response.')
-    }
+    } finally { setReading(false) }
   }
 
   async function read(file: File) {
@@ -78,7 +85,7 @@ export function EnrichmentDialog({doc, session, onRefresh, onClose, restoreFocus
     setPasted('')
     try {
       const raw = await readJsonBlob(file, 'The response')
-      review(raw)
+      await review(raw)
     } catch (error) {
       setError(error instanceof JsonInputError ? error.message : 'Could not read this file as UTF-8 JSON.')
     } finally {
@@ -87,40 +94,45 @@ export function EnrichmentDialog({doc, session, onRefresh, onClose, restoreFocus
   }
 
   async function copy(combined: boolean) {
+    setReading(true)
     setError('')
     setNotice('')
     try {
+      await onValidate()
       const text = combined
         ? session.prompt + '\n\nFilmerra enrichment JSON:\n' + formatBoundedJSON(session.snapshot, 'The enrichment export')
         : session.prompt
       await navigator.clipboard.writeText(text)
       setNotice(combined ? 'Prompt and enrichment JSON copied.' : 'Prompt copied.')
     } catch (error) {
-      setError(error instanceof JsonInputError ? error.message : 'Clipboard unavailable. Select the prompt text and download the enrichment JSON.')
-    }
+      setError(error instanceof Error ? error.message : 'Clipboard unavailable. Select the prompt text and download the enrichment JSON.')
+    } finally { setReading(false) }
   }
 
-  function downloadEnrichment() {
+  async function downloadEnrichment() {
+    setReading(true)
     setError('')
     setNotice('')
     try {
+      await onValidate()
       downloadJSON(formatBoundedJSON(session.snapshot, 'The enrichment export'),
         'filmerra-enrichment-' + session.snapshot.exportId + '.json')
     } catch (error) {
-      setError(error instanceof JsonInputError ? error.message : 'Could not download the enrichment JSON.')
-    }
+      setError(error instanceof Error ? error.message : 'Could not download the enrichment JSON.')
+    } finally { setReading(false) }
   }
 
-  function apply() {
+  async function apply() {
     if (stale || !reviewed || !count) return
+    setReading(true)
     try {
-      onApply(reviewed.raw, approvals, count)
+      await onApply(reviewed.raw, approvals, count)
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not apply the approved fills.')
-    }
+    } finally { setReading(false) }
   }
 
-  return <Dialog.Root open onOpenChange={open => { if (!open) onClose() }}>
+  return <Dialog.Root open onOpenChange={open => { if (!open && !busy) onClose() }}>
     <Dialog.Portal>
       <div className="editor-overlay" aria-hidden/>
       <Dialog.Content className="editor-panel" onInteractOutside={event => event.preventDefault()}
@@ -138,15 +150,15 @@ export function EnrichmentDialog({doc, session, onRefresh, onClose, restoreFocus
             <p>{eligibleTitles.length} eligible {eligibleTitles.length === 1 ? 'title' : 'titles'} · {fieldCount} blank {fieldCount === 1 ? 'field' : 'fields'}</p>
             {fieldCount > 0 ? <>
               <p>The export includes title names, ratings, priorities and tags. If you share it, the external service can read that information. Notes, timestamps, viewing progress and archived history are omitted.</p>
-              <p>Keep this tab open while you get a response.</p>
+              <p role="status">{pendingNotice}</p>
               <label className="editor-field">
                 <span className="font-semibold">Enrichment prompt</span>
                 <textarea readOnly rows={7} value={session.prompt}/>
               </label>
               <div className="actions">
-                <button onClick={() => void copy(false)}>Copy prompt</button>
-                <button onClick={downloadEnrichment}>Download enrichment JSON</button>
-                <button className="primary" onClick={() => void copy(true)}>Copy prompt + JSON</button>
+                <button disabled={busy} onClick={() => void copy(false)}>Copy prompt</button>
+                <button disabled={busy} onClick={() => void downloadEnrichment()}>Download enrichment JSON</button>
+                <button className="primary" disabled={busy} onClick={() => void copy(true)}>Copy prompt + JSON</button>
               </div>
               {notice && <p role="status">{notice}</p>}
             </> : <p>There are no blank priorities, categories or watching experiences to fill.</p>}
@@ -154,7 +166,7 @@ export function EnrichmentDialog({doc, session, onRefresh, onClose, restoreFocus
             <h3 className="font-semibold">Import and review</h3>
             <label className="editor-field">
               <span className="font-semibold">Paste response JSON</span>
-              <textarea ref={paste} rows={4} value={pasted} disabled={reading}
+              <textarea ref={paste} rows={4} value={pasted} disabled={busy}
                 onChange={event => { setPasted(event.target.value); resetReview() }}/>
             </label>
             <input hidden type="file" ref={fileInput} accept=".json,application/json"
@@ -164,8 +176,8 @@ export function EnrichmentDialog({doc, session, onRefresh, onClose, restoreFocus
                 if (file) void read(file)
               }}/>
             <div className="actions">
-              <button disabled={reading || !pasted.trim()} onClick={() => review(pasted)}>Review pasted JSON</button>
-              <button disabled={reading} onClick={() => fileInput.current?.click()}>Choose response file</button>
+              <button disabled={busy || !pasted.trim()} onClick={() => void review(pasted)}>Review pasted JSON</button>
+              <button disabled={busy} onClick={() => fileInput.current?.click()}>Choose response file</button>
             </div>
             {reading && <p role="status">Reading response…</p>}
             {reviewed && <section className="grid min-w-0 gap-3" aria-labelledby="proposal-heading">
@@ -205,22 +217,29 @@ export function EnrichmentDialog({doc, session, onRefresh, onClose, restoreFocus
               })}
             </section>}
           </>}
+          {!stale && <div>
+            <button className="editor-text-button" disabled={busy} onClick={() => {
+              if (window.confirm('Start a new export? Responses to the previous export will no longer be accepted.')) void onRefresh()
+            }}>Start new export</button>
+          </div>}
+          {preparing && <p role="status">Preparing new export…</p>}
+          {preparationError && <p className="editor-error" role="alert">{preparationError}</p>}
           {error && <p className="editor-error" role="alert">{error}</p>}
           </div>
         </div>
         <footer className="editor-footer sync-footer">
-          <Dialog.Close className="editor-text-button">{fieldCount && !stale ? 'Cancel' : 'Close'}</Dialog.Close>
+          <Dialog.Close disabled={busy} className="editor-text-button">{fieldCount && !stale ? 'Cancel' : 'Close'}</Dialog.Close>
           <div className="editor-actions">
-            {stale ? <button className="primary sync-secondary" onClick={() => {
-              onRefresh()
+            {stale ? <button disabled={busy} className="primary sync-secondary" onClick={() => {
+              void onRefresh()
               heading.current?.focus()
             }}>Create fresh export</button> :
-              step === 'export' ? fieldCount > 0 && <button className="editor-secondary sync-secondary" onClick={() => {
+              step === 'export' ? fieldCount > 0 && <button className="editor-secondary sync-secondary" disabled={busy} onClick={() => {
                 setError(''); setNotice(''); setStep('import')
               }}>Continue to import</button> : <>
-                <button className="editor-text-button sync-secondary" disabled={reading}
+                <button className="editor-text-button sync-secondary" disabled={busy}
                   onClick={() => { setError(''); setStep('export') }}>Back to export</button>
-                <button className="primary sync-apply" disabled={reading || !count} onClick={apply}>Apply approved fills ({count})</button>
+                <button className="primary sync-apply" disabled={busy || !count} onClick={() => void apply()}>Apply approved fills ({count})</button>
               </>}
           </div>
         </footer>

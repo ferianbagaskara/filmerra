@@ -13,7 +13,7 @@
     "lint": "eslint .",
     "check:json": "vitest run tests/fixture.test.ts",
     "check:slop": "node scripts/slop.mjs",
-    "check:shell": "node scripts/shell.mjs && node scripts/navigation.mjs && node scripts/files.mjs && node scripts/security.mjs && node scripts/design.mjs && node scripts/journey.mjs && node scripts/catalog.mjs && node scripts/overview.mjs && node scripts/enrichment.mjs && node scripts/migration.mjs && node scripts/upgrade.mjs",
+    "check:shell": "node scripts/shell.mjs && node scripts/navigation.mjs && node scripts/files.mjs && node scripts/security.mjs && node scripts/design.mjs && node scripts/journey.mjs && node scripts/catalog.mjs && node scripts/overview.mjs && node scripts/enrichment.mjs && node scripts/migration.mjs && node scripts/upgrade.mjs && node scripts/resumable-enrichment.mjs",
     "verify": "npm run typecheck && npm run lint && npm test && npm run check:json && npm run check:slop && npm run build"
   },
   "dependencies": {
