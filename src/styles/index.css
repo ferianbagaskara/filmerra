@@ -297,7 +297,6 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
 .file-menu .actions button { @apply w-full justify-start rounded-xl border-0 px-2 gap-2 text-sm text-start; }
 .file-menu .actions svg { @apply text-ink-muted shrink-0 }
 .file-menu-divider { @apply border-t border-hairline my-1; }
-.gate-card .switch-current { @apply p-4 mt-4; }
 .header-utilities .primary { @apply shrink-0 px-4; gap: 6px }
 .page-heading { @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-1 }
 .page-heading h1 { font-size: var(--erra-typography-heading-size); line-height: var(--erra-typography-heading-line); font-weight: var(--erra-typography-weight-semibold); letter-spacing: -.025em }
@@ -312,18 +311,32 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
 .gate-wrap {
   @apply flex justify-center items-center;
   min-height: calc(100dvh - var(--header-height) - env(safe-area-inset-top));
-  padding-block: 2rem max(2rem, env(safe-area-inset-bottom));
+  padding-block: 24px max(24px, env(safe-area-inset-bottom));
   align-items: safe center;
 }
-.gate-card { @apply w-full rounded-2xl border border-hairline bg-surface; max-width: var(--erra-layout-dialog-max-width); padding: var(--card-padding); }
+.gate-card { @apply w-full rounded-2xl border border-hairline bg-surface; max-width: var(--erra-layout-dialog-max-width); padding: var(--card-padding); min-width: 0; overflow-wrap: anywhere; text-align: start }
 .gate-card h1 { font-size: var(--erra-typography-heading-size); line-height: var(--erra-typography-heading-line); font-weight: var(--erra-typography-weight-semibold); letter-spacing: -.025em }
-@media (width >= 60rem) { .gate-card { @apply rounded-3xl } }
-.gate-card .panel { @apply mt-4 }
-.gate-card .actions { @apply grid gap-2; }
-.gate-card .actions button { @apply w-full px-4 gap-2; }
-.gate-card .actions button:not(.primary) { @apply bg-canvas; }
-.gate-card .actions button:not(.primary):not(:disabled):hover { @apply bg-subtle; }
-.gate-privacy { @apply mt-5 pt-4 border-t border-hairline text-xs leading-relaxed text-ink-muted; }
+@media (width >= 60rem) {
+  .gate-wrap { padding-block: 32px max(32px, env(safe-area-inset-bottom)) }
+  .gate-card { @apply rounded-3xl }
+}
+.gate-subtitle { margin-top: 8px; color: var(--erra-color-muted); font-size: var(--erra-typography-body-size); line-height: 1.5 }
+.gate-body { margin-top: 20px }
+.gate-body:empty { display: none }
+.gate-card .file-controls { display: grid; gap: 12px; min-width: 0 }
+.gate-card .file-controls > p { margin: 0 }
+.gate-card .panel { margin: 0; padding: var(--erra-layout-card-padding-mobile); border-radius: var(--erra-layout-card-radius-mobile); background: var(--erra-color-elevated) }
+.gate-card .panel p, .gate-access-help { color: var(--erra-color-muted); font-size: var(--erra-typography-body-size); line-height: 1.5 }
+.gate-card .actions { display: grid; gap: 8px; margin-top: 16px }
+.gate-card .file-entry-actions { margin-top: 0 }
+.gate-card .actions button, .gate-card .gate-demo > button, .gate-card .file-controls > .editor-secondary { width: 100%; min-width: 0; padding: 8px 16px; gap: 8px; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; text-align: center }
+.gate-card button svg { flex-shrink: 0; width: 16px; height: 16px }
+.gate-card .actions button:not(.primary), .gate-card .gate-demo > button, .gate-card .file-controls > .editor-secondary { background: var(--erra-color-elevated); font-weight: var(--erra-typography-weight-medium) }
+.gate-card .actions button:not(.primary):not(:disabled):hover, .gate-card .gate-demo > button:not(:disabled):hover { background: var(--erra-color-subtle) }
+.gate-card .gate-link { justify-self: start; margin: 0; min-width: 0; gap: 6px; text-align: start }
+.gate-privacy { display: flex; align-items: start; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--erra-color-border); font-size: var(--erra-typography-meta-size); line-height: 1.5; color: var(--erra-color-muted) }
+.gate-privacy svg { flex: none; width: 16px; height: 16px; margin-top: 1px }
+.gate-privacy-copy { display: grid; gap: 4px; min-width: 0 }
 @media (width < 60rem) {
   .file-menu, .settings-menu { position: fixed; left: auto; right: max(var(--erra-navigation-outer-gap), env(safe-area-inset-right)); top: calc(var(--header-height) + env(safe-area-inset-top)); margin-top: 0; width: min(18rem, calc(100vw - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right))); }
   .file-status { @apply px-2.5 gap-1.5 text-xs }
@@ -349,8 +362,8 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
   .catalog-search input, .catalog-choice select { font-size: var(--erra-typography-mobile-input-size) }
 }
 
-.gate-demo { @apply mt-5 border-t border-hairline pt-4 }
-.gate-demo > button:not(:disabled):hover { @apply bg-subtle }
+.gate-demo { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--erra-color-border) }
+.gate-demo-help { margin-top: 8px; color: var(--erra-color-muted); font-size: var(--erra-typography-meta-size); line-height: 1.5 }
 .gate-example { @apply mt-3 text-xs font-medium text-ink-muted }
 .demo-notice { @apply flex flex-wrap items-start justify-between gap-3; }
 .demo-notice > div { flex: 1 1 10rem; }
