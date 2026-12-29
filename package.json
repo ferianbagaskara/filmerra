@@ -13,9 +13,10 @@
     "lint": "eslint .",
     "check:json": "vitest run tests/fixture.test.ts",
     "check:slop": "node scripts/slop.mjs",
-    "check:shell": "node scripts/shell.mjs && node scripts/navigation.mjs && node scripts/files.mjs && node scripts/security.mjs && node scripts/design.mjs && node scripts/journey.mjs && node scripts/catalog.mjs && node scripts/overview.mjs && node scripts/enrichment.mjs && node scripts/migration.mjs && node scripts/upgrade.mjs && node scripts/resumable-enrichment.mjs && node scripts/ux-comfort.mjs && node scripts/file-only-safety.mjs",
+    "check:shell": "node scripts/shell.mjs && node scripts/navigation.mjs && node scripts/files.mjs && node scripts/security.mjs && node scripts/design.mjs && node scripts/journey.mjs && node scripts/catalog.mjs && node scripts/overview.mjs && node scripts/enrichment.mjs && node scripts/migration.mjs && node scripts/upgrade.mjs && node scripts/resumable-enrichment.mjs && node scripts/ux-comfort.mjs && node scripts/file-only-safety.mjs && node scripts/inline-library.mjs",
     "verify": "npm run typecheck && npm run lint && npm test && npm run check:json && npm run check:slop && npm run build",
-    "check:ux": "node scripts/ux-comfort.mjs"
+    "check:ux": "node scripts/ux-comfort.mjs",
+    "verify:ci": "npm run verify && npm run check:shell"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
@@ -40,5 +41,6 @@
     "typescript-eslint": "^8.77.0",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
-  }
+  },
+  "packageManager": "npm@10.9.9"
 }

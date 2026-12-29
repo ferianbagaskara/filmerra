@@ -77,12 +77,12 @@ const rows = async (expected, rowButtons = edits) => {
   assert.deepEqual(await rowButtons.evaluateAll(items =>
     items.map(item => item.getAttribute('aria-label').slice('Edit '.length))), expected)
   assert.deepEqual(await rowButtons.evaluateAll(items =>
-    items.map(item => item.querySelector('.record-title-name')?.textContent.trim())), expected,
+    items.map(item => item.closest('tr').querySelector('.record-title-name')?.textContent.trim())), expected,
   'Edit names should contain the visible title text')
   assert(await rowButtons.evaluateAll(items => items.every(item => {
     const description = item.ownerDocument.getElementById(item.getAttribute('aria-describedby'))
-    return !!description?.textContent && item.contains(description)
-  })), 'The edit target retains its meaningful visible description')
+    return !!description?.textContent && item.closest('tr').contains(description)
+  })), 'The explicit Edit action retains its meaningful visible row description')
 }
 const watchlistRows = async expected => {
   await watchlistResults.waitFor()
@@ -212,7 +212,7 @@ try {
   await page.setViewportSize({width:390,height:460})
   await search.focus()
   const focusedEdits = new Set()
-  for (let step = 0; step < 22 && focusedEdits.size < byTitle.length; step++) {
+  for (let step = 0; step < 50 && focusedEdits.size < byTitle.length; step++) {
     await page.keyboard.press('Tab')
     const result = await edits.evaluateAll(items => {
       const active = items.find(item => item === item.ownerDocument.activeElement)

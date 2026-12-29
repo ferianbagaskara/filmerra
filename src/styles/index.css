@@ -153,9 +153,10 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: 999px }
 .records th, .records td { @apply px-4 py-2 align-middle }
 .records thead { @apply bg-subtle text-xs text-muted-on-subtle }
 .records thead th { @apply font-semibold py-3 }
-.records th:first-child { width: 30% }
-.records th:nth-child(4) { width: 17% }
-.records th:last-child { width: 9% }
+.records th:first-child { width: 26% }
+.records th:nth-child(4) { width: 18% }
+.records th:nth-child(5) { width: 12% }
+.records th:last-child { width: 10% }
 .records tbody tr { @apply border-t border-hairline }
 .records button { @apply text-left rounded-lg justify-start w-full; overflow-wrap: anywhere }
 .records button:hover { @apply underline }
@@ -352,3 +353,18 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: 999px }
 #extra-filters > .catalog-sync { @apply mt-2; }
 .catalog-more { @apply justify-between }
 .catalog-more svg { flex-shrink: 0 }
+
+/* Inline Library edits share the same explicit Edit action as Gimerra. */
+.records .record-edit { width: auto; min-height: 32px; gap: 6px; padding-inline: 8px; justify-content: center }
+.records .record-actions { text-align: right }
+.record-readonly { padding-block: 8px }
+.inline-title-select { min-width: 0; width: 100%; min-height: 40px; border: 1px solid var(--color-hairline); border-radius: 8px; padding: 6px; background: var(--color-surface); color: var(--color-ink-primary); font: inherit; cursor: pointer }
+.inline-title-select:disabled { opacity: .65; cursor: not-allowed }
+@media (width < 60rem), (pointer: coarse) {
+  .records .record-edit, .inline-title-select { min-height: 44px }
+  .inline-title-select { font-size: 16px }
+}
+@media (width < 48rem) {
+  .records .record-actions { display: flex; justify-content: flex-end; margin-top: 8px; border-top: 1px solid var(--color-hairline); padding-top: 8px }
+  .records td { align-items: center }
+}
