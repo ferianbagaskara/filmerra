@@ -23,7 +23,7 @@ page.on('request', request => {
 })
 const button = (name, target = page) => target.getByRole('button', {name, exact:true})
 const field = name => page.getByRole('dialog').getByLabel(name, {exact:true})
-const saved = () => page.getByText('Local draft', {exact:true}).first().waitFor()
+const saved = () => page.getByText('Saved in browser', {exact:true}).first().waitFor()
 const download = async name => {
   const promise = page.waitForEvent('download')
   await button(name).click()
@@ -37,6 +37,7 @@ try {
   await saved()
   await button('Add title').click()
   await field('Title').fill('North Window')
+  await page.getByRole('button',{name:/^Optional AI tags/}).click()
   await field('Watch priority').selectOption('P2')
   assert.deepEqual(await field('Watch priority').locator('option').allTextContents(),
     ['Unassigned','P1 — Must Watch','P2 — High','P3 — Medium','P4 — Low','P5 — Optional'])
@@ -49,6 +50,7 @@ try {
   await button('Save title').click()
   await saved()
   await button('Edit North Window').click()
+  await page.getByRole('button',{name:/^Details & notes/}).click()
   await field('Notes').fill('Synthetic note')
   await button('Save title').click()
   await saved()

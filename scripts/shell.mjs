@@ -29,7 +29,7 @@ try {
       && response.request().resourceType() === 'font' && response.url().endsWith('.woff2')),
     page.goto(url),
   ])
-  await page.getByRole('heading', {name:'Your local-first movie and series library'}).waitFor()
+  await page.getByRole('heading', {name:'Your movie and series library'}).waitFor()
   assert.equal(await page.title(), 'Filmerra')
   assert.equal(await page.locator('nav').count(), 0)
   await page.locator('header').getByText('Filmerra', { exact: true }).waitFor()
@@ -102,7 +102,7 @@ try {
   }
   await demoPage.close()
   await page.getByRole('button', {name:'Create library'}).click()
-  await page.getByText('Local draft', {exact:true}).waitFor()
+  await page.getByText('Saved in browser', {exact:true}).waitFor()
   await page.getByRole('heading', {name:'Overview', exact:true}).waitFor()
   await page.waitForURL(url)
   // A real keyboard navigation starts from a fresh document; programmatic focus after a pointer click need not be focus-visible.

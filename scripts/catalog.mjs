@@ -71,7 +71,7 @@ const field = name => page.getByRole('combobox', {name, exact:true})
 const search = page.getByRole('searchbox', {name:'Search titles', exact:true})
 const edits = page.getByRole('button', {name:/^Edit /})
 const watchlistResults = page.getByRole('region', {name:'Watchlist results', exact:true})
-const saved = () => page.getByText('Local draft', {exact:true}).first().waitFor()
+const saved = () => page.getByText('Saved in browser', {exact:true}).first().waitFor()
 const rows = async (expected, rowButtons = edits) => {
   if (expected.length) await rowButtons.and(button('Edit ' + expected[0])).waitFor()
   assert.deepEqual(await rowButtons.evaluateAll(items =>
@@ -153,7 +153,9 @@ try {
   await search.fill('  HARBOR  ')
   await field('Status').selectOption('Not Started')
   await rows([amber, birch, cedar])
-  assert(await field('Rating').isVisible(), 'Desktop filters are visible without expansion')
+  assert(!(await field('Rating').isVisible()), 'Desktop advanced filters start collapsed')
+  await button('More filters').click()
+  assert(await field('Rating').isVisible(), 'Desktop secondary filters remain accessible')
   await field('Rating').selectOption('C')
   await rows([amber, birch])
   await field('Priority').selectOption('P2')
@@ -177,8 +179,8 @@ try {
   await count(7)
   assert.equal(await search.inputValue(), '')
 
-  const needsEnrichment = page.getByRole('checkbox', {name:/^Unanalyzed/})
-  assert(await needsEnrichment.isVisible(), 'Unanalyzed filter is visible')
+  const needsEnrichment = page.getByRole('checkbox', {name:/^Missing details/})
+  assert(await needsEnrichment.isVisible(), 'Missing details filter is visible')
   await needsEnrichment.check()
   await rows([cedar, cloudline.title, delta, paper.title, longTitle])
   await needsEnrichment.uncheck()
@@ -188,6 +190,7 @@ try {
   await count(7)
   assert.deepEqual(await exportCopy(), fixture)
 
+  await button('More filters').click()
   await screenshot('library', 'desktop', 'light')
   await switchTheme(page, 'dark')
   await screenshot('library', 'desktop', 'dark')

@@ -80,7 +80,7 @@ nav {
   border-radius: 999px;
   background: var(--color-elevated);
 }
-nav button { @apply flex-1 flex-col gap-1 text-[11px] font-medium text-muted-on-subtle; min-height: 48px; min-width: 44px }
+nav button { @apply flex-1 flex-col gap-1 text-xs font-medium text-muted-on-subtle; min-height: 48px; min-width: 44px }
 nav button[aria-current] { @apply bg-pill-active text-pill-ink }
 @media (width >= 60rem) {
   :root { --control-size: 40px; --header-height: 82px; --side-gutter: 24px; scroll-padding-block-end: 1rem }
@@ -201,7 +201,7 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: 999px }
 .catalog-sync { @apply flex flex-wrap items-center justify-between gap-x-3 }
 .catalog-sync-action { @apply gap-1.5 border border-hairline bg-elevated px-3 text-sm whitespace-nowrap }
 .catalog-extra { @apply mt-3 }
-#extra-filters:not(.filters-expanded) { display: none }
+#extra-filters[hidden] { display: none }
 .catalog-count { @apply flex min-h-11 items-center justify-between text-xs text-ink-muted mt-3 pt-1 border-t border-hairline }
 .catalog-count button { @apply px-2 underline underline-offset-2 text-ink-primary }
 @media (width >= 48rem) {
@@ -213,13 +213,12 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: 999px }
 }
 @media (width >= 60rem) {
   .records th, .records td { @apply px-4 }
-  .catalog-bar { grid-template-columns: minmax(0, 1fr) auto minmax(8rem, .6fr) minmax(9rem, .75fr) }
-  .catalog-search { grid-column: 1 / 3 }
-  .catalog-sync { grid-column: 3 / -1; justify-content: flex-end }
-  .catalog-type { grid-column: 1 / 3; justify-self: start; min-width: 13rem }
+  .catalog-bar { grid-template-columns: minmax(0,1fr) minmax(12rem,.9fr) minmax(9rem,.8fr) minmax(11rem,.95fr) auto }
+  .catalog-search, .catalog-type, .catalog-more { grid-column: auto }
+  .catalog-type { min-width: 0 }
+  .catalog-type button { padding-inline: .5rem }
   .catalog-bar .catalog-choice { @apply flex-row items-center gap-2 pt-0 whitespace-nowrap }
-  .catalog-more { display: none }
-  #extra-filters { display: block !important }
+  .catalog-more { @apply px-3 text-xs whitespace-nowrap }
   .catalog-count { @apply mt-3 }
 }
 @media (width < 48rem) {
@@ -338,3 +337,18 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: 999px }
 @media (width < 60rem), (pointer: coarse) {
   .catalog-search input, .catalog-choice select { font-size: 16px }
 }
+
+.gate-demo { @apply mt-5 border-t border-hairline pt-4 }
+.gate-demo > button:not(:disabled):hover { @apply bg-subtle }
+.gate-example { @apply mt-3 text-xs font-medium text-ink-muted }
+.demo-notice { @apply flex flex-wrap items-start justify-between gap-3; }
+.demo-notice > div { flex: 1 1 10rem; }
+.demo-notice p { @apply text-xs mt-1 }
+.record-readonly { display: flex; flex-direction: column; align-items: start; gap: 2px; }
+
+.catalog-active { @apply text-xs mt-3 break-words }
+.catalog-active strong { @apply font-semibold text-ink-primary }
+.catalog-missing { @apply text-xs mt-1 }
+#extra-filters > .catalog-sync { @apply mt-2; }
+.catalog-more { @apply justify-between }
+.catalog-more svg { flex-shrink: 0 }

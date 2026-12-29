@@ -15,6 +15,7 @@ type Props = {
   pendingNotice: string
   preparing: boolean
   preparationError: string
+  onPendingActivityChange: (delta: 1 | -1) => void
   onValidate: () => Promise<void>
   onRefresh: () => Promise<void>
   onClose: () => void
@@ -33,7 +34,7 @@ function diffValue(fill: ProposalReview['fills'][number]) {
   return fill.field === 'watchPriority' ? fill.value + ' — ' + priorityLabels[fill.value] : fill.value.join(', ')
 }
 
-export function EnrichmentDialog({doc, session, pendingNotice, preparing, preparationError, onValidate, onRefresh, onClose, restoreFocus, onApply}: Props) {
+export function EnrichmentDialog({doc, session, pendingNotice, preparing, preparationError, onPendingActivityChange, onValidate, onRefresh, onClose, restoreFocus, onApply}: Props) {
   const [step, setStep] = useState<'export' | 'import'>('export')
   const [pasted, setPasted] = useState('')
   const [reviewed, setReviewed] = useState<{raw: string; review: ProposalReview} | null>(null)
@@ -71,17 +72,19 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, prepar
   async function review(raw: string) {
     resetReview()
     setReading(true)
+    onPendingActivityChange(1)
     try {
       await onValidate()
       setReviewed({raw, review: reviewProposal(doc, session, raw)})
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not review the response.')
-    } finally { setReading(false) }
+    } finally { onPendingActivityChange(-1); setReading(false) }
   }
 
   async function read(file: File) {
     resetReview()
     setReading(true)
+    onPendingActivityChange(1)
     setPasted('')
     try {
       const raw = await readJsonBlob(file, 'The response')
@@ -89,12 +92,14 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, prepar
     } catch (error) {
       setError(error instanceof JsonInputError ? error.message : 'Could not read this file as UTF-8 JSON.')
     } finally {
+      onPendingActivityChange(-1)
       setReading(false)
     }
   }
 
   async function copy(combined: boolean) {
     setReading(true)
+    onPendingActivityChange(1)
     setError('')
     setNotice('')
     try {
@@ -106,11 +111,12 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, prepar
       setNotice(combined ? 'Prompt and enrichment JSON copied.' : 'Prompt copied.')
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Clipboard unavailable. Select the prompt text and download the enrichment JSON.')
-    } finally { setReading(false) }
+    } finally { onPendingActivityChange(-1); setReading(false) }
   }
 
   async function downloadEnrichment() {
     setReading(true)
+    onPendingActivityChange(1)
     setError('')
     setNotice('')
     try {
@@ -119,17 +125,18 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, prepar
         'filmerra-enrichment-' + session.snapshot.exportId + '.json')
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not download the enrichment JSON.')
-    } finally { setReading(false) }
+    } finally { onPendingActivityChange(-1); setReading(false) }
   }
 
   async function apply() {
     if (stale || !reviewed || !count) return
     setReading(true)
+    onPendingActivityChange(1)
     try {
       await onApply(reviewed.raw, approvals, count)
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not apply the approved fills.')
-    } finally { setReading(false) }
+    } finally { onPendingActivityChange(-1); setReading(false) }
   }
 
   return <Dialog.Root open onOpenChange={open => { if (!open && !busy) onClose() }}>
@@ -140,7 +147,7 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, prepar
         onCloseAutoFocus={event => { event.preventDefault(); restoreFocus() }}>
         <header className="editor-header">
           <Dialog.Title ref={heading} tabIndex={-1}>AI Sync</Dialog.Title>
-          <Dialog.Description>Complete blank fields using JSON from an LLM you choose.</Dialog.Description>
+          <Dialog.Description>Optional: fill blank watch priority, category and watching experience after your review.</Dialog.Description>
         </header>
         <div className="editor-body">
           <div className="editor-wide grid min-w-0 gap-4">

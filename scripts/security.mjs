@@ -51,6 +51,7 @@ async function switchFile(page) {
 async function edit(page,notes) {
   await button(page,'Library').click()
   await button(page,'Edit Paper Observatory').click()
+  await page.getByRole('button',{name:/^Details & notes/}).click()
   await page.getByLabel('Notes',{exact:true}).fill(notes)
   await button(page,'Save title').click()
 }
@@ -119,9 +120,9 @@ async function pending(page) {
 async function newerTab(context,notes) {
   const page=await context.newPage()
   await fresh(page)
-  await status(page,'Local draft').waitFor()
+  await status(page,'Saved in browser').waitFor()
   await edit(page,notes)
-  await status(page,'Local draft').waitFor()
+  await status(page,'Saved in browser').waitFor()
   return page
 }
 
@@ -170,14 +171,14 @@ try {
     await upload(b,original)
     await b.getByText(/Older revision/).waitFor()
     await button(b,'Open library').click()
-    await status(b,'Local draft').waitFor()
+    await status(b,'Saved in browser').waitFor()
     const replaced=await stored(b)
     assert.equal(replaced.previous,newer.active)
     assert.deepEqual(JSON.parse(replaced.active),fixture)
     await switchFile(b)
     await button(b,'Recover previous copy').click()
     await button(b,'Open library').click()
-    await status(b,'Local draft').waitFor()
+    await status(b,'Saved in browser').waitFor()
     assert.equal((await stored(b)).previous,replaced.active)
     assert.deepEqual(JSON.parse((await stored(b)).active),JSON.parse(newer.active))
     // The now-older previous slot also warns and remains unchanged on cancel.
@@ -273,7 +274,7 @@ try {
     assert.deepEqual(await stored(page),{active:ambiguous,previous:original})
     await upload(page,original)
     await button(page,'Open library').click()
-    await status(page,'Local draft').waitFor()
+    await status(page,'Saved in browser').waitFor()
     assert.equal((await stored(page)).previous,ambiguous)
     await switchFile(page)
     await button(page,'Recover previous copy').click()

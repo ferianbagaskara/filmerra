@@ -18,7 +18,7 @@ try {
   server=await preview({...(baseline?{build:{outDir:baseline}}:{}),preview:{host,port:0}})
   const url=server.resolvedUrls.local[0]+'#library',page=await profile.newPage()
   const button=name=>page.getByRole('button',{name,exact:true})
-  const saved=()=>page.getByText('Local draft',{exact:true}).first().waitFor()
+  const saved=(old=false)=>page.getByText(old ? 'Local draft' : 'Saved in browser',{exact:true}).first().waitFor()
   const errors=[]
   page.on('pageerror',error=>errors.push(error.message))
   await page.goto(url)
@@ -54,7 +54,7 @@ try {
   if(baseline){
     // Exercise actual previous application for its original v1 browser copy.
     await page.locator('input[type=file]').setInputFiles('tests/fixtures/legacy-v1.json')
-    await button('Open library').click();await saved()
+    await button('Open library').click();await saved(true)
     assert.deepEqual(JSON.parse((await stored()).active),v1)
   }else{
     // CI still sees the exact supported v1 format even without an earlier build.
@@ -80,6 +80,8 @@ try {
   assert.deepEqual(await backup(),expected)
   await button('Edit Cloudline Station').click()
   const dialog=page.getByRole('dialog',{name:'Edit title'})
+  await dialog.getByRole('button',{name:/^Optional AI tags/}).click()
+  await dialog.getByRole('button',{name:/^Details & notes/}).click()
   assert.equal(await dialog.getByLabel('Watch priority',{exact:true}).inputValue(),'P3')
   assert.equal(await dialog.locator('input[type=date]').count(),0)
   assert.equal(await dialog.getByLabel(/runtime/i).count(),0)

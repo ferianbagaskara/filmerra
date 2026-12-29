@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { ChevronDown, Plus } from 'lucide-react'
 import { useLibrary } from '../store/useLibrary'
 import { Library } from '../pages/Library'
@@ -10,13 +10,40 @@ import { ConnectionGate } from './ConnectionGate'
 import { SettingsMenu } from './SettingsMenu'
 import { TitleEditor } from './TitleEditor'
 import { readTheme, saveTheme, type Theme } from '../lib/startup/theme'
-import { views } from '../pages/views'
+import { BrandLockup, MainNavigation } from './BrandNavigation'
+import { DemoPreview } from './DemoPreview'
+import { demoIsActive, setDemoActive } from '../lib/demoPreview'
 import { useView } from '../pages/useView'
 import { assertPendingEnrichment, openPendingEnrichment, type PendingEnrichment } from '../enrichment/pending'
 import { EnrichmentDialog } from './EnrichmentDialog'
 import type { FilmerraDocument } from '../domain/document'
 
 export function AppShell() {
+  const [demo, setDemo] = useState<Theme | null>(() => demoIsActive()
+    ? readTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : null)
+  // Keep the original live hook/handle and unload guard mounted on a
+  // same-tab preview. A fresh demo boot never mounts it or reads IndexedDB.
+  const [liveMounted, setLiveMounted] = useState(() => !demoIsActive())
+  function enterDemo(theme: Theme) {
+    if (!setDemoActive(true)) return false
+    setDemo(theme)
+    return true
+  }
+  function exitDemo() {
+    if (!setDemoActive(false)) return false
+    setLiveMounted(true)
+    setDemo(null)
+    return true
+  }
+  return <>
+    {liveMounted && <LiveShell previewActive={demo !== null} enterDemo={enterDemo}/>}
+    {demo && <DemoPreview initialTheme={demo} onExit={exitDemo}/>}
+  </>
+}
+
+function LiveShell({ previewActive, enterDemo }: {
+  previewActive: boolean; enterDemo: (theme: Theme) => boolean
+}) {
   const library = useLibrary()
   const {doc, phase, editor} = library
   const [enrichment, setEnrichment] = useState<PendingEnrichment | null>(null)
@@ -24,18 +51,26 @@ export function AppShell() {
   const [syncBusy, setSyncBusy] = useState(false)
   const [syncError, setSyncError] = useState('')
   const syncOperation = useRef(0)
+  const syncActivity = useRef(0)
+  const [pendingSyncActivity, setPendingSyncActivity] = useState(0)
+  const trackSyncActivity = useCallback((delta: 1 | -1) => {
+    syncActivity.current += delta
+    setPendingSyncActivity(syncActivity.current)
+  }, [])
   const latest = useRef({doc, phase, enrichment, editor, candidate: library.candidate})
   latest.current = {doc, phase, enrichment, editor, candidate: library.candidate}
   const [receipt, setReceipt] = useState<{doc: FilmerraDocument; count: number} | null>(null)
   const syncTrigger = useRef<HTMLButtonElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
-  const {view, navigate} = useView()
+  const {view, navigate} = useView(!previewActive)
   const catalog = view.name === 'Library' || view.name === 'Watchlist'
   const [theme, setTheme] = useState(() =>
     readTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
   const [saved, setSaved] = useState(true)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [switching, setSwitching] = useState(false)
+  const [demoError, setDemoError] = useState(false)
+  const wasPreview = useRef(false)
   const switchHeading = useRef<HTMLHeadingElement>(null)
   const returnFocus = useRef(false)
   const welcome = switching || (!doc && !library.dirty)
@@ -45,15 +80,24 @@ export function AppShell() {
   const statusTone = library.dirty || phase === 'blocked' || phase === 'damaged' ? 'warning' :
     library.busy ? 'pending' : library.diskMessage ? 'warning' : library.fileStatus === 'Saved to disk' ? 'saved' : 'local'
   const fileMenu = doc && library.files && !recovery
+  const demoBlocked = phase !== 'ready' || !!library.candidate || !!editor || library.dirty ||
+    !!library.diskMessage || syncOpen || syncBusy || pendingSyncActivity > 0 ||
+    (doc ? library.base === null : library.base !== null)
+  const handleDemo = () => {
+    if (demoBlocked || syncActivity.current > 0) return
+    setSettingsOpen(false)
+    library.dismissFiles()
+    setDemoError(!enterDemo(theme))
+  }
   const fileTrigger = useRef<HTMLButtonElement>(null)
   const fileArea = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme
   }, [theme])
-  useEffect(() => { document.title = welcome ? 'Filmerra' : view.name + ' · Filmerra' }, [view, welcome])
+  useEffect(() => { if (!previewActive) document.title = welcome ? 'Filmerra' : view.name + ' · Filmerra' }, [view, welcome, previewActive])
   useEffect(() => {
-    if (!fileMenu || syncOpen || editor) return
+    if (previewActive || !fileMenu || syncOpen || editor) return
     function outside(event: PointerEvent) {
       if (event.target instanceof Node && !fileArea.current?.contains(event.target)) library.dismissFiles()
     }
@@ -63,7 +107,7 @@ export function AppShell() {
     document.addEventListener('pointerdown', outside)
     document.addEventListener('keydown', escape)
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
-  }, [fileMenu, library, syncOpen, editor])
+  }, [fileMenu, library, syncOpen, editor, previewActive])
 
   useLayoutEffect(() => {
     if (switching) switchHeading.current?.focus()
@@ -74,8 +118,13 @@ export function AppShell() {
     }
   }, [switching])
 
+  useLayoutEffect(() => {
+    if (wasPreview.current && !previewActive) document.getElementById('try-demo')?.focus()
+    wasPreview.current = previewActive
+  }, [previewActive])
+
   function startSwitch() {
-    if (!doc || phase !== 'ready' || library.candidate || editor) return
+    if (!doc || phase !== 'ready' || library.candidate || editor || syncBusy || syncOpen || syncActivity.current > 0) return
     library.dismissFiles()
     setSettingsOpen(false)
     returnFocus.current = true
@@ -96,10 +145,11 @@ export function AppShell() {
   }
 
   async function prepareSync(fresh = false) {
-    if (!doc || phase !== 'ready' || library.candidate || editor || syncBusy) return
+    if (!doc || phase !== 'ready' || library.candidate || editor || syncBusy || syncActivity.current > 0) return
     const operation = ++syncOperation.current
     setSyncBusy(true)
     setSyncError('')
+    trackSyncActivity(1)
     try {
       const next = await openPendingEnrichment(doc, library.base, enrichment, fresh)
       if (operation !== syncOperation.current) return
@@ -112,6 +162,7 @@ export function AppShell() {
     } catch (error) {
       if (operation === syncOperation.current) setSyncError(error instanceof Error ? error.message : 'Could not prepare AI Sync.')
     } finally {
+      trackSyncActivity(-1)
       if (operation === syncOperation.current) setSyncBusy(false)
     }
   }
@@ -129,25 +180,22 @@ export function AppShell() {
     }
   }
 
+  if (previewActive) return null
+
   return <>
     <header className="app-header">
       <div className={welcome ? "wrap welcome-header" : "wrap shell-grid"}>
-        <div className="brand-lockup">
-          <img width="24" height="24" src={import.meta.env.BASE_URL + 'frame.svg'} alt="" />Filmerra
-        </div>
-        {!welcome && <nav aria-label="Main">
-          {views.map(({name, icon: Tab}) =>
-            <button type="button" key={name} onClick={() => navigate(name)} aria-current={view.name === name ? 'page' : undefined}>
-              <Tab className="nav-icon" size={18} strokeWidth={1.75} aria-hidden />{name}
-            </button>)}
-        </nav>}
+        <BrandLockup/>
+        {!welcome && <MainNavigation view={view.name} navigate={navigate}/>}
         <div className="header-utilities">
         {!welcome && <div className="relative" ref={fileArea}>
           <button ref={fileTrigger} aria-label="Files" aria-describedby="file-status-text" className="file-status" disabled={library.busy || library.dirty || !!library.candidate}
             onClick={() => { setSettingsOpen(false); library.toggleFiles() }} aria-expanded={!!fileMenu}>
-            <span className="file-dot" data-tone={statusTone} aria-hidden/><span id="file-status-text" aria-live="polite">{status}</span><ChevronDown className="text-ink-muted shrink-0" size={16} strokeWidth={1.75} aria-hidden/>
+            <span className="file-dot" data-tone={statusTone} aria-hidden/><span id="file-status-text" aria-live="polite">{status === 'Saved in browser' ? <>
+              <span aria-hidden>Browser copy</span><span className="sr-only">{status}</span>
+            </> : status}</span><ChevronDown className="text-ink-muted shrink-0" size={16} strokeWidth={1.75} aria-hidden/>
           </button>
-          {fileMenu && <div className="header-menu file-menu"><FileMenu library={library} onSync={openSync} onSwitch={startSwitch}/></div>}
+          {fileMenu && <div className="header-menu file-menu"><FileMenu library={library} onSync={openSync} onSwitch={startSwitch} syncPending={syncBusy || pendingSyncActivity > 0}/></div>}
         </div>}
         <SettingsMenu theme={theme} open={settingsOpen} setOpen={open => {
           if (open) library.dismissFiles()
@@ -161,7 +209,7 @@ export function AppShell() {
       </div>
     </header>
     {!saved && welcome && <p role="status" className="wrap">Theme changed for this page only. Browser storage is unavailable.</p>}
-    {welcome ? <ConnectionGate library={library} switching={switching} onResume={resumeLibrary} headingRef={switchHeading}/> : <main className="wrap app-content">
+    {welcome ? <ConnectionGate library={library} switching={switching} onResume={resumeLibrary} headingRef={switchHeading} onTryDemo={handleDemo} demoBlocked={demoBlocked} demoError={demoError}/> : <main className="wrap app-content">
       {!saved && <p role="status">Theme changed for this page only. Browser storage is unavailable.</p>}
       <div className="page-heading">
         <h1 ref={heading} tabIndex={-1} aria-live="polite">{view.name}</h1>
@@ -187,7 +235,7 @@ export function AppShell() {
     {syncError && !syncOpen && <p className="wrap" role="alert">{syncError}</p>}
     {syncOpen && doc && enrichment && <EnrichmentDialog key={enrichment.session.snapshot.exportId}
       doc={doc} session={enrichment.session} pendingNotice={enrichment.notice} onValidate={validateSync}
-      preparing={syncBusy} preparationError={syncError}
+      preparing={syncBusy} preparationError={syncError} onPendingActivityChange={trackSyncActivity}
       onClose={() => { ++syncOperation.current; setSyncBusy(false); setSyncOpen(false) }}
       onRefresh={() => prepareSync(true)}
       restoreFocus={() => {
