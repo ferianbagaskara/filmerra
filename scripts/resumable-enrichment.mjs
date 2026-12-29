@@ -1,6 +1,6 @@
+import { installFilePicker, selectFile, reconnect } from './native-file.mjs'
 /* global indexedDB, localStorage */
 import assert from 'node:assert/strict'
-import { Buffer } from 'node:buffer'
 import { log } from 'node:console'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -17,6 +17,7 @@ let context
 const errors = []
 const launch = async () => {
   context = await chromium.launchPersistentContext(profile, {executablePath:env.CHROMIUM_PATH, viewport:{width:390,height:844}})
+  await installFilePicker(context)
   context.setDefaultTimeout(8000)
   context.on('page', target => observe(target))
   for (const page of context.pages()) observe(page)
@@ -65,10 +66,11 @@ const review = async (page, response) => {
 }
 try {
   let page = await launch()
+  await installFilePicker(page)
   await page.goto(base)
-  await page.locator('input[type=file]').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))})
+  await selectFile(page,JSON.stringify(fixture))
   await button(page,'Open library').click()
-  await page.getByText('Saved in browser',{exact:true}).waitFor()
+  await page.getByText('Saved to file',{exact:true}).waitFor()
   await page.evaluate(()=>localStorage.setItem('gimerra:resume-test-sentinel','untouched'))
   const before=await library(page)
   await open(page)
@@ -79,12 +81,13 @@ try {
   await button(page,'Cancel').click()
   await open(page)
   assert.deepEqual(await exported(page),first)
-  await page.reload()
+  await page.reload(); await reconnect(page)
   await open(page)
   assert.deepEqual(await exported(page),first)
   await context.close()
   page=await launch()
   await page.goto(base)
+  await selectFile(page, JSON.stringify(fixture)); await button(page,'Open library').click()
   await open(page)
   assert.deepEqual(await exported(page),first)
   assert.equal(await library(page),before)
@@ -95,7 +98,7 @@ try {
   await page.getByRole('checkbox',{name:'Paper Observatory · Watch priority',exact:true}).check()
   // Another tab explicitly starts a new export after this tab reviewed one.
   const other=await context.newPage()
-  await other.goto(base)
+  await other.goto(base); await reconnect(other)
   await open(other)
   assert.deepEqual(await exported(other),first)
   other.once('dialog',dialog=>dialog.accept())

@@ -1,3 +1,4 @@
+import { installFilePicker, openFixture, reconnect } from './native-file.mjs'
 /* global window, document */
 import assert from 'node:assert/strict'
 import {log} from 'node:console'
@@ -13,6 +14,7 @@ const base=server.resolvedUrls.local[0]
 const key='filmerra:view'
 const context=await browser.newContext({viewport:{width:1440,height:900}})
 context.setDefaultTimeout(6000)
+await installFilePicker(context)
 const page=await context.newPage()
 const errors=[]
 const b=(target,name)=>target.getByRole('button',{name,exact:true})
@@ -40,9 +42,9 @@ try{
   await page.goto(url+'#library')
   await heading(page,'Your movie and series library').waitFor()
   await page.waitForURL(url)
-  await b(page,'Load example library').click()
+  await openFixture(page)
   await selected(page,'Library',url)
-  await page.getByText('Saved in browser',{exact:true}).waitFor()
+  await page.getByText('Saved to file',{exact:true}).waitFor()
   const raw=await stored(page)
   assert.deepEqual(JSON.parse(raw.active),fixture)
   await page.evaluate(()=>{
@@ -71,11 +73,11 @@ try{
   await b(page,'Watchlist').click()
   await selected(page,'Watchlist',url)
   await b(page,'Files').click();await b(page,'Close / Switch file').click()
-  await b(page,'Create library').click();await heading(page,'Open New library?').waitFor()
+  await b(page,'Open existing file').click();
   await b(page,'Cancel').click();await b(page,'Resume current library').click()
   await selected(page,'Watchlist',url)
   assert.deepEqual(await stored(page),raw)
-  await page.reload()
+  await page.reload();await reconnect(page)
   await selected(page,'Watchlist',url)
   assert.deepEqual(await stored(page),raw)
   assert.equal(await page.evaluate(()=>window.sessionStorage.getItem('sibling:tab')),'keep')
@@ -98,12 +100,12 @@ try{
   },key)
   for(const [hash,name] of [['overview','Overview'],['library','Library'],['watchlist','Watchlist'],['insights','Insights']]){
     const clean=base+'?legacy='+hash
-    await legacy.goto(clean+'#'+hash)
+    await legacy.goto(clean+'#'+hash);await reconnect(legacy)
     await selected(legacy,name,clean)
     assert.deepEqual(await legacy.evaluate(()=>window.history.state),{sentinel:'legacy'})
     assert.deepEqual(await stored(legacy),raw)
   }
-  await legacy.goto(base+'?legacy=unknown#not-a-tab')
+  await legacy.goto(base+'?legacy=unknown#not-a-tab');await reconnect(legacy)
   await heading(legacy,'Overview').waitFor()
   await b(legacy,'Library').click()
   await selected(legacy,'Library',base+'?legacy=unknown')
@@ -111,12 +113,12 @@ try{
 
   // Invalid/blocked navigation storage never changes or invalidates library data.
   await page.evaluate(key=>window.sessionStorage.setItem(key,'not-a-tab'),key)
-  await page.reload();await selected(page,'Overview',url)
+  await page.reload();await reconnect(page);await selected(page,'Overview',url)
   await page.addInitScript(()=>Object.defineProperty(window,'sessionStorage',{get(){throw Error('blocked')}}))
-  await page.reload();await selected(page,'Overview',url)
+  await page.reload();await reconnect(page);await selected(page,'Overview',url)
   await b(page,'Library').click();await selected(page,'Library',url)
   assert.deepEqual(await stored(page),raw)
-  await page.reload();await selected(page,'Overview',url)
+  await page.reload();await reconnect(page);await selected(page,'Overview',url)
   await page.evaluate(()=>{window.location.hash='#watchlist'})
   await selected(page,'Watchlist',url)
   assert.deepEqual(await stored(page),raw)
@@ -126,7 +128,7 @@ try{
   const historyBlocked=await context.newPage()
   observe(historyBlocked)
   await historyBlocked.addInitScript(()=>{window.history.replaceState=()=>{throw Error('blocked')}})
-  await historyBlocked.goto(base+'#library')
+  await historyBlocked.goto(base+'#library');await reconnect(historyBlocked)
   await selected(historyBlocked,'Library',base+'#library')
   await b(historyBlocked,'Insights').click()
   await selected(historyBlocked,'Insights',base+'#library')

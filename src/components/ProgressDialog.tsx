@@ -6,27 +6,29 @@ import type { Title } from '../domain/document'
 export function ProgressDialog({ title, disabled, onSave, onClose, restoreFocus }: {
   title: Title
   disabled: boolean
-  onSave: (title: Title) => void
+  onSave: (title: Title) => Promise<boolean>
   onClose: () => void
   restoreFocus: () => void
 }) {
   const options = title.type === 'Series' ? episodeOptions(title) : []
   const [season, setSeason] = useState(options.length === 1 ? String(options[0]?.season) : '')
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
   const series = title.type === 'Series'
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault()
-    if (disabled) return
+    if (disabled || saving) return
+    setSaving(true)
     try {
-      onSave(series ? logEpisode(title, Number(season)) : markWatched(title))
-      onClose()
+      if (await onSave(series ? logEpisode(title, Number(season)) : markWatched(title))) onClose()
+      else setError('Progress was not saved to the file. Your selection is still here. Close this dialog to reconnect or recover the file before trying again.')
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not save progress.')
-    }
+    } finally { setSaving(false) }
   }
 
-  return <Dialog.Root open onOpenChange={open => { if (!open) onClose() }}>
+  return <Dialog.Root open onOpenChange={open => { if (!open && !saving) onClose() }}>
     <Dialog.Portal>
       <div className="editor-overlay" aria-hidden />
       <Dialog.Content className="editor-panel" onInteractOutside={event => event.preventDefault()}
@@ -39,7 +41,7 @@ export function ProgressDialog({ title, disabled, onSave, onClose, restoreFocus 
           <div className="editor-body">
             {series && <div className="editor-field editor-wide">
               <label htmlFor="progress-episode">Episode watched</label>
-              <select id="progress-episode" required value={season} onChange={event => setSeason(event.target.value)}>
+              <select id="progress-episode" disabled={saving} required value={season} onChange={event => setSeason(event.target.value)}>
                 {options.length > 1 && <option value="">Choose an episode</option>}
                 {options.map(option => <option key={option.season} value={option.season}>
                   Season {option.season}, episode {option.episode}
@@ -51,8 +53,8 @@ export function ProgressDialog({ title, disabled, onSave, onClose, restoreFocus 
           {error && <p role="alert" className="editor-error editor-action-error">{error}</p>}
           <footer className="editor-footer">
             <div className="editor-actions">
-              <Dialog.Close className="editor-secondary" type="button">Cancel</Dialog.Close>
-              <button className="primary" type="submit" disabled={disabled || (series && !season)}>
+              <Dialog.Close className="editor-secondary" disabled={saving} type="button">Cancel</Dialog.Close>
+              <button className="primary" type="submit" disabled={disabled || saving || (series && !season)}>
                 {series ? 'Save episode' : 'Confirm watched'}
               </button>
             </div>

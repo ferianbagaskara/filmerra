@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import v1 from './fixtures/legacy-v1.json'
 import fixture from '../example-filmerra-data.json'
 import {
-  ConflictError, MAX_BYTES, parseDocument, readCopy, readPrevious, writeCopy,
+  ConflictError, MAX_BYTES, parseDocument, readCopy, readPrevious, replaceCopy, writeCopy,
 } from '../src/storage/workingCopy'
 
 const initial = JSON.stringify(fixture)
@@ -212,4 +212,17 @@ test('a raw v2 file must still fit when numbers are serialized canonically', () 
   const nearLimit=smaller.replace('"notes":""','"notes":"'+'x'.repeat(MAX_BYTES-smaller.length)+'"')
   expect(new TextEncoder().encode(nearLimit).length).toBe(MAX_BYTES)
   expect(()=>parseDocument(nearLimit)).toThrow(/decoded library.*size limit/i)
+})
+
+
+test('explicit raw replacement preserves legacy bytes, backs up previous and fails closed on stale input', async () => {
+  const legacy = JSON.stringify(v1, null, 2) + ' \n'
+  await writeCopy(initial, null, false)
+  await replaceCopy(legacy, initial)
+  expect(await readCopy()).toBe(legacy)
+  expect(await readPrevious()).toBe(initial)
+  await expect(replaceCopy(replacement, initial)).rejects.toThrow(ConflictError)
+  await expect(replaceCopy('{bad', legacy)).rejects.toThrow()
+  expect(await readCopy()).toBe(legacy)
+  expect(await readPrevious()).toBe(initial)
 })

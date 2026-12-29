@@ -1,8 +1,8 @@
+import { installFilePicker, selectFile, openFixture, reconnect } from './native-file.mjs'
 /* global window, document, getComputedStyle, innerWidth, DOMException */
 import assert from 'node:assert/strict'
 import { log } from 'node:console'
 import { randomUUID } from 'node:crypto'
-import { Buffer } from 'node:buffer'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { env } from 'node:process'
 import { chromium } from 'playwright-core'
@@ -58,10 +58,11 @@ const compare = async () => page.evaluate(() => {
 })
 try {
   await mkdir('.local',{recursive:true})
+  await installFilePicker(page)
   await page.goto(base+'#overview')
-  await page.locator('input[type=file]').setInputFiles({name:'synthetic-design.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(doc))})
+  await selectFile(page,JSON.stringify(doc))
   await b('Open library').click()
-  await page.getByText('Saved in browser',{exact:true}).waitFor()
+  await page.getByText('Saved to file',{exact:true}).waitFor()
   await nav('Overview').click()
   await page.getByRole('heading',{name:'Recently added'}).waitFor()
   assert.equal(await page.getByRole('region',{name:'Recently added'}).locator('time').first().getAttribute('datetime'),'2026-12-22T00:00:00Z')
@@ -164,15 +165,17 @@ try {
         document.documentElement.scrollWidth<=innerWidth
     }), `The real unsaved-status header must fit at ${width}px`)
   }
-  await b('Retry save').click()
-  await page.getByText('Saved in browser',{exact:true}).waitFor()
+  assert.equal(await page.getByLabel('Notes',{exact:true}).inputValue(),'Synthetic QA failure')
+  await b('Close editor').click();await b('Discard changes').click()
+  await reconnect(page)
+  await page.getByText('Saved to file',{exact:true}).waitFor()
   assert.deepEqual(errors,[])
   const sample=await browser.newPage({viewport:{width:1440,height:900}})
-  await sample.goto(base);await b('Load example library',sample).click();await sample.getByText('Example library · synthetic records',{exact:true}).waitFor()
+  await installFilePicker(sample); await sample.goto(base);await openFixture(sample);await sample.getByText('Example library · synthetic records',{exact:true}).waitFor()
   assert.equal((await sample.locator('.overview-metrics').boundingBox()).y,128,'Sample label should not shift desktop cards')
   await sample.close()
   const touch=await browser.newPage({viewport:{width:1024,height:900},hasTouch:true})
-  await touch.goto(base);await b('Load example library',touch).click();await touch.getByRole('heading',{name:'Overview',exact:true}).waitFor()
+  await installFilePicker(touch); await touch.goto(base);await openFixture(touch);await touch.getByRole('heading',{name:'Overview',exact:true}).waitFor()
   assert(await touch.locator('nav button, .header-utilities button').evaluateAll(es=>es.every(e=>e.getBoundingClientRect().height>=44)))
   assert(await touch.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await touch.close()

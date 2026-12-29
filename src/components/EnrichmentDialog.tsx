@@ -14,6 +14,7 @@ type Props = {
   session: EnrichmentSession
   pendingNotice: string
   preparing: boolean
+  fileWritable: boolean
   preparationError: string
   onPendingActivityChange: (delta: 1 | -1) => void
   onValidate: () => Promise<void>
@@ -34,7 +35,7 @@ function diffValue(fill: ProposalReview['fills'][number]) {
   return fill.field === 'watchPriority' ? fill.value + ' — ' + priorityLabels[fill.value] : fill.value.join(', ')
 }
 
-export function EnrichmentDialog({doc, session, pendingNotice, preparing, preparationError, onPendingActivityChange, onValidate, onRefresh, onClose, restoreFocus, onApply}: Props) {
+export function EnrichmentDialog({doc, session, pendingNotice, preparing, fileWritable, preparationError, onPendingActivityChange, onValidate, onRefresh, onClose, restoreFocus, onApply}: Props) {
   const [step, setStep] = useState<'export' | 'import'>('export')
   const [pasted, setPasted] = useState('')
   const [reviewed, setReviewed] = useState<{raw: string; review: ProposalReview} | null>(null)
@@ -129,7 +130,7 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, prepar
   }
 
   async function apply() {
-    if (stale || !reviewed || !count) return
+    if (!fileWritable || stale || !reviewed || !count) return
     setReading(true)
     onPendingActivityChange(1)
     try {
@@ -151,7 +152,7 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, prepar
         </header>
         <div className="editor-body">
           <div className="editor-wide grid min-w-0 gap-4">
-          {stale ? <p role="alert">The library changed. Create a fresh export to continue.</p> :
+          {stale ? <p role="alert">{fileWritable ? 'The library changed. Create a fresh export to continue.' : 'File editing is paused. Close AI Sync and follow the recovery instructions before continuing.'}</p> :
           step === 'export' ? <>
             <h3 className="font-semibold">Export and prompt</h3>
             <p>{eligibleTitles.length} eligible {eligibleTitles.length === 1 ? 'title' : 'titles'} · {fieldCount} blank {fieldCount === 1 ? 'field' : 'fields'}</p>
@@ -225,7 +226,7 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, prepar
             </section>}
           </>}
           {!stale && <div>
-            <button className="editor-text-button" disabled={busy} onClick={() => {
+            <button className="editor-text-button" disabled={busy || !fileWritable} onClick={() => {
               if (window.confirm('Start a new export? Responses to the previous export will no longer be accepted.')) void onRefresh()
             }}>Start new export</button>
           </div>}
@@ -237,7 +238,7 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, prepar
         <footer className="editor-footer sync-footer">
           <Dialog.Close disabled={busy} className="editor-text-button">{fieldCount && !stale ? 'Cancel' : 'Close'}</Dialog.Close>
           <div className="editor-actions">
-            {stale ? <button disabled={busy} className="primary sync-secondary" onClick={() => {
+            {stale ? <button disabled={busy || !fileWritable} className="primary sync-secondary" onClick={() => {
               void onRefresh()
               heading.current?.focus()
             }}>Create fresh export</button> :
@@ -246,7 +247,7 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, prepar
               }}>Continue to import</button> : <>
                 <button className="editor-text-button sync-secondary" disabled={busy}
                   onClick={() => { setError(''); setStep('export') }}>Back to export</button>
-                <button className="primary sync-apply" disabled={busy || !count} onClick={() => void apply()}>Apply approved fills ({count})</button>
+                <button className="primary sync-apply" disabled={busy || !fileWritable || !count} onClick={() => void apply()}>Apply approved fills ({count})</button>
               </>}
           </div>
         </footer>

@@ -73,12 +73,11 @@ function LiveShell({ previewActive, enterDemo }: {
   const wasPreview = useRef(false)
   const switchHeading = useRef<HTMLHeadingElement>(null)
   const returnFocus = useRef(false)
-  const welcome = switching || (!doc && !library.dirty)
-  const recovery = library.dirty || !!library.candidate || phase === 'blocked' || phase === 'damaged'
-  const status = phase === 'stale' ? 'Browser conflict' : library.dirty ? 'Unsaved changes' : phase === 'blocked' ? 'Storage unavailable' :
-    phase === 'damaged' ? 'Copy unavailable' : phase === 'saving' ? 'Saving…' : phase === 'reading' ? 'Reading…' : library.fileStatus
-  const statusTone = library.dirty || phase === 'blocked' || phase === 'damaged' ? 'warning' :
-    library.busy ? 'pending' : library.diskMessage ? 'warning' : library.fileStatus === 'Saved to disk' ? 'saved' : 'local'
+  const welcome = switching || !library.linked
+  const recovery = !!library.diskMessage || library.dirty || !!library.candidate || phase === 'blocked' || phase === 'damaged'
+  const status = phase === 'stale' ? 'File disconnected' : phase === 'saving' ? 'Saving…' : phase === 'reading' ? 'Reading…' :
+    library.dirty ? 'Unsaved changes' : phase === 'blocked' ? 'Storage unavailable' : phase === 'damaged' ? 'Copy unavailable' : library.fileStatus
+  const statusTone = library.busy ? 'pending' : library.dirty || phase === 'blocked' || phase === 'damaged' ? 'warning' : library.diskMessage ? 'warning' : library.fileStatus === 'Saved to file' ? 'saved' : 'local'
   const fileMenu = doc && library.files && !recovery
   const demoBlocked = phase !== 'ready' || !!library.candidate || !!editor || library.dirty ||
     !!library.diskMessage || syncOpen || syncBusy || pendingSyncActivity > 0 ||
@@ -124,7 +123,7 @@ function LiveShell({ previewActive, enterDemo }: {
   }, [previewActive])
 
   function startSwitch() {
-    if (!doc || phase !== 'ready' || library.candidate || editor || syncBusy || syncOpen || syncActivity.current > 0) return
+    if (!doc || !library.canEdit || library.candidate || editor || syncBusy || syncOpen || syncActivity.current > 0) return
     library.dismissFiles()
     setSettingsOpen(false)
     returnFocus.current = true
@@ -145,7 +144,7 @@ function LiveShell({ previewActive, enterDemo }: {
   }
 
   async function prepareSync(fresh = false) {
-    if (!doc || phase !== 'ready' || library.candidate || editor || syncBusy || syncActivity.current > 0) return
+    if (!doc || !library.canEdit || library.candidate || editor || syncBusy || syncActivity.current > 0) return
     const operation = ++syncOperation.current
     setSyncBusy(true)
     setSyncError('')
@@ -173,7 +172,7 @@ function LiveShell({ previewActive, enterDemo }: {
   }
 
   async function validateSync() {
-    if (!doc || !enrichment) throw new Error('Reopen AI Sync to continue.')
+    if (!doc || !library.canEdit || !enrichment) throw new Error('Reopen AI Sync to continue.')
     await assertPendingEnrichment(doc, enrichment)
     if (latest.current.doc !== doc || latest.current.enrichment !== enrichment) {
       throw new Error('The library or pending export changed. Reopen AI Sync to continue.')
@@ -191,9 +190,7 @@ function LiveShell({ previewActive, enterDemo }: {
         {!welcome && <div className="relative" ref={fileArea}>
           <button ref={fileTrigger} aria-label="Files" aria-describedby="file-status-text" className="file-status" disabled={library.busy || library.dirty || !!library.candidate}
             onClick={() => { setSettingsOpen(false); library.toggleFiles() }} aria-expanded={!!fileMenu}>
-            <span className="file-dot" data-tone={statusTone} aria-hidden/><span id="file-status-text" aria-live="polite">{status === 'Saved in browser' ? <>
-              <span aria-hidden>Browser copy</span><span className="sr-only">{status}</span>
-            </> : status}</span><ChevronDown className="text-ink-muted shrink-0" size={16} strokeWidth={1.75} aria-hidden/>
+            <span className="file-dot" data-tone={statusTone} aria-hidden/><span id="file-status-text" aria-live="polite">{status}</span><ChevronDown className="text-ink-muted shrink-0" size={16} strokeWidth={1.75} aria-hidden/>
           </button>
           {fileMenu && <div className="header-menu file-menu"><FileMenu library={library} onSync={openSync} onSwitch={startSwitch} syncPending={syncBusy || pendingSyncActivity > 0}/></div>}
         </div>}
@@ -202,7 +199,7 @@ function LiveShell({ previewActive, enterDemo }: {
           setSettingsOpen(open)
         }} choose={(next: Theme) => { setTheme(next); setSaved(saveTheme(next)) }}/>
         {!welcome && doc && <button className="primary add-action" aria-label="Add title"
-          disabled={phase !== 'ready' || !!library.candidate}
+          disabled={!library.canEdit}
           onClick={() => library.setEditor('new')}><Plus size={16} strokeWidth={1.75} aria-hidden/>
           <span className="add-label">Add title</span></button>}
         </div>
@@ -215,14 +212,9 @@ function LiveShell({ previewActive, enterDemo }: {
         <h1 ref={heading} tabIndex={-1} aria-live="polite">{view.name}</h1>
         {library.sample && <p className="sample-label">Example library · synthetic records</p>}
       </div>
-      {phase === 'ready' && receipt && receipt.doc === doc && <p role="status">
-        {receipt.count} approved {receipt.count === 1 ? 'fill' : 'fills'} saved to the browser working copy.
+      {library.canEdit && receipt && receipt.doc === doc && <p role="status">
+        {receipt.count} approved {receipt.count === 1 ? 'fill' : 'fills'} saved to the linked JSON file.
       </p>}
-      {library.diskMessage && !recovery && !fileMenu && <section className="panel" role="alert">
-        <h2>Disk save needs attention</h2><p>{library.diskMessage}</p>
-        <div className="actions"><button className="primary" onClick={library.exportJSON}>Export JSON</button>
-          <button disabled={library.busy} onClick={library.retryDisk}>Retry disk save</button></div>
-      </section>}
       {recovery && <Files library={library}/>}
       {catalog ? <Library key={view.name + doc?.datasetId} library={library}
         watchlist={view.name === 'Watchlist'} onSync={openSync} onOpenLibrary={openLibrary}/> :
@@ -230,12 +222,13 @@ function LiveShell({ previewActive, enterDemo }: {
       (doc || phase === 'ready') && <Insights titles={doc?.titles} onOpenLibrary={openLibrary}/>}
     </main>}
     {editor && doc && <TitleEditor doc={doc} title={editor === 'new' ? undefined : editor}
+      saving={library.busy} saveNotice={library.diskMessage || library.message} savingDisabled={!library.canEdit}
       onClose={() => library.setEditor(null)} onSave={library.change} onDelete={library.change}/>}
     {syncBusy && !syncOpen && <p className="wrap" role="status">Preparing AI Sync…</p>}
     {syncError && !syncOpen && <p className="wrap" role="alert">{syncError}</p>}
     {syncOpen && doc && enrichment && <EnrichmentDialog key={enrichment.session.snapshot.exportId}
       doc={doc} session={enrichment.session} pendingNotice={enrichment.notice} onValidate={validateSync}
-      preparing={syncBusy} preparationError={syncError} onPendingActivityChange={trackSyncActivity}
+      preparing={syncBusy} fileWritable={library.canEdit} preparationError={syncError} onPendingActivityChange={trackSyncActivity}
       onClose={() => { ++syncOperation.current; setSyncBusy(false); setSyncOpen(false) }}
       onRefresh={() => prepareSync(true)}
       restoreFocus={() => {

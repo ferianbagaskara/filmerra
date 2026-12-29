@@ -1,3 +1,13 @@
+# File-only editing update · 29 December 2026
+
+Current storage contract supersedes historical browser-editing milestones below. Normal create/open/edit uses an actual writable JSON file. Existing browser data is retained as recovery-only, exact original and previous downloads remain available, and the demo is isolated/read-only. Refresh requires explicit reconnect. Pending AI metadata survives unchanged-file reopen; approved-fill success requires verified file save. Failed preflight preserves entered forms; failed file writes retain recovery and pause editing.
+
+Validation: clean lockfile install; typecheck, lint, 156 unit tests, 49 fixture checks, anti-slop and production build passed. All 14 production Chromium scripts passed, including native-like file flows, Chromium-backed file-byte verification, exact legacy recovery, file transfer into a clean profile, pending AI resume after browser restart, file-failure/retry, cross-tab conflicts and responsive light/dark layouts. The actual prior UX build (same tree as the previous main) upgraded in place without losing raw data or sibling storage. Dependency audit: zero known vulnerabilities. No dependency or schema change.
+
+Limits: native OS picker dialogs, physical mobile devices, Safari/Firefox and physical cloud-sync propagation remain manual checks. Existing file handles are session-only, so refresh deliberately requires reopening the JSON file. The optional historical pre-rebrand build scenario was adapted but not rerun because that build was not available; the actual immediately previous build and seeded v1 upgrade were verified.
+
+## Historical implementation ledger
+
 # Filmerra progress
 
 ## UX Comfort & Read-only Demo (2026-12-29)

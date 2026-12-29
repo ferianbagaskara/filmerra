@@ -9,9 +9,12 @@ import '../styles/editor.css'
 type EditorProps = {
   doc: FilmerraDocument
   title?: Title
-  onSave: (title: Title) => void
-  onDelete: (id: string) => void
+  onSave: (title: Title) => Promise<boolean>
+  onDelete: (id: string) => Promise<boolean>
   onClose: () => void
+  saveNotice?: string
+  savingDisabled?: boolean
+  saving?: boolean
 }
 
 type SeasonField = keyof SeasonProgress
@@ -166,7 +169,7 @@ function TagEditor({
   </div>
 }
 
-export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorProps) {
+export function TitleEditor({ doc, title, onSave, onDelete, onClose, saveNotice, savingDisabled, saving }: EditorProps) {
   const vocabularySuggestions = suggestedVocabularies(doc)
   const [initial] = useState(() => initialDraft(title))
   const [draft, setDraft] = useState(initial)
@@ -215,6 +218,7 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
   }
 
   function dismiss() {
+    if (saving) return
     const dirty = JSON.stringify(initial) !== JSON.stringify(draft) ||
       Object.values(pendingTags).some((tag) => tag !== '')
     if (!dirty) {
@@ -362,9 +366,9 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
     commit(() => onSave(candidate), 'The title could not be saved.')
   }
 
-  function commit(action: () => void, fallback: string) {
+  async function commit(action: () => Promise<boolean>, fallback: string) {
     try {
-      action()
+      if (!await action()) setActionError(fallback)
     } catch (error) {
       setActionError(error instanceof Error && error.message ? error.message : fallback)
     }
@@ -398,11 +402,11 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
               <Dialog.Title>{title ? 'Edit title' : 'Add title'}</Dialog.Title>
               <Dialog.Description>Title and media type are required.</Dialog.Description>
             </div>
-            <button type="button" className="editor-close" aria-label="Close editor" onClick={dismiss}>
+            <button type="button" className="editor-close" aria-label="Close editor" disabled={saving} onClick={dismiss}>
               <X size={16} strokeWidth={1.75} aria-hidden/>
             </button>
           </header>
-          <div className="editor-body">
+          <div className="editor-body" inert={saving}>
             {Object.keys(errors).length > 0 && <p className="editor-error editor-wide" ref={summary}
               role="alert" tabIndex={-1}>Check the highlighted fields.</p>}
             <Field name="title" label="Title" error={errors.title} wide>
@@ -494,13 +498,14 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
 
             </OptionalSection>
           </div>
-          {actionError && <p className="editor-error editor-action-error" role="alert">{actionError}</p>}
+          {saveNotice && <p role="alert" className="editor-error">{saveNotice} Your entered details remain here until you close this form.</p>}
+            {actionError && !saveNotice && <p className="editor-error editor-action-error" role="alert">{actionError}</p>}
           <footer className="editor-footer">
             {title && <button type="button" className="editor-text-button editor-destructive"
               onClick={() => confirmDeletion(title)}>Delete title</button>}
             <div className="editor-actions">
               <button type="button" className="editor-secondary" onClick={dismiss}>Cancel</button>
-              <button className="primary" type="submit">Save title</button>
+              <button className="primary" type="submit" disabled={savingDisabled}>Save title</button>
             </div>
           </footer>
         </form>

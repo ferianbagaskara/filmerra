@@ -1,6 +1,6 @@
 # Filmerra
 
-Filmerra helps you track the movies and series you want to watch, what you’re watching now, and what you’ve finished. It runs in your browser, with a durable browser copy and optional direct JSON file saving on supported browsers.
+Filmerra helps you track the movies and series you want to watch, what you’re watching now, and what you’ve finished. It runs in your browser and saves edits directly to a JSON file you choose. Emergency recovery is kept on the current device, not used as a separate editable library.
 
 ## What You Can Track
 
@@ -15,12 +15,12 @@ Filmerra helps you track the movies and series you want to watch, what you’re 
 
 Choose **Try demo** from the welcome or switch-library screen to explore the actual Overview, Library, Watchlist and Insights with synthetic titles. The preview is read-only, uses temporary display and filter settings, and does not open or save any real library, pending AI export or linked file. Refreshing the same tab keeps the preview isolated; use **Exit demo** to return.
 
-To practice adding or editing titles, choose **Load example library** when no library is open. This is a separate editable browser library. You can also download [example-filmerra-data.json](example-filmerra-data.json) and import it yourself; export your current library first.
+To practice editing, download [example-filmerra-data.json](example-filmerra-data.json), then use **Open existing file**. This edits your downloaded sample file; the demo itself is always read-only.
 
 ### 2. Start your own library
 
-- On a browser that supports direct file access, choose **Create new file** or **Open filmerra-data.json**. Direct saves update the selected file after each successful browser save. The file link is for this session; after reload Filmerra resumes your browser copy as **Saved in browser**. Reopen the file to reconnect explicitly.
-- To work in the browser only, choose **Create library** or **Import JSON as browser copy** (in other browsers, **Open filmerra-data.json** uses the file import flow). Review the preview and choose **Open library**.
+- Use a browser with direct file access, such as Chrome or Edge on a computer. Choose **Create new file** or **Open existing file**, review the preview, and choose **Open library**. A new-file action refuses any nonempty file, including whitespace-only content.
+- After refreshing or restarting, reopen your JSON file explicitly. Filmerra retains emergency recovery but does not resume editing a browser-only copy or request file permission automatically. Browsers without direct file access can use the read-only demo and download existing recovery data, but cannot edit.
 - Choose **Add title**, enter the title, media type, status and personal rating. Expand **Details & notes** or **Optional AI tags** if needed; series show their season progress. Select **Save title**. Use the file status pill to download a backup or choose **Close / Switch file** to open another library or save the current one to a new file.
 
 ### 3. Log your viewing progress
@@ -37,30 +37,35 @@ Watch priority is separate from personal rating: **P1 Must Watch**, **P2 High**,
 
 Use your own AI tool (LLM) to suggest values for blank **Watch priority**, **Category**, and **Watching experience** fields.
 
-1. Open **Files** and choose **AI Sync (Prompt & Merge)**, or expand **More filters** in Library and choose **AI Sync**. Use **Copy prompt + JSON** and paste it into your AI tool. You can also use **Copy prompt** and **Download enrichment JSON** separately. When the dialog says the export is saved, you may close it, refresh, or reopen the same browser later.
+1. Open **Files** and choose **AI Sync (Prompt & Merge)**, or expand **More filters** in Library and choose **AI Sync**. Use **Copy prompt + JSON** and paste it into your AI tool. You can also use **Copy prompt** and **Download enrichment JSON** separately. When the dialog says the export is saved, you may close it, refresh, or reopen the same browser later. After refresh, reopen the unchanged JSON file before continuing AI Sync.
 2. Choose **Continue to import**. Paste the model’s response into **Paste response JSON** and select **Review pasted JSON**, or use **Choose response file**.
 3. Check the suggestions you want to keep. Starter or existing labels are suggested by default. Approve any novel tags they need separately, then select **Apply approved fills**. Filmerra preserves existing values and rejects ambiguous or unsafe JSON before showing proposals.
 4. Keep the library unchanged until you import the response. Editing or replacing it invalidates the export, including changes in another tab. **Start new export** deliberately replaces the pending export and rejects older responses. Reopening AI Sync otherwise resumes the saved export.
 
-Only export identifiers and a library fingerprint are saved for resuming; prompts, responses and approvals are not stored. Review and approve the returned JSON each time. A storage warning means the export is available only on the current page, and applying still requires working browser storage. Clearing browser data, changing browser/profile/device, or using an older export whose session was already lost cannot be recovered by changing IDs in the response.
+Only export identifiers and a library fingerprint are saved for resuming; prompts, responses and approvals are not stored. Review and approve the returned JSON each time. A storage warning means the export is available only on the current page, and applying still requires working emergency recovery storage and a writable linked file. Successful approval is reported only after the file write is verified; a failed file write pauses editing and keeps the attempted change in recovery, without a success receipt. Clearing browser data, changing browser/profile/device, or using an older export whose session was already lost cannot be recovered by changing IDs in the response.
 
 ## Quick Tips
 
-- **Saved in browser** (compact **Browser copy**) means the library is saved in this browser (the menu displays the default backup name, `filmerra-data.json`); **Saved to disk** means the linked JSON file was written and verified. **Disk unsaved** means to keep or export the browser copy and check the file connection. **Browser conflict** means another tab may have changed the active browser copy, or storage could not be verified. Export this tab’s JSON if needed, then reopen the browser copy before editing or saving to disk again.
+- **Saved to file** means the linked JSON file matches the verified state. **Saving…** is still in progress. **Unsaved changes** or **File disconnected** means stop and follow the recovery instructions; it does not mean your file or another device is updated. A failed pre-save check keeps the submitted editor or progress form open so you can see your entered values.
 - In Library and Watchlist, search, media type and sort stay visible with the status or Include On Hold control. Expand **More filters** for rating, priority, category and watching experience; Library also includes missing-details and AI Sync controls. Selected filters remain shown when collapsed. **Clear filters** restores the default view.
 - Settings (gear button) switches between light and dark mode.
 - Use **Files** → **Download backup JSON** to back up your library. Keep a backup before switching browsers or devices, clearing browser data, or opening another library.
-- Choose **Files** → **Close / Switch file** to leave the library view. The saved browser copy is retained. **Resume current library** returns without modifying it; opening or creating a different library requires confirmation. **Recover previous copy** previews the most recently replaced browser copy. An older revision of the same library displays a warning; export the current copy before intentionally replacing it. Reloading resumes the validated browser copy and your last selected tab in the same browsing session. Tabs keep the clean app URL; old #library/#overview/#watchlist/#insights links still open the intended tab and are normalized without a reload.
+- Choose **Files** → **Close / Switch file** to open another file. **Resume current library** returns to a still-connected, verified file without writing. Opening different content requires confirmation and retains the previous exact recovery bytes. **Recover previous copy** is read-only: download it, then open the downloaded file if you want to edit it.
+- Existing browser-only drafts appear as **Recovery copy available**, not as saved files. Use **Download recovery JSON** or **Save recovery to new file** before switching. Invalid recovery remains available through **Download original**. Do not clear browser data until you have checked your saved file and backups.
+- A local file does **not** sync itself. To continue on another device, transfer the latest saved JSON or use the same cloud-synced file/folder and let your sync service finish first. Filmerra does not provide cloud sync. Avoid simultaneous edits on multiple devices.
+- Your selected tab is remembered for this browser session, separately from file data. Navigation keeps clean URLs; old #library/#overview/#watchlist/#insights links still select the intended tab after reconnecting.
 
 ## Privacy & Your Data
 
-Filmerra preserves a browser working copy and can update a linked JSON file when supported and explicitly selected. Imported files remain unchanged. Export JSON to back up or move your library, and reopen the direct file after a browser reload to reconnect it. Linked saves check exact browser and disk copies before writing, and recheck after saving. Two separate storage systems cannot guarantee an atomic write against simultaneous external changes; avoid editing the same library in multiple tabs or apps.
+Filmerra requires an explicitly selected writable JSON file for editing. It keeps a hidden emergency journal to protect against interrupted file writes, not a browser-only editing mode. Linked saves check exact recovery and disk baselines before writing, verify readback, and check the recovery journal again. Permission denial, conflicts, unavailable storage or failed verification block further edits until explicit reconnect or recovery. Filesystem and IndexedDB transactions are separate; they cannot guarantee one atomic write against simultaneous external changes. Avoid editing the same library in multiple tabs or apps.
+
+Reopening unchanged content does not rewrite the file, normalize legacy raw recovery bytes, or discard a valid pending AI export. Downloaded recovery preserves original bytes when no actual edit occurred. After a failed save, keep both your file and recovery until you have verified the result.
 
 Filmerra has no accounts or tracking and does not upload your library. With **AI Sync**, you choose what to share with an external AI service. The enrichment export can include title names, ratings, priorities, and tags. It omits notes, viewing progress, timestamps and archived historical values. Library and AI JSON inputs are limited to 10 MiB of UTF-8, with bounded nesting, no duplicate object members (including escaped duplicates), and no prototype-sensitive keys. Invalid or oversized files cannot replace your library; an unreadable original browser copy remains downloadable for recovery.
 
 ## Existing libraries
 
-Filmerra reads old schema v1 libraries and backups without removing recorded history. Old priority S–D maps to P1–P5; personal ratings are unchanged. Removed runtime and viewing-date values are retained under optional `legacy` metadata in version 2 backups. Opening an existing browser copy or disk file does not rewrite it just to upgrade; a later actual edit saves canonical v2. Confirmed imports preserve the previous browser copy for recovery. Keep an original v1 backup if you need an older app version, which cannot read v2 files. AI responses from the previous contract require a fresh export.
+Filmerra reads old schema v1 libraries and backups without removing recorded history. Old priority S–D maps to P1–P5; personal ratings are unchanged. Removed runtime and viewing-date values are retained under optional `legacy` metadata in version 2 backups. Reading existing recovery or opening a disk file does not rewrite it just to upgrade; a later actual edit saves canonical v2. Confirmed replacement preserves the previous exact raw recovery copy. Keep an original v1 backup if you need an older app version, which cannot read v2 files. AI responses from the previous contract require a fresh export.
 
 ## Run Locally
 

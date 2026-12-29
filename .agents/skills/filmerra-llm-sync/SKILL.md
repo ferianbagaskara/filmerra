@@ -13,7 +13,7 @@ Read PRD.md section 6 and inspect the current schema. Keep the enrichment contra
 - Ask the LLM for strict response JSON only, echoing contract identifiers and only proposed fields per stable ID. Uncertain values remain blank. No external API or automatic transfer.
 
 ## Resume
-- Follow the pending-export lifecycle in PRD section 6. Preserve one bounded versioned metadata ticket across dialog closure/reload/browser restart, and reconstruct only from the unchanged full canonical document. Keep prompts, snapshots, responses and approvals out of this ticket.
+- Follow the pending-export lifecycle in PRD section 6. Preserve one bounded versioned metadata ticket across dialog closure/reload/browser restart and explicit unchanged-file reconnect, and reconstruct only from the unchanged full canonical document. Keep prompts, snapshots, responses and approvals out of this ticket.
 - Revalidate the current durable ticket before copy/download, review and apply. Explicit new export supersedes older responses; committed library changes consume/invalidate the ticket through the same IndexedDB transaction. Keep exact active raw and current-ticket CAS at commit, including cross-tab races. Failed metadata persistence shows the in-page limitation; no bypass or incoming-ID rewrite.
 
 ## Import and diff
@@ -24,7 +24,7 @@ Read PRD.md section 6 and inspect the current schema. Keep the enrichment contra
 
 ## Commit
 - Recheck dataset, export/revision, ID and blank eligibility immediately before apply; stale data requires a fresh export. Revalidate proposed values and approvals.
-- Apply selected valid fills and approved vocabulary additions atomically through the normal domain mutation and local save contract. Preserve IDs, records, personal ratings/status/progress and all nonblank values. Never claim file saved before confirmed persistence.
+- Apply only while linked-file editing is available. Apply selected valid fills and approved vocabulary additions through the normal guarded journal + verified file-save contract. The journal transaction consumes the ticket atomically with its new revision; a later file failure must retain recovery and throw, never show a success receipt. Preserve IDs, records, personal ratings/status/progress and all nonblank values. Never claim file saved before confirmed persistence.
 
 ## Tests
 Use synthetic fixtures. Cover valid partial fill, existing value and immutable-field protection, unauthorized/malformed fields, duplicate/unknown IDs, wrong dataset/export/version, stale revisions and edits between preview/apply, independent vocabularies, starter label acceptance, declined/novel tag approval, selective approval, cancellation, zero changes, malformed/fenced JSON and save failure. Verify no forbidden mutation enters active document. Run project checks and an actual export → import → review → apply synthetic journey where possible.

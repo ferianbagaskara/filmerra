@@ -1,3 +1,4 @@
+import { installFilePicker, selectFile, reconnect } from './native-file.mjs'
 /* global window */
 import assert from 'node:assert/strict'
 import { log } from 'node:console'
@@ -18,11 +19,12 @@ try {
   server=await preview({...(baseline?{build:{outDir:baseline}}:{}),preview:{host,port:0}})
   const url=server.resolvedUrls.local[0]+'#library',page=await profile.newPage()
   const button=name=>page.getByRole('button',{name,exact:true})
-  const saved=(old=false)=>page.getByText(old ? 'Local draft' : 'Saved in browser',{exact:true}).first().waitFor()
+  const saved=(old=false)=>page.getByText(old ? 'Local draft' : 'Saved to file',{exact:true}).first().waitFor()
   const errors=[]
   page.on('pageerror',error=>errors.push(error.message))
+  await installFilePicker(profile)
   await page.goto(url)
-  await button('Create library').waitFor()
+  await button(baseline?'Create library':'Create new file').waitFor()
   const backup=async()=>{
     await button('Files').click()
     const pending=page.waitForEvent('download')
@@ -73,11 +75,15 @@ try {
     await server.close()
     server=await preview({preview:{host,port,strictPort:true}})
   }
-  await page.reload();await button('Edit Paper Observatory').waitFor();await saved()
+  await page.reload();
+  await page.getByRole('heading',{name:'Recovery copy available'}).waitFor()
+  assert.deepEqual(await stored(),{active:originalRaw,previous:priorRaw})
+  await selectFile(page,originalRaw);await button('Open library').click()
+  await button('Edit Paper Observatory').waitFor();await saved()
   assert.equal(page.url(),server.resolvedUrls.local[0])
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
   assert.deepEqual(await stored(),{active:originalRaw,previous:priorRaw})
-  assert.deepEqual(await backup(),expected)
+  assert.deepEqual(await backup(),v1) // unchanged legacy export is byte-faithful, not normalization
   await button('Edit Cloudline Station').click()
   const dialog=page.getByRole('dialog',{name:'Edit title'})
   await dialog.getByRole('button',{name:/^Optional AI tags/}).click()
@@ -94,11 +100,16 @@ try {
   assert.deepEqual(edited,{...expected,revision:v1.revision+1,updatedAt:edited.updatedAt,
     titles:[expected.titles[0],{...expected.titles[1],watchPriority:'P1',notes:'Synthetic edit after upgrade',updatedAt:edited.updatedAt}]})
   assert.equal((await stored()).previous,priorRaw)
-  await page.reload();await button('Edit Cloudline Station').waitFor()
+  await page.reload();await reconnect(page);await button('Edit Cloudline Station').waitFor()
   assert.deepEqual(await backup(),edited)
   await button('Files').click();await button('Close / Switch file').click();await button('Recover previous copy').click()
-  await button('Open library').click();await button('Edit Paper Observatory').waitFor();await saved()
-  assert.deepEqual(await backup(),expectedMigration(prior))
+  const recovering=page.waitForEvent('download')
+  await button('Download previous recovery JSON').click()
+  assert.equal(await readFile(await(await recovering).path(),'utf8'),priorRaw)
+  assert.deepEqual(await stored(),{active:JSON.stringify(edited),previous:priorRaw})
+  await button('Cancel').click()
+  await selectFile(page,priorRaw);await button('Open library').click();await saved()
+  assert.deepEqual(await backup(),prior)
   assert.deepEqual(JSON.parse((await stored()).previous),edited)
   assert.deepEqual(await page.evaluate(async()=>({
     preference:window.localStorage.getItem('synthetic-sibling'),

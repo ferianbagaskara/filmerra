@@ -1,7 +1,7 @@
+import { installFilePicker, selectFile, selectFixture, reconnect } from './native-file.mjs'
 import { switchTheme } from './theme.mjs'
 import assert from 'node:assert/strict'
 import { env } from 'node:process'
-import { Buffer } from 'node:buffer'
 import { mkdir, readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
@@ -23,7 +23,7 @@ page.on('request', request => {
 })
 const button = (name, target = page) => target.getByRole('button', {name, exact:true})
 const field = name => page.getByRole('dialog').getByLabel(name, {exact:true})
-const saved = () => page.getByText('Saved in browser', {exact:true}).first().waitFor()
+const saved = () => page.getByText('Saved to file', {exact:true}).first().waitFor()
 const download = async name => {
   const promise = page.waitForEvent('download')
   await button(name).click()
@@ -31,9 +31,10 @@ const download = async name => {
 }
 try {
   await mkdir('.local', {recursive:true})
+  await installFilePicker(context)
   await page.goto(url) // test legacy #library entry
   await page.waitForURL(server.resolvedUrls.local[0])
-  await button('Create library').click()
+  await button('Create new file').click()
   await saved()
   await button('Add title').click()
   await field('Title').fill('North Window')
@@ -64,7 +65,7 @@ try {
   await page.screenshot({path:'.local/editor-mobile.png'})
   await button('Save title').click()
   await saved()
-  await page.reload()
+  await page.reload(); await reconnect(page)
   await button('Edit High Tide').click()
   assert.equal(await field('Episodes watched').inputValue(),'3')
   await field('Episodes watched').fill('5')
@@ -84,7 +85,7 @@ try {
   assert(doc.vocabularies.categories.includes('Action'))
   assert(doc.vocabularies.watchingExperiences.includes('Slow-burn'))
   await button('Close / Switch file').click()
-  await page.locator('input[type=file]').setInputFiles('example-filmerra-data.json')
+  await selectFixture(page)
   await button('Open library').click()
   await button('Edit Paper Observatory').waitFor()
   await page.setViewportSize({width:1440,height:900})
@@ -92,14 +93,15 @@ try {
   await button('Files').click()
   await button('Close / Switch file').click()
   await button('Recover previous copy').click()
+  assert.deepEqual(JSON.parse(await download('Download previous recovery JSON')),doc)
+  await button('Cancel').click()
+  await selectFile(page,JSON.stringify(doc))
   await button('Open library').click()
   await button('Edit North Window').waitFor()
   await button('Files').click()
   assert.deepEqual(JSON.parse(await download('Download backup JSON')),doc)
   await button('Close / Switch file').click()
-  const upload = async json => page.locator('input[type=file]').setInputFiles({
-    name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(json),
-  })
+  const upload = json => selectFile(page,json)
   await upload(JSON.stringify({...doc,schemaVersion:3}))
   await page.getByText(/Invalid or unsupported/).waitFor()
   assert.deepEqual(JSON.parse(await download('Download backup JSON')),doc)
@@ -107,7 +109,7 @@ try {
   await button('Open library').click()
   await saved()
   const stale = await context.newPage()
-  await stale.goto(url)
+  await stale.goto(url); await reconnect(stale)
   await button('Edit North Window',stale).click()
   await stale.getByLabel('Title',{exact:true}).fill('Stale tab')
   await page.evaluate(() => {
@@ -122,13 +124,15 @@ try {
   await field('Title').fill('Fresh copy')
   await button('Save title').click()
   await page.getByText('Unsaved changes',{exact:true}).waitFor()
-  assert.match(await download('Export JSON'), /Fresh copy/)
-  await button('Retry save').click()
+  assert.equal(await field('Title').inputValue(),'Fresh copy')
+  await button('Close editor').click();await button('Discard changes').click()
+  await reconnect(page)
+  await button('Edit North Window').click();await field('Title').fill('Fresh copy');await button('Save title').click()
   await saved()
   await button('Save title',stale).click()
-  await stale.getByText('Another tab changed this library').waitFor()
+  await stale.getByRole('dialog').getByRole('alert').first().waitFor()
   await stale.close()
-  await page.reload()
+  await page.reload(); await reconnect(page)
   await button('Edit Fresh copy').waitFor()
   await switchTheme(page, 'dark')
   await page.setViewportSize({width:768,height:900})
@@ -169,13 +173,15 @@ try {
   await page.reload()
   assert.equal(await download('Download original'),'{broken')
   await button('Recover previous copy').click()
-  await button('Open library').click()
-  await button('Edit North Window').waitFor()
+  assert(await download('Download previous recovery JSON'))
+  await button('Cancel').click()
+  await reconnect(page)
+  await button('Edit Fresh copy').waitFor()
   await page.addInitScript(() => Object.defineProperty(window,'indexedDB',{get(){throw Error('blocked')}}))
   await page.reload()
-  await page.getByText('Browser storage unavailable').waitFor()
+  await page.getByText('Recovery storage unavailable').waitFor()
   await button('Retry opening').click()
-  await page.getByText('Browser storage unavailable').waitFor()
+  await page.getByText('Recovery storage unavailable').waitFor()
 } finally {
   await browser.close()
   server.httpServer.close()

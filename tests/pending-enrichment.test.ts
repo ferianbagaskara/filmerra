@@ -51,7 +51,7 @@ describe('resumable AI Sync metadata', () => {
     const pending = await openPendingEnrichment(doc, raw, null)
     const changedRaw = JSON.stringify(changed)
     await writeCopy(changedRaw, raw, true)
-    await expect(assertPendingEnrichment(doc, pending)).rejects.toThrow(/working copy changed/i)
+    await expect(assertPendingEnrichment(doc, pending)).rejects.toThrow(/recovery copy changed/i)
     const next = await openPendingEnrichment(changed, changedRaw, null)
     expect(next.session.snapshot.exportId).not.toBe(pending.session.snapshot.exportId)
     expect(() => reviewProposal(changed, next.session, response(pending.session))).toThrow(/different export/)
@@ -100,7 +100,7 @@ describe('resumable AI Sync metadata', () => {
   it('rejects a stale browser baseline before creating or resuming metadata', async () => {
     const next = JSON.stringify({...fixture, revision: fixture.revision + 1})
     await writeCopy(next, raw, false)
-    await expect(openPendingEnrichment(document(), raw, null)).rejects.toThrow(/working copy changed/)
+    await expect(openPendingEnrichment(document(), raw, null)).rejects.toThrow(/recovery copy changed/)
     expect(await readPendingExport(next)).toBeNull()
   })
 

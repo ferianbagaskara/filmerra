@@ -1,3 +1,4 @@
+import { installFilePicker, openFixture, reconnect } from './native-file.mjs'
 /* global window, document, indexedDB, sessionStorage, localStorage, IDBFactory, IDBObjectStore, KeyboardEvent, innerWidth, innerHeight, Blob, DOMException, Event, SubtleCrypto, Storage */
 import assert from 'node:assert/strict'
 import { log } from 'node:console'
@@ -18,7 +19,7 @@ const heading = (page,name) => page.getByRole('heading',{name,exact:true})
 const dialog = page => page.getByRole('dialog')
 const nav = (page,name) => button(page.getByRole('navigation',{name:'Main'}),name)
 const field = (page,name) => page.getByLabel(name,{exact:true})
-const saved = page => page.getByText('Saved in browser',{exact:true}).waitFor()
+const saved = page => page.getByText('Saved to file',{exact:true}).waitFor()
 
 async function makePage({width=1440,height=900,theme='light',setup}={}) {
   const ctx = await browser.newContext({viewport:{width,height},colorScheme:theme,acceptDownloads:true})
@@ -39,6 +40,7 @@ async function makePage({width=1440,height=900,theme='light',setup}={}) {
     IDBObjectStore.prototype.delete = function(...args) { window.uxWrites++; return originalDelete.apply(this,args) }
     document.addEventListener('securitypolicyviolation',error => window.uxCsp.push(error.violatedDirective))
   },{theme})
+  if (!setup?.fn.toString().includes('showOpenFilePicker')) await installFilePicker(ctx)
   if (setup) await ctx.addInitScript(setup.fn,setup.arg)
   const p = await ctx.newPage()
   p.on('pageerror',error=>errors.push(error.message))
@@ -73,7 +75,7 @@ async function gate(p) {
   await heading(p,'Close or switch library').waitFor()
 }
 async function load(p) {
-  await button(p,'Load example library').click()
+  await openFixture(p)
   await saved(p)
 }
 async function add(p,title) {
@@ -178,6 +180,7 @@ try {
     await checkDemo(p)
     assert.deepEqual(await io(p),{opens:0,writes:0})
     await button(p,'Exit demo').click()
+    await reconnect(p)
     await heading(p,'Library').waitFor()
     await button(p,'Edit Private synthetic title').waitFor()
     assert.deepEqual(await records(p),before)
@@ -199,11 +202,11 @@ try {
       Object.defineProperty(window,'showOpenFilePicker',{value:async()=>{window.uxDisk.opens++;return [handle]}})
       Object.defineProperty(window,'showSaveFilePicker',{value:async()=>handle})
     }}})
-    await button(p,'Open filmerra-data.json').click()
+    await button(p,'Open existing file').click()
     await heading(p,'Open synthetic-movies.json?').waitFor()
     assert.equal(await button(p,'Try demo').count(),0)
     await button(p,'Open library').click()
-    await p.getByText('Saved to disk',{exact:true}).waitFor()
+    await p.getByText('Saved to file',{exact:true}).waitFor()
     await gate(p)
     const savedRecords=await records(p), disk=await p.evaluate(()=>({...window.uxDisk})), before=await io(p)
     await button(p,'Try demo').click();await checkDemo(p)
@@ -212,7 +215,7 @@ try {
     assert.deepEqual(await p.evaluate(()=>window.uxDisk),disk)
     await button(p,'Exit demo').click()
     await button(p,'Resume current library').click()
-    await p.getByText('Saved to disk',{exact:true}).waitFor()
+    await p.getByText('Saved to file',{exact:true}).waitFor()
     assert.deepEqual(await records(p),savedRecords)
     assert.deepEqual(await p.evaluate(()=>window.uxDisk),disk)
     await p.evaluate(()=>{window.uxDisk.raw += ' '})
@@ -220,11 +223,11 @@ try {
     await button(p,'Edit Paper Observatory').click()
     await field(dialog(p),'Title').fill('Linked synthetic edit')
     await button(dialog(p),'Save title').click()
-    await p.getByText('Disk unsaved',{exact:true}).waitFor()
-    await gate(p)
-    assert.equal(await button(p,'Try demo').isDisabled(),true)
-    assert.equal(await button(p,'Download backup JSON').isVisible(),true)
-    assert.equal((await active(p)).titles[0].title,'Linked synthetic edit')
+    await dialog(p).getByRole('alert').waitFor()
+    assert.equal(await field(dialog(p),'Title').inputValue(),'Linked synthetic edit')
+    assert.equal(await button(p,'Try demo').count(),0)
+    assert.equal(await button(p,'Files').isDisabled(),true)
+    assert.equal((await active(p)).titles[0].title,'Paper Observatory')
     await ctx.close()
     done('native-handle mock preserved in retained tab; disk-unsaved state blocks demo and keeps backup')
   }
@@ -249,12 +252,16 @@ try {
       const e=new Event('beforeunload',{cancelable:true})
       window.dispatchEvent(e);return e.defaultPrevented
     }),true)
-    await button(p,'Retry save').click();await saved(p)
+    assert.equal(await field(dialog(p),'Title').inputValue(),'Unsaved synthetic title')
+    assert(!JSON.stringify(await active(p)).includes('Unsaved synthetic title'))
+    await button(p,'Close editor').click();await button(p,'Discard changes').click()
+    await reconnect(p)
+    await add(p,'Unsaved synthetic title')
     assert.equal((await active(p)).titles.at(-1).title,'Unsaved synthetic title')
     await gate(p)
     assert.equal(await button(p,'Try demo').isEnabled(),true)
     await ctx.close()
-    done('volatile failed draft cannot enter preview; unload and retry recovery unchanged')
+    done('failed journal write retains form, blocks preview and requires explicit reconnect')
   }
 
   {
@@ -262,7 +269,7 @@ try {
       Object.defineProperty(window,'showOpenFilePicker',{value:()=>new Promise(resolve=>{window.finishPicker=()=>resolve([])})})
       Object.defineProperty(window,'showSaveFilePicker',{value:async()=>{throw new DOMException('cancelled','AbortError')}})
     }}})
-    await button(p,'Open filmerra-data.json').click()
+    await button(p,'Open existing file').click()
     assert.equal(await button(p,'Try demo').isDisabled(),true)
     await p.evaluate(()=>window.finishPicker())
     await p.waitForFunction(()=>!document.getElementById('try-demo').disabled)
@@ -312,7 +319,7 @@ try {
     assert.equal(await p.locator('[data-demo-preview]').count(),0)
     await load(p)
     await ctx.close()
-    done('blocked session marker leaves actual library and editable sample untouched')
+    done('blocked session marker leaves actual file and recovery untouched')
   }
 
   {
@@ -330,14 +337,14 @@ try {
       }
       req.onerror=()=>reject(req.error)
     }),raw)
-    await p.reload();await saved(p);await gate(p)
+    await p.reload();await heading(p,'Recovery copy available').waitFor()
     const before=await records(p)
     assert.equal(before.active,raw);assert.equal(before.previous,raw)
     await button(p,'Try demo').click();await checkDemo(p)
     assert.deepEqual(await records(p),before)
     await p.reload();await checkDemo(p)
     assert.deepEqual(await io(p),{opens:0,writes:0})
-    await button(p,'Exit demo').click();await saved(p)
+    await button(p,'Exit demo').click();await heading(p,'Recovery copy available').waitFor()
     assert.deepEqual(await records(p),before)
     await ctx.close()
     done('legacy v1 raw active and recovery bytes remain unchanged through preview and hydration')

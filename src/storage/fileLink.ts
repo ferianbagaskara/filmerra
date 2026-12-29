@@ -72,8 +72,9 @@ async function assertBaseline(handle: FileHandleLike, baseline: string): Promise
   if (await readRaw(handle) !== baseline) throw new ConflictError()
 }
 
-export function verifyLinked(link: FileLink): Promise<void> {
-  return assertBaseline(link.handle, link.baseline)
+export async function verifyLinked(link: FileLink): Promise<void> {
+  await checkPermission(link.handle, false)
+  await assertBaseline(link.handle, link.baseline)
 }
 
 type VerifyWorkingCopy = () => Promise<void>
@@ -120,8 +121,9 @@ export async function pickOpen(): Promise<{ link: FileLink, doc: FilmerraDocumen
   return { link: { handle, baseline }, doc }
 }
 
-export async function pickNew(doc: FilmerraDocument, verifyCopy: VerifyWorkingCopy): Promise<FileLink | null> {
-  const raw = serialize(doc)
+export async function pickNew(doc: FilmerraDocument, verifyCopy: VerifyWorkingCopy, originalRaw?: string): Promise<FileLink | null> {
+  const raw = originalRaw ?? serialize(doc)
+  if (originalRaw !== undefined && JSON.stringify(parseDocument(originalRaw)) !== JSON.stringify(doc)) throw new Error('Recovery does not match this library.')
   const host = pickerHost()
   if (!host?.showSaveFilePicker) throw new Error('Direct file access is unavailable in this browser.')
   let handle: FileHandleLike

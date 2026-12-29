@@ -1,3 +1,4 @@
+import { installFilePicker, selectFile, reconnect } from './native-file.mjs'
 import { switchTheme } from './theme.mjs'
 /* global document, window, DOMException, innerWidth, innerHeight, navigator */
 import assert from 'node:assert/strict'
@@ -34,13 +35,14 @@ try {
     await target.getByRole('button', {name, exact: true}).click()
     return JSON.parse(await readFile(await (await event).path(), 'utf8'))
   }
-  const saved = target => target.getByText('Saved in browser', {exact:true}).waitFor()
+  const saved = target => target.getByText('Saved to file', {exact:true}).waitFor()
   const setFile = (input, name, raw) => input.setInputFiles({
     name, mimeType: 'application/json', buffer: Buffer.from(raw),
   })
+  await installFilePicker(page)
   await page.goto(base + '#library') // test legacy deep-link compatibility
   await page.waitForURL(base)
-  await setFile(page.locator('input[type=file]'), 'synthetic.json', JSON.stringify(fixture))
+  await selectFile(page, JSON.stringify(fixture))
   await button('Open library').click()
   await saved(page)
   await button('Files').click()
@@ -178,13 +180,24 @@ try {
   assert(await check('Paper Observatory · Watch priority').isChecked())
   assert(await check('Cloudline Station · Watching experience').isChecked())
   const second = await context.newPage()
-  await second.goto(base + '#library')
+  await second.goto(base + '#library'); await reconnect(second)
   await saved(second)
   await second.getByRole('button', {name:'Files', exact:true}).click()
   assert.deepEqual(await download(second, 'Download backup JSON'), fixture)
   await second.close()
+  // A failed journal write pauses editing. Reconnect unchanged file, resume the
+  // durable ticket, and explicitly review/approve again before applying.
+  await button('Cancel').click()
+  await reconnect(page)
+  await button('Files').click()
+  await button('AI Sync (Prompt & Merge)').click()
+  await button('Continue to import').click()
+  await setFile(dialog.locator('input[type=file]'), 'response.json', response)
+  await check('Paper Observatory · Watch priority').check()
+  await check('Cloudline Station · Watching experience').check()
+  await check('Approve watching experience tag Quiet').check()
   await button('Apply approved fills (2)').click()
-  await page.getByText('2 approved fills saved to the browser working copy.').waitFor()
+  await page.getByText('2 approved fills saved to the linked JSON file.').waitFor()
   await button('Files').click()
   const pending = await download(page, 'Download backup JSON')
   assert.deepEqual(pending, {
@@ -204,7 +217,7 @@ try {
   await dialog.getByRole('alert').getByText(/different export/).waitFor()
   await button('Cancel').click()
 
-  await page.reload()
+  await page.reload(); await reconnect(page)
   await saved(page)
   await button('Files').click()
   assert.deepEqual(await download(page, 'Download backup JSON'), pending)
@@ -218,13 +231,13 @@ try {
   }))
   await check('Cloudline Station · Category').check()
   const writer = await context.newPage()
-  await writer.goto(base + '#library')
+  await writer.goto(base + '#library'); await reconnect(writer)
   await writer.getByRole('button', {name: 'Edit Paper Observatory', exact: true}).click()
   await writer.getByLabel('Personal rating', {exact: true}).selectOption('B')
   await writer.getByRole('button', {name: 'Save title', exact: true}).click()
   await saved(writer)
   await button('Apply approved fills (1)').click()
-  await dialog.getByRole('alert').getByText(/browser working copy changed in another tab/).waitFor()
+  await dialog.getByRole('alert').getByText(/recovery copy changed in another tab/).waitFor()
   await writer.getByRole('button', {name: 'Files', exact: true}).click()
   const durable = await download(writer, 'Download backup JSON')
   assert.equal(durable.revision, pending.revision + 1)

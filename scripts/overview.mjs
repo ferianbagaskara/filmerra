@@ -1,7 +1,7 @@
+import { installFilePicker, selectFile, reconnect } from './native-file.mjs'
 import { switchTheme } from './theme.mjs'
 /* global document, innerWidth, window, DOMException */
 import assert from 'node:assert/strict'
-import { Buffer } from 'node:buffer'
 import { log } from 'node:console'
 import { mkdir, readFile } from 'node:fs/promises'
 import { env } from 'node:process'
@@ -31,7 +31,7 @@ try {
     if (!request.url().startsWith(base) && !request.url().startsWith('blob:')) errors.push(request.url())
   })
   const button = name => page.getByRole('button', { name, exact: true })
-  const saved = () => page.getByText('Saved in browser', { exact: true }).first().waitFor()
+  const saved = () => page.getByText('Saved to file', { exact: true }).first().waitFor()
   const seriesButton = button('Log episode · ' + series.title)
   const episodeDialog = page.getByRole('dialog', { name: 'Log episode' })
   const next = page.getByLabel('Episode watched')
@@ -43,8 +43,9 @@ try {
     return JSON.parse(await readFile(await (await download).path(), 'utf8'))
   }
 
+  await installFilePicker(page)
   await page.goto(base)
-  await button('Create library').click()
+  await button('Create new file').click()
   await saved()
   const insights = page.getByRole('button', { name: 'Insights', exact: true })
   await insights.focus()
@@ -53,9 +54,7 @@ try {
   await page.getByRole('button', { name: 'View library', exact: true }).click()
   await button('Files').click()
   await button('Close / Switch file').click()
-  await page.locator('input[type=file]').setInputFiles({
-    name: 'synthetic.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fixture)),
-  })
+  await selectFile(page, JSON.stringify(fixture))
   await button('Open library').click()
   await saved()
   await page.getByRole('button', { name: 'Overview', exact: true }).click()
@@ -107,17 +106,24 @@ try {
   })
   await button('Save episode').click()
   await page.getByText('Unsaved changes', { exact: true }).waitFor()
-  assert(await seriesButton.isDisabled())
-  const pending = await exportCopy('Export JSON')
+  assert(await button('Save episode').isDisabled())
+  await episodeDialog.getByRole('alert').waitFor()
+  assert.equal(await next.inputValue(),'3')
+  await button('Cancel').click()
+  assert.deepEqual(await exportCopy('Download recovery JSON'),fixture)
+  await reconnect(page)
+  await seriesButton.click();await next.selectOption('3');await button('Save episode').click()
+  await saved()
+  await button('Files').click()
+  const pending = await exportCopy()
+  await page.keyboard.press('Escape')
   assert.equal(pending.revision, fixture.revision + 1)
   assert.deepEqual(pending.titles[1].seasonProgress, [
     ...series.seasonProgress,
     { seasonNumber: 3, episodesWatched: 1, episodeCount: null },
   ])
   assert.equal(pending.titles[1].watchStatus, 'Watching')
-  await button('Retry save').click()
-  await saved()
-  await page.reload()
+  await page.reload(); await reconnect(page)
   await page.getByText('Season 3 · 1 episode watched', { exact: true }).waitFor()
   assert.deepEqual(await recent.locator('time').evaluateAll(nodes => nodes.map(node => node.dateTime)),addedOrder)
 
@@ -125,7 +131,7 @@ try {
   assert.equal(await page.getByRole('dialog').locator('input[type=date]').count(),0)
   await button('Confirm watched').click()
   await saved()
-  await page.reload()
+  await page.reload(); await reconnect(page)
   await recent.getByText(activeMovie.title).waitFor()
   assert.deepEqual(await recent.locator('time').evaluateAll(nodes => nodes.map(node => node.dateTime)),
     addedOrder)
