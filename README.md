@@ -19,7 +19,7 @@ To practice editing, download [example-filmerra-data.json](example-filmerra-data
 
 ### 2. Start your own library
 
-- Use a browser with direct file access, such as Chrome or Edge on a computer. Choose **Create new file** or **Open existing file**, review the preview, and choose **Open library**. A new-file action refuses any nonempty file, including whitespace-only content.
+- Use a browser with direct file access, such as Chrome or Edge on a computer. Choose **Open existing file** to reconnect an existing library, review the preview, and choose **Open library**; or choose **Create new file** to start a separate empty library. If this browser has a recovery copy, review and confirm the replacement before the new-file picker opens. The original JSON file is unchanged; the previous recovery retains the exact prior bytes. **Save recovery to new file** is different: it copies the existing library, not an empty one. Every new-file action refuses any nonempty file, including whitespace-only content. Unsupported browsers show the file actions disabled with guidance.
 - After refreshing or restarting, reopen your JSON file explicitly. Filmerra retains emergency recovery but does not resume editing a browser-only copy or request file permission automatically. Browsers without direct file access can use the read-only demo and download existing recovery data, but cannot edit.
 - Choose **Add title**, enter the title, media type, status and personal rating. Expand **Details & notes** or **Optional AI tags** if needed; series show their season progress. Select **Save title**. Use the file status pill to download a backup or choose **Close / Switch file** to open another library or save the current one to a new file.
 

@@ -177,12 +177,13 @@ export function useLibrary() {
     } finally { setPhase(previousPhase); operation.current = false }
   }
 
-  async function acceptLink(next: FilmerraDocument, link: FileLink, raw: string) {
+  async function acceptLink(next: FilmerraDocument, link: FileLink, raw: string, onRecoveryReplaced?: () => void) {
     await Promise.all([verifyLinked(link), assertCurrentCopy(base)])
     // Reconnecting the unchanged document is not a data edit. Preserve exact
     // legacy recovery bytes and the pending AI export identity without rewriting.
     if (!doc || JSON.stringify(next) !== JSON.stringify(doc)) {
       await replaceCopy(raw, base)
+      onRecoveryReplaced?.()
       setBase(raw)
       setDoc(next)
       // A successful journal replacement is a state transition even when the
@@ -195,17 +196,31 @@ export function useLibrary() {
     setDoc(next); setFileLink(link); setDiskMessage(''); setMessage(''); setCandidate(null); setFiles(false)
   }
 
-  async function createLinked() {
-    if (operation.current || busy || ['stale','conflict','failed'].includes(phase) || candidate || editor || !supportsFileLink()) return
+  // Fresh creation and saving a copy are different user intentions. Both
+  // share the existing empty-target, exact-baseline and verified-write gates.
+  async function createLinkedFile(fresh: boolean, approvedBase?: string | null): Promise<boolean> {
+    if (operation.current || busy || (phase !== 'ready' && phase !== 'damaged') || candidate || editor || !supportsFileLink()) return false
+    if (fresh && (approvedBase !== base || current.current.base !== base)) {
+      setMessage('The recovery copy changed. Review it before creating a new library.')
+      return false
+    }
     operation.current = true
     const previousPhase = phase
-    const next = doc ?? createDocument()
+    let validRecovery = previousPhase === 'ready'
     setMessage(''); setPhase('reading')
     try {
-      const original = doc && base !== null && JSON.stringify(parseDocument(base)) === JSON.stringify(doc) ? base : undefined
+      const next = fresh ? createDocument() : doc ?? createDocument()
+      // Save recovery / Save as preserves the original raw legacy bytes.
+      // Create new file always initializes a separate, empty dataset instead.
+      const original = !fresh && doc && base !== null && JSON.stringify(parseDocument(base)) === JSON.stringify(doc) ? base : undefined
       const link = await pickNew(next, () => assertCurrentCopy(base), original)
-      if (!link) return
-      await acceptLink(next, link, link.baseline)
+      if (!link) return false
+      // Fresh creation with prior recovery reaches here only after explicit
+      // confirmation. acceptLink retains exact previous bytes atomically and
+      // never connects editing until both stores are verified.
+      await acceptLink(next, link, link.baseline, () => { validRecovery = true })
+      validRecovery = true
+      return true
     } catch (error) {
       const nonempty = error instanceof Error && error.message.includes('already contains data')
       if (!nonempty) {
@@ -213,8 +228,11 @@ export function useLibrary() {
         setDiskMessage('File connection could not be verified. Reopen a file before editing; keep recovery until the saved result is checked.')
       }
       setMessage(nonempty ? 'Choose a new empty file; the selected file was not changed.'
-        : 'Could not complete a verified file connection. Keep your recovery copy. Check the chosen file before retrying; it may already contain the saved data.')
-    } finally { setPhase(previousPhase); operation.current = false }
+        : error instanceof BrowserCopyError || error instanceof ConflictError
+          ? 'The recovery copy changed or could not be verified. Editing is paused. Keep recovery and check the chosen file before retrying; it may already contain data.'
+          : 'Could not complete a verified file connection. Keep your recovery copy. Check the chosen file before retrying; it may already contain the saved data.')
+      return false
+    } finally { setPhase(validRecovery ? 'ready' : previousPhase); operation.current = false }
   }
 
   async function retryDisk() {
@@ -246,7 +264,9 @@ export function useLibrary() {
     change, enrich, preview,
     fileStatus: phase === 'saving' ? 'Saving…' : ['stale','conflict','failed'].includes(phase) ? 'File disconnected' : fileLink ? (diskMessage ? 'Unsaved changes' : 'Saved to file') : doc ? 'Recovery copy' : 'File disconnected',
     fileName: fileLink?.handle.name ?? 'filmerra-data.json', diskMessage, linked: !!fileLink,
-    directSupported: supportsFileLink(), openLinked, createLinked, retryDisk,
+    directSupported: supportsFileLink(), openLinked,
+    createLinked: () => createLinkedFile(false),
+    createFreshLinked: (approvedBase: string | null) => createLinkedFile(true, approvedBase), retryDisk,
     sample: doc?.datasetId === demo.datasetId,
     dismissFiles() { setFiles(false) },
     downloadPrevious: unreadable === null ? null : () => downloadJSON(unreadable,'filmerra-previous-recovery.json'),

@@ -67,7 +67,8 @@ button, .primary {
 button, .primary { border-radius: var(--erra-control-pill-radius); min-height: var(--control-size); min-width: var(--control-size) }
 button:where(:not(:disabled)):hover { @apply bg-subtle }
 button:disabled { @apply opacity-50 cursor-not-allowed }
-button:not(:disabled):active, a:active { text-decoration: underline; outline: 1px solid currentColor }
+/* Press feedback must not mimic keyboard focus or add a second perimeter. */
+button:not(:disabled):active, a:active { text-decoration: underline }
 .primary { @apply px-5 bg-cta-primary text-on-bright }
 .primary:where(:not(:disabled)):hover { @apply bg-cta-hover }
 nav {
@@ -115,7 +116,6 @@ nav button[aria-current] { @apply bg-pill-active text-pill-ink }
 .continue-meta { @apply text-xs font-normal text-ink-muted; line-height: 18px }
 .continue-footer { @apply flex justify-end border-t border-hairline pt-3 }
 .episode-meter { @apply block w-full mt-3; height: 6px }
-.continue-card .editor-secondary { @apply border-hairline bg-elevated }
 @media (width >= 60rem) {
   .panel, .records { @apply rounded-3xl }
   .overview-metrics { @apply grid-cols-4 }
@@ -165,7 +165,7 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
 .records th:last-child { width: 11% }
 .records tbody tr { @apply border-t border-hairline }
 .records button { @apply text-left rounded-lg justify-start w-full; overflow-wrap: anywhere }
-.records button:hover { @apply underline }
+.records button:not(:disabled):hover { @apply underline }
 .records .record-title { @apply flex-col items-start justify-center; gap: 2px }
 .record-title-name { @apply text-sm font-semibold; line-height: 20px }
 .records small { @apply block font-medium text-xs text-ink-muted }
@@ -189,7 +189,7 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
   @apply min-w-0 w-full bg-transparent text-ink-primary; min-height: var(--control-size);
 }
 .catalog-search input::placeholder { @apply text-ink-muted }
-.catalog-search:focus-within, .catalog-choice:focus-within {
+.catalog-search:has(input:focus-visible), .catalog-choice:has(select:focus-visible) {
   outline: var(--erra-control-focus-width) solid var(--erra-color-focus);
   outline-offset: var(--erra-control-focus-offset);
 }
@@ -365,7 +365,16 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
 .catalog-more svg { flex-shrink: 0 }
 
 /* Inline Library edits share the same explicit Edit action as Gimerra. */
-.records .record-edit { width: auto; min-height: 32px; gap: 6px; padding-inline: 8px; justify-content: center }
+.records .record-edit {
+  width: auto; min-height: 32px; gap: 6px; padding-inline: 8px; justify-content: center;
+  white-space: nowrap;
+  border: 1px solid var(--erra-color-control-border);
+  border-radius: var(--erra-control-input-radius);
+  background: var(--erra-color-surface);
+}
+.records .record-edit svg { flex-shrink: 0 }
+.records .record-edit:not(:disabled):hover { background: var(--erra-color-subtle) }
+.records .record-edit:disabled { opacity: .65 }
 .records .record-actions { text-align: right }
 .record-readonly { padding-block: 8px }
 /* A real native select with a deterministic, non-intercepting chevron.

@@ -101,7 +101,8 @@ try {
   })
   await unsupported.goto(base)
   await unsupported.getByText(/This browser cannot save directly/).waitFor()
-  for(const name of ['Create new file','Open existing file','Load example library','Add title']) assert.equal(await button(name,unsupported).count(),0)
+  for(const name of ['Create new file','Open existing file']) { assert(await button(name,unsupported).isVisible()); assert(await button(name,unsupported).isDisabled()) }
+  for(const name of ['Load example library','Add title']) assert.equal(await button(name,unsupported).count(),0)
   assert.equal(await unsupported.locator('input[type=file]').count(),0)
   await button('Try demo',unsupported).click()
   await unsupported.getByRole('heading',{name:'Read-only demo'}).waitFor()

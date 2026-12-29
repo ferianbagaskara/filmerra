@@ -109,6 +109,11 @@ try {
       assert(await noOverflow(p))
       const sizes=await p.locator('.inline-title-select,.record-edit').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().height))
       assert(sizes.every(h=>h>=(width<960?44:32)))
+      const editFits=await p.locator('.record-edit').evaluateAll(buttons=>buttons.every(button=>{
+        const box=button.getBoundingClientRect(),cell=button.closest('td').getBoundingClientRect()
+        return box.left>=cell.left && box.right<=cell.right && button.scrollWidth<=button.clientWidth
+      }))
+      assert(editFits,`${width}/${theme}: outlined Edit action remains inside its cell with no clipping`)
       // Use the actual loaded font, every option (including the longest), the
       // measured content box and the real arrow. No ellipsis or hidden text.
       const controls=await p.locator('.inline-title-select').evaluateAll(async selects=>{

@@ -123,6 +123,8 @@ body:has(.editor-overlay) { overflow: hidden }
   padding-inline: .875rem;
 }
 
+.editor-secondary:not(:disabled):hover { background: var(--erra-color-subtle) }
+
 .editor-text-button {
   padding-inline: .625rem;
 }
@@ -263,7 +265,7 @@ body:has(.editor-overlay) { overflow: hidden }
 .title-editor-panel { inline-size: min(var(--erra-layout-dialog-max-width), calc(100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right))); }
 .title-editor-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem }
 .editor-close { color: var(--color-ink-muted); flex-shrink: 0 }
-.editor-close:hover { color: var(--color-ink-primary) }
+.editor-close:not(:disabled):hover { color: var(--color-ink-primary) }
 @media (width < 34rem) {
   .title-editor-panel { inline-size: calc(100% - 1rem - env(safe-area-inset-left) - env(safe-area-inset-right)) }
 }
