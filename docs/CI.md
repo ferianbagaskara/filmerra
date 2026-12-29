@@ -49,7 +49,7 @@ builds a deliberately different baseline under `.local`, not another deployment.
 | --- | --- |
 | Finerra | Typecheck; quality/security/CSP/anti-slop lint; unit tests; build; all `verify:browser` suites (original, UX, file-only) |
 | Gimerra | Typecheck; ESLint; unit tests; JSON fixture; anti-slop; build; all `test:browser` suites (original, AI resume, UX, file-only, inline Library) |
-| Filmerra | Existing `verify` (typecheck, ESLint, unit, JSON fixtures, anti-slop, build), then all 15 `check:shell` scripts, including migration/upgrade, file safety and inline Library editing |
+| Filmerra | Offline `check:release` and `check:erra`; original `verify` (typecheck, ESLint, unit, JSON fixtures, anti-slop, build), then all 20 `check:shell` scripts including migration/upgrade, file safety, inline editing, border/welcome, independent profiles and large-library correctness |
 
 No existing test or safety assertion is removed. Run narrower existing commands
 while developing, then run the complete gate before asking to merge.
@@ -62,8 +62,10 @@ pretend to have tested every historical public release. Finerra's optional
 the retained **pre-file-only browser-editing build**, not today's PR base. Filmerra
 also retains its `FILMERRA_V1_DIST`, `FILMERRA_PRE_STANDARD_DIST`,
 `FILMERRA_PRE_SAFETY_DIST`, `FILMERRA_PRE_FILE_ONLY_DIST` and
-`FILMERRA_PRE_INLINE_DIST` options for the matching
-historical fixtures. Run applicable actual-old-build checks for storage/schema
+`FILMERRA_PRE_INLINE_DIST` options for the matching historical fixtures. Use
+`FILMERRA_PREVIOUS_DIST=/absolute/path/to/prior/dist node scripts/upgrade.mjs`
+for the exact preceding file-only production build; the earlier inline alias
+remains supported. Run applicable actual-old-build checks for storage/schema
 releases; never manufacture a passing baseline or remove these scripts.
 
 Browser tests use synthetic records and scripted handles. Native OS picker prompts,
@@ -90,10 +92,10 @@ rerun the original current-main push run; do not use a branch/manual run to depl
 Artifacts expire after one day. Before expiry a failed deployment can be rerun on
 its own; after expiry rerun **all jobs** to regenerate and reverify the artifact.
 
-## Maintainer: enable merge protection after the first green PR
+## Maintainer: confirm merge protection (owner-controlled)
 
-1. Publish this CI PR and wait for **CI / verify** to pass. Inspect the expanded
-   steps, including Chromium checks; `deploy` should be skipped on the PR.
+1. On any reviewed PR, wait for the latest **CI / verify** to pass. Inspect the
+   expanded steps, including Chromium checks; `deploy` should be skipped on the PR.
 2. In repository Settings, create/update a branch ruleset or protection for `main`:
    require a pull request and status checks before merging; select **`verify`**
    from GitHub Actions (displayed under workflow **CI**). Use the actual green check
@@ -107,8 +109,10 @@ its own; after expiry rerun **all jobs** to regenerate and reverify the artifact
 6. After merge, confirm the main push's `verify` and `deploy` both pass and open the
    existing Pages URL. Do not change Pages source, environment or secrets here.
 
-Until these settings are applied, CI reports failures but cannot prevent a maintainer
-from pushing/merging directly. This change intentionally does not apply protection,
-merge a PR, or change live Pages settings.
+Whether those protections are currently active must be checked in the repository settings.
+CI alone reports failures; it is not merge protection. This document and code do not alter
+owner settings, merge a PR, or change live Pages settings. See [RELEASE.md](RELEASE.md)
+for the release/version checklist and [RELIABILITY.md](RELIABILITY.md) for the
+production and manual device verification evidence.
 
 Reference: [GitHub Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).

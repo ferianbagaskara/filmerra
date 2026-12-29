@@ -9,7 +9,8 @@ import { chromium } from 'playwright-core'
 // also be supplied to verify the old hash-based navigation upgrade.
 const hashBaseline = env.FILMERRA_PRE_STANDARD_DIST
 const fileOnlyBaseline = env.FILMERRA_PRE_FILE_ONLY_DIST
-const inlineBaseline = env.FILMERRA_PRE_INLINE_DIST
+// General current file-only build option; retain the older inline-specific alias.
+const inlineBaseline = env.FILMERRA_PREVIOUS_DIST ?? env.FILMERRA_PRE_INLINE_DIST
 const previous = inlineBaseline ?? fileOnlyBaseline ?? env.FILMERRA_PRE_SAFETY_DIST ?? hashBaseline
 const outDir = previous ?? '.local/upgrade-baseline'
 if (!previous) await build({
