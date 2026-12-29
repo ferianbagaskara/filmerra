@@ -71,6 +71,10 @@ Filmerra has no accounts or tracking and does not upload your library. With **AI
 
 Filmerra reads old schema v1 libraries and backups without removing recorded history. Old priority S–D maps to P1–P5; personal ratings are unchanged. Removed runtime and viewing-date values are retained under optional `legacy` metadata in version 2 backups. Reading existing recovery or opening a disk file does not rewrite it just to upgrade; a later actual edit saves canonical v2. Confirmed replacement preserves the previous exact raw recovery copy. Keep an original v1 backup if you need an older app version, which cannot read v2 files. AI responses from the previous contract require a fresh export.
 
+## Shared design system
+
+Filmerra bundles the reviewed Erra Design System 1.0.0 token file locally, with its own lavender brand and movie/series workflows. The [design contract and adoption notes](DESIGN.md) document the pinned revision, verified geometry, and intentional adaptations. `npm run check:erra` detects accidental token changes without any network access.
+
 ## Run Locally
 
 Install the Node.js version in `.nvmrc`, then run these commands from the repository folder.

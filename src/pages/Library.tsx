@@ -1,6 +1,6 @@
 import type { LibraryViewState } from './libraryView'
 import { statuses, tiers, type Title } from '../domain/document'
-import { Pencil, Plus } from 'lucide-react'
+import { ChevronDown, Pencil, Plus } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type MouseEventHandler } from 'react'
 import { defaults, inWatchlist, inlineTitleChange, selectTitles, type InlineTitleField } from '../domain/catalog'
 import { CatalogControls } from '../components/CatalogControls'
@@ -118,12 +118,12 @@ export function Library({library:l, watchlist=false, onSync, onOpenLibrary}: {
         <td><span className="cell-label" aria-hidden>Category</span><Tags tags={t.category}/></td>
         <td><span className="cell-label" aria-hidden>Watching experience</span><Tags tags={t.watchingExperience}/></td>
         <td><span className="cell-label" aria-hidden>Status</span><div className="row-status">
-          {!watchlist && l.change ? <select className="inline-title-select" value={value(t, 'watchStatus')}
+          {!watchlist && l.change ? <div className="inline-title-choice"><select className="inline-title-select" value={value(t, 'watchStatus')}
             aria-label={'Status for ' + t.title} disabled={disabled}
             data-title-id={t.id} data-field="watchStatus"
             onChange={event => void update(t.id, 'watchStatus', event.target.value, event.currentTarget)}>
             {statuses.map(status => <option key={status} value={status}>{status}</option>)}
-          </select> : <StatusPill status={t.watchStatus}/>}
+          </select><ChevronDown aria-hidden className="inline-title-arrow" size={14}/></div> : <StatusPill status={t.watchStatus}/>}
           {watchlist && l.change && <button className="start-title" disabled={disabled}
             onClick={event => void update(t.id, 'watchStatus', 'Watching', event.currentTarget)}
             aria-label={(t.watchStatus === 'On Hold' ? 'Resume ' : 'Start watching ') + t.title}>
@@ -132,13 +132,13 @@ export function Library({library:l, watchlist=false, onSync, onOpenLibrary}: {
         </div></td>
         <td><span className="cell-label" aria-hidden>{watchlist ? 'Priority' : 'Rating'}</span>
           <div>{watchlist ? <TierBadge tier={t.watchPriority} priority/> : l.change ?
-            <select className="inline-title-select" value={value(t, 'myRating')}
+            <div className="inline-title-choice"><select className="inline-title-select" value={value(t, 'myRating')}
               aria-label={'Rating for ' + t.title} disabled={disabled}
               data-title-id={t.id} data-field="myRating"
               onChange={event => void update(t.id, 'myRating', event.target.value, event.currentTarget)}>
               <option value="">Unrated</option>
               {tiers.map(rating => <option key={rating} value={rating}>{rating}</option>)}
-            </select> : <TierBadge tier={t.myRating}/>}</div>
+            </select><ChevronDown aria-hidden className="inline-title-arrow" size={14}/></div> : <TierBadge tier={t.myRating}/>}</div>
         </td>
         {l.setEditor && <td className="record-actions"><button className="record-edit" type="button"
           disabled={disabled} aria-label={'Edit ' + t.title} aria-describedby={'title-details-' + t.id}

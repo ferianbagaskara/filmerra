@@ -9,8 +9,8 @@ body:has(.editor-overlay) { overflow: hidden }
 }
 
 .editor-panel {
-  --editor-danger: #9f1239;
-  --editor-control-border: #8b929e;
+  --editor-danger: var(--erra-color-danger);
+  --editor-control-border: var(--erra-color-control-border);
   position: fixed;
   z-index: 31;
   inset-block-start: calc(50% + (env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2);
@@ -18,19 +18,14 @@ body:has(.editor-overlay) { overflow: hidden }
   translate: -50% -50%;
   display: flex;
   flex-direction: column;
-  inline-size: min(35rem, calc(100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  inline-size: min(var(--erra-layout-dialog-max-width), calc(100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right)));
   max-block-size: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow: hidden;
   color: var(--color-ink-primary);
   background: var(--color-elevated);
   border: 1px solid var(--color-hairline);
-  border-radius: 24px;
+  border-radius: var(--erra-layout-card-radius-desktop);
   overflow-wrap: anywhere;
-}
-
-[data-theme=dark] .editor-panel {
-  --editor-danger: #fecdd3;
-  --editor-control-border: #7b8494;
 }
 
 .editor-form {
@@ -46,7 +41,7 @@ body:has(.editor-overlay) { overflow: hidden }
 
 .editor-header h2 {
   font-size: 1.125rem;
-  font-weight: 700;
+  font-weight: var(--erra-typography-weight-bold);
 }
 
 .editor-header p {
@@ -81,7 +76,7 @@ body:has(.editor-overlay) { overflow: hidden }
 .editor-field label {
   align-self: end;
   font-size: .8125rem;
-  font-weight: 600;
+  font-weight: var(--erra-typography-weight-semibold);
 }
 
 .editor-field :is(input, select, textarea) {
@@ -92,7 +87,7 @@ body:has(.editor-overlay) { overflow: hidden }
   color: var(--color-ink-primary);
   background: var(--color-surface);
   border: 1px solid var(--editor-control-border);
-  border-radius: 12px;
+  border-radius: var(--erra-control-input-radius);
 }
 
 .editor-field select {
@@ -123,7 +118,7 @@ body:has(.editor-overlay) { overflow: hidden }
 }
 
 .editor-secondary {
-  border: 1px solid var(--color-hairline);
+  border: 1px solid var(--erra-color-control-border);
   background: var(--color-elevated);
   padding-inline: .875rem;
 }
@@ -178,13 +173,13 @@ body:has(.editor-overlay) { overflow: hidden }
 }
 
 .editor-season-header h3 {
-  font-weight: 600;
+  font-weight: var(--erra-typography-weight-semibold);
 }
 
 .editor-season {
   min-inline-size: 0;
   border: 1px solid var(--color-hairline);
-  border-radius: 12px;
+  border-radius: var(--erra-control-input-radius);
   padding: .75rem;
 }
 
@@ -232,7 +227,7 @@ body:has(.editor-overlay) { overflow: hidden }
 
 @media (width < 34rem) {
   .editor-panel {
-    border-radius: 16px;
+    border-radius: var(--erra-layout-card-radius-mobile);
     inline-size: calc(100% - 1rem - env(safe-area-inset-left) - env(safe-area-inset-right));
     max-block-size: calc(100dvh - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   }
@@ -255,7 +250,7 @@ body:has(.editor-overlay) { overflow: hidden }
   .sync-footer .sync-apply { grid-column: 1 / -1 }
 
   .editor-field :is(input, select, textarea) {
-    font-size: 1rem;
+    font-size: var(--erra-typography-mobile-input-size);
   }
 }
 
@@ -265,7 +260,7 @@ body:has(.editor-overlay) { overflow: hidden }
   }
 }
 
-.title-editor-panel { inline-size: min(35rem, calc(100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right))); }
+.title-editor-panel { inline-size: min(var(--erra-layout-dialog-max-width), calc(100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right))); }
 .title-editor-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem }
 .editor-close { color: var(--color-ink-muted); flex-shrink: 0 }
 .editor-close:hover { color: var(--color-ink-primary) }
@@ -273,16 +268,16 @@ body:has(.editor-overlay) { overflow: hidden }
   .title-editor-panel { inline-size: calc(100% - 1rem - env(safe-area-inset-left) - env(safe-area-inset-right)) }
 }
 
-@media (pointer: coarse) {
-  .editor-field :is(input, select, textarea) { font-size: 16px }
+@media (width < 60rem), (pointer: coarse) {
+  .editor-field :is(input, select, textarea) { font-size: var(--erra-typography-mobile-input-size) }
 }
 
 .editor-help { color: var(--color-ink-muted); font-size: .75rem; line-height: 1.5; }
-.editor-optional { min-inline-size: 0; border: 1px solid var(--color-hairline); border-radius: 16px; background: var(--color-surface); }
-.editor-disclosure { inline-size: 100%; min-block-size: var(--control-size); border-radius: 16px; display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .75rem 1rem; }
+.editor-optional { min-inline-size: 0; border: 1px solid var(--color-hairline); border-radius: var(--erra-layout-card-radius-mobile); background: var(--color-surface); }
+.editor-disclosure { inline-size: 100%; min-block-size: var(--control-size); border-radius: var(--erra-layout-card-radius-mobile); display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .75rem 1rem; }
 .editor-disclosure > span { display: grid; gap: .25rem; }
-.editor-disclosure > span > strong { font-size: .8125rem; font-weight: 600; }
-.editor-disclosure > span > span { font-size: .75rem; font-weight: 400; color: var(--color-ink-muted); overflow-wrap: anywhere; }
+.editor-disclosure > span > strong { font-size: .8125rem; font-weight: var(--erra-typography-weight-semibold); }
+.editor-disclosure > span > span { font-size: .75rem; font-weight: var(--erra-typography-weight-regular); color: var(--color-ink-muted); overflow-wrap: anywhere; }
 .editor-disclosure svg { flex-shrink: 0; color: var(--color-ink-muted); }
 .editor-optional-body { border-block-start: 1px solid var(--color-hairline); padding: .875rem; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .75rem 1rem; }
 .editor-optional-body[hidden] { display: none; }
