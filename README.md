@@ -90,4 +90,6 @@ See the [developer notes](docs/DEVELOPMENT.md) for verification, migration, and 
 
 ## CI and releases
 
+See the [release checklist](docs/RELEASE.md), [changelog](CHANGELOG.md), and [reliability and device checks](docs/RELIABILITY.md). The application version is recorded in `package.json`; JSON schema and Erra design-token versions are separate.
+
 The shared [Erra CI contract](docs/CI.md) covers the pinned toolchain, full local gate, pull-request checks, and main-only Pages deployment. Run `npm run verify:ci` after the documented setup. Required checks must still be enabled in repository settings by a maintainer.
