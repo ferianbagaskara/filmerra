@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { clearViewFragment, currentView, legacyView, rememberView, views, type ViewName } from './views'
 
-export function useView() {
+export function useView(active = true) {
   const [view, setView] = useState(() => currentView(location.hash))
   const navigate = useCallback((name: ViewName) => {
     const next = views.find(item => item.name === name)
@@ -13,6 +13,7 @@ export function useView() {
   }, [])
 
   useEffect(() => {
+    if (!active) return
     function acceptLegacyRoute() {
       const next = legacyView(location.hash)
       if (next) navigate(next.name)
@@ -20,7 +21,7 @@ export function useView() {
     acceptLegacyRoute()
     window.addEventListener('hashchange', acceptLegacyRoute)
     return () => window.removeEventListener('hashchange', acceptLegacyRoute)
-  }, [navigate])
+  }, [navigate, active])
 
   return {view, navigate}
 }

@@ -19,3 +19,5 @@ Done when the primary task is clear at a glance, no decorative controls exist, a
 For current tracking UI: preserve Erra geometry, no runtime/date entry, distinct S–D rating and P1–P5 priority controls, factual Recently added and Watchlist metrics, and explicit unknown-season-count coverage in Insights. No decorative or fabricated time charts.
 
 Erra Standard: container 1200px including 24/16px gutters, 82/76px header, 50px desktop / 62px mobile dock, 40/44px controls, 20px/600 heading, 30/24px KPI, 24/16 radius and 20/16 padding, 16px gaps, centered 560px welcome and standard modal. Use actual button cursor/focus, clean tab URLs and responsive safe-area bounds. Verify 320px through 1440px, short/zoomed windows, actual long error/file status, and no clipped dialog or menu actions.
+
+Comfort: share actual view/navigation geometry in the read-only demo, omit unavailable mutation controls, distinguish editable example, show active advanced filter labels/counts even collapsed, keep title-editor values and reveal invalid fields, and preserve compact Browser copy status with truthful full description.

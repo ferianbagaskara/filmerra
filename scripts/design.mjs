@@ -61,7 +61,7 @@ try {
   await page.goto(base+'#overview')
   await page.locator('input[type=file]').setInputFiles({name:'synthetic-design.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(doc))})
   await b('Open library').click()
-  await page.getByText('Local draft',{exact:true}).waitFor()
+  await page.getByText('Saved in browser',{exact:true}).waitFor()
   await nav('Overview').click()
   await page.getByRole('heading',{name:'Recently added'}).waitFor()
   assert.equal(await page.getByRole('region',{name:'Recently added'}).locator('time').first().getAttribute('datetime'),'2026-12-22T00:00:00Z')
@@ -146,6 +146,7 @@ try {
   await page.keyboard.press('Escape')
   await nav('Library').click()
   await b('Edit Paper Observatory').click()
+  await page.getByRole('button',{name:/^Details & notes/}).click()
   await page.getByLabel('Notes',{exact:true}).fill('Synthetic QA failure')
   await page.evaluate(() => {
     const proto = window.IDBObjectStore.prototype
@@ -164,7 +165,7 @@ try {
     }), `The real unsaved-status header must fit at ${width}px`)
   }
   await b('Retry save').click()
-  await page.getByText('Local draft',{exact:true}).waitFor()
+  await page.getByText('Saved in browser',{exact:true}).waitFor()
   assert.deepEqual(errors,[])
   const sample=await browser.newPage({viewport:{width:1440,height:900}})
   await sample.goto(base);await b('Load example library',sample).click();await sample.getByText('Example library · synthetic records',{exact:true}).waitFor()

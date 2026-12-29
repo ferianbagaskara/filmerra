@@ -60,7 +60,7 @@ export function Insights({ titles, onOpenLibrary }: { titles: readonly Title[] |
       <section className="panel" aria-labelledby="insights-ratings">
         <h2 id="insights-ratings">Personal ratings</h2>
         <p>{stats.rated} of {stats.total} titles rated</p>
-        {stats.rated === 0 ? <p>No personal ratings recorded.</p> :
+        {stats.rated === 0 ? <p>No personal ratings recorded. Rate a title from S (best) to D (lowest) in Library.</p> :
           <CountBars rows={tiers.map(label => ({ label, count: stats.ratingCounts[label] }))} max={stats.rated} semantic="rating" />}
       </section>
     </div>
@@ -68,13 +68,13 @@ export function Insights({ titles, onOpenLibrary }: { titles: readonly Title[] |
       <section className="panel" aria-labelledby="insights-priority">
         <h2 id="insights-priority">Watchlist priorities</h2>
         <p>{stats.watchlistTotal} not started {stats.watchlistTotal === 1 ? 'title' : 'titles'} · P1 is highest</p>
-        {stats.watchlistTotal === 0 ? <p>No titles on the default watchlist.</p> :
+        {stats.watchlistTotal === 0 ? <p>No titles marked Not Started. Add titles or change their status in Library.</p> :
           <CountBars rows={[...priorities, 'Unassigned' as const].map(label => ({label, count: stats.priorityCounts[label]}))}
             max={stats.watchlistTotal} semantic="priority" />}
       </section>
       <section className="panel" aria-labelledby="insights-series">
         <h2 id="insights-series">Series progress</h2>
-        {stats.seriesProgress.rate === null ? <p>No tracked seasons with a known episode count.</p> : <>
+        {stats.seriesProgress.rate === null ? <p>No tracked seasons with a known episode count. Enter a season total when you know it.</p> : <>
           <p><strong className="insight-rate">{percent.format(stats.seriesProgress.rate)}</strong> watched ·{' '}
             {number.format(stats.seriesProgress.watchedEpisodes)} of {number.format(stats.seriesProgress.totalEpisodes)} known episodes</p>
           <CountBars rows={[{label: 'Watched', count: stats.seriesProgress.watchedEpisodes},
@@ -88,7 +88,7 @@ export function Insights({ titles, onOpenLibrary }: { titles: readonly Title[] |
     </div>
     <section className="panel" aria-labelledby="insights-taste">
       <h2 id="insights-taste">Taste profile</h2>
-      {stats.favorites === 0 ? <p>No titles rated S or A yet.</p> : <>
+      {stats.favorites === 0 ? <p>No favorites yet. Rate titles S or A to see your most enjoyed categories and watching experiences.</p> : <>
         <p>{stats.favorites} {stats.favorites === 1 ? 'title' : 'titles'} rated S or A.
           Each list shows up to five tags. A title can count toward multiple tags.</p>
         <div className="mt-4 grid gap-4 md:grid-cols-2">

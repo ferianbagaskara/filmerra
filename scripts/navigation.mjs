@@ -38,11 +38,11 @@ try{
   observe(page)
   const url=base+'?nav-test=1'
   await page.goto(url+'#library')
-  await heading(page,'Your local-first movie and series library').waitFor()
+  await heading(page,'Your movie and series library').waitFor()
   await page.waitForURL(url)
   await b(page,'Load example library').click()
   await selected(page,'Library',url)
-  await page.getByText('Local draft',{exact:true}).waitFor()
+  await page.getByText('Saved in browser',{exact:true}).waitFor()
   const raw=await stored(page)
   assert.deepEqual(JSON.parse(raw.active),fixture)
   await page.evaluate(()=>{

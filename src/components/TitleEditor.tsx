@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import { X } from 'lucide-react'
+import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, InputHTMLAttributes, ReactNode } from 'react'
 import { comparisonKey, hasDuplicateTitle, priorities, priorityLabels, statuses, suggestedVocabularies, tiers, titleSchema } from '../domain/document'
@@ -76,11 +76,12 @@ type Draft = ReturnType<typeof initialDraft>
 type FieldBindings = { id: string; name: string; 'aria-invalid'?: true; 'aria-describedby'?: string }
 
 function Field({
-  name, label, error, children, wide,
+  name, label, error, help, children, wide,
 }: {
   name: string
   label: string
   error?: string
+  help?: string
   children: (bindings: FieldBindings) => ReactNode
   wide?: boolean
 }) {
@@ -91,9 +92,10 @@ function Field({
       id,
       name,
       'aria-invalid': error ? true : undefined,
-      'aria-describedby': error ? id + '-error' : undefined,
+      'aria-describedby': [error && id + '-error', help && id + '-help'].filter(Boolean).join(' ') || undefined,
     })}
     {error && <p className="editor-error" id={id + '-error'}>{error}</p>}
+    {help && <p className="editor-help" id={id + '-help'}>{help}</p>}
   </div>
 }
 
@@ -103,6 +105,23 @@ function TextField({
   return <Field name={name} label={label} error={error} wide={wide}>
     {(bindings) => <input {...input} {...bindings} />}
   </Field>
+}
+
+function OptionalSection({ label, summary, open, setOpen, children }: {
+  label: string; summary: string; open: boolean; setOpen: (open: boolean) => void; children: ReactNode
+}) {
+  const id = useId()
+  return <section className="editor-wide editor-optional">
+    <button type="button" className="editor-disclosure" aria-expanded={open} aria-controls={id}
+      onClick={() => setOpen(!open)}>
+      <span className="min-w-0 text-start">
+        <strong>{label}</strong>
+        <span>{summary}</span>
+      </span>
+      {open ? <ChevronUp size={16} aria-hidden/> : <ChevronDown size={16} aria-hidden/>}
+    </button>
+    <div id={id} hidden={!open} className="editor-optional-body">{children}</div>
+  </section>
 }
 
 function TagEditor({
@@ -151,6 +170,8 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
   const vocabularySuggestions = suggestedVocabularies(doc)
   const [initial] = useState(() => initialDraft(title))
   const [draft, setDraft] = useState(initial)
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const [tagsOpen, setTagsOpen] = useState(false)
   const [pendingTags, setPendingTags] = useState({ category: '', watchingExperience: '' })
   const [errors, setErrors] = useState<Errors>({})
   const [actionError, setActionError] = useState('')
@@ -310,12 +331,17 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
     })
     if (!result.success) {
       for (const issue of result.error.issues) {
-        const name = issue.path.join('.')
+        const path = issue.path.join('.')
+        const name = path.startsWith('category.') ? 'category' : path.startsWith('watchingExperience.') ? 'watchingExperience' : path
         issues[name] ??= fieldError(name, issue.code, issue.message)
       }
     }
     const invalid = Object.keys(issues)
     if (invalid.length > 0 || !result.success) {
+      // Collapsed inputs remain mounted so badInput and draft values survive.
+      // Open any section containing an error before the layout focus effect.
+      if (invalid.some(name => name === 'releaseYear' || name === 'notes')) setDetailsOpen(true)
+      if (invalid.some(name => name === 'watchPriority' || name.startsWith('category') || name.startsWith('watchingExperience'))) setTagsOpen(true)
       errorFocus.current = invalid[0] ?? ''
       setErrors(issues)
       return
@@ -390,13 +416,17 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
                 <option>Series</option>
               </select>}
             </Field>
-            <TextField name="releaseYear" label="Release year" type="number" min={1}
-              error={errors.releaseYear} value={draft.releaseYear}
-              onChange={(event) => change('releaseYear', event.target.value)} />
             <Field name="watchStatus" label="Watch status" error={errors.watchStatus}>
               {(bindings) => <select {...bindings} value={draft.watchStatus}
                 onChange={(event) => change('watchStatus', event.target.value as Title['watchStatus'])}>
                 {statuses.map((status) => <option key={status}>{status}</option>)}
+              </select>}
+            </Field>
+            <Field name="myRating" label="Personal rating" error={errors.myRating} help="Your enjoyment rating: S is best, D is lowest.">
+              {(bindings) => <select {...bindings} value={draft.myRating}
+                onChange={(event) => change('myRating', event.target.value as Draft['myRating'])}>
+                <option value="">Unrated</option>
+                {tiers.map((tier) => <option key={tier} value={tier}>{tier} — {ratingLabels[tier]}</option>)}
               </select>}
             </Field>
             {draft.type === 'Series' && <section className="editor-seasons editor-wide" aria-label="Season progress">
@@ -405,6 +435,7 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
                 <button type="button" className="editor-secondary" ref={addSeasonButton}
                   onClick={addSeason}>Add season</button>
               </div>
+              <p className="editor-help">Record seasons you watch. Leave the episode count blank when the total is unknown.</p>
               {errors.seasonProgress && <p className="editor-error">{errors.seasonProgress}</p>}
               {draft.seasonProgress.map((season, index) => <fieldset key={season.key} className="editor-season">
                 <legend>{season.seasonNumber ? 'Season ' + season.seasonNumber : 'Season details'}</legend>
@@ -421,14 +452,24 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
                 </button>
               </fieldset>)}
             </section>}
-            <Field name="myRating" label="Personal rating" error={errors.myRating}>
-              {(bindings) => <select {...bindings} value={draft.myRating}
-                onChange={(event) => change('myRating', event.target.value as Draft['myRating'])}>
-                <option value="">Unrated</option>
-                {tiers.map((tier) => <option key={tier} value={tier}>{tier} — {ratingLabels[tier]}</option>)}
-              </select>}
+            <OptionalSection label="Details & notes"
+              summary={[draft.releaseYear && 'Year ' + draft.releaseYear, draft.notes && 'Notes added'].filter(Boolean).join(' · ') || 'Release year and personal notes'}
+              open={detailsOpen} setOpen={setDetailsOpen}>
+            <TextField name="releaseYear" label="Release year" type="number" min={1}
+              error={errors.releaseYear} value={draft.releaseYear}
+              onChange={(event) => change('releaseYear', event.target.value)} />
+            <Field name="notes" label="Notes" error={errors.notes} wide>
+              {(bindings) => <textarea {...bindings} value={draft.notes} rows={3}
+                onChange={(event) => change('notes', event.target.value)} />}
             </Field>
-            <Field name="watchPriority" label="Watch priority" error={errors.watchPriority}>
+            </OptionalSection>
+            <OptionalSection label="Optional AI tags"
+              summary={[draft.watchPriority, draft.category.length > 0 && draft.category.length + (draft.category.length === 1 ? ' category' : ' categories'),
+                draft.watchingExperience.length > 0 && draft.watchingExperience.length + (draft.watchingExperience.length === 1 ? ' experience' : ' experiences'),
+                Object.values(pendingTags).some(tag => tag.trim()) && 'Tag added on save'].filter(Boolean).join(' · ') || 'Priority, category and watching experience'}
+              open={tagsOpen} setOpen={setTagsOpen}>
+              <p className="editor-help editor-wide">Fill these yourself or use AI Sync later. AI suggests only blank fields; review and approve before saving.</p>
+            <Field name="watchPriority" label="Watch priority" error={errors.watchPriority} help="P1 is highest, P5 is optional. Priority is what you want to watch, not your personal rating.">
               {(bindings) => <select {...bindings} value={draft.watchPriority}
                 onChange={(event) => change('watchPriority', event.target.value as Draft['watchPriority'])}>
                 <option value="">Unassigned</option>
@@ -450,10 +491,8 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose }: EditorPro
                 const target = form.current?.elements.namedItem(name)
                 if (target instanceof HTMLElement) target.focus()
               }} />)}
-            <Field name="notes" label="Notes" error={errors.notes} wide>
-              {(bindings) => <textarea {...bindings} value={draft.notes} rows={3}
-                onChange={(event) => change('notes', event.target.value)} />}
-            </Field>
+
+            </OptionalSection>
           </div>
           {actionError && <p className="editor-error editor-action-error" role="alert">{actionError}</p>}
           <footer className="editor-footer">

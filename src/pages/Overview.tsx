@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react'
 import { episodeOptions, summarize } from '../domain/overview'
 import type { Title } from '../domain/document'
-import type { LibraryState } from '../store/useLibrary'
+import type { LibraryViewState } from './libraryView'
 import { ProgressDialog } from '../components/ProgressDialog'
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 
-export function Overview({ library, onOpenLibrary }: { library: LibraryState; onOpenLibrary: () => void }) {
+export function Overview({ library, onOpenLibrary }: { library: LibraryViewState; onOpenLibrary: () => void }) {
   const [progress, setProgress] = useState<Title | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const continueHeading = useRef<HTMLHeadingElement>(null)
@@ -17,7 +17,7 @@ export function Overview({ library, onOpenLibrary }: { library: LibraryState; on
   if (!doc?.titles.length) return <section className="panel text-center py-16">
     <h2>No viewing activity yet</h2>
     <p>{doc ? 'Add a movie or series to start your viewing log.' : 'Create or open a library to start your viewing log.'}</p>
-    {doc ? <button className="primary mt-6" disabled={disabled} onClick={() => library.setEditor('new')}>
+    {doc && library.setEditor ? <button className="primary mt-6" disabled={disabled} onClick={() => library.setEditor?.('new')}>
       Add your first title
     </button> : <button type="button" className="primary mt-6" onClick={onOpenLibrary}>View library</button>}
   </section>
@@ -42,22 +42,22 @@ export function Overview({ library, onOpenLibrary }: { library: LibraryState; on
             {stats.completed} of {stats.total} titles
           </dd>}
           {index === 2 && <dd className="metric-detail">{stats.active.length === 1 ? 'Title' : 'Titles'} in progress</dd>}
-          {index === 3 && <dd className="metric-detail">Not started titles</dd>}
+          {index === 3 && <dd className="metric-detail">Not Started only</dd>}
         </div>)}
       </dl>
     </section>
 
     <section className="panel" aria-labelledby="continue-heading">
       <h2 id="continue-heading" ref={continueHeading} tabIndex={-1} className="section-heading"><span className="semantic-dot" data-status="Watching" aria-hidden/>Continue watching</h2>
-      {stats.active.length === 0 ? <p>No titles are marked Watching.</p> : <ul className="continue-list">
+      {stats.active.length === 0 ? <div><p>Nothing in progress. Mark a title as Watching from Library to track it here.</p><button className="editor-secondary mt-3" onClick={onOpenLibrary}>View library</button></div> : <ul className="continue-list">
         {stats.active.map(title => {
           const season = title.type === 'Series' ? title.seasonProgress.at(-1) : undefined
           const action = title.type === 'Movie' ? 'Mark watched' : 'Log episode'
           const canLog = title.type === 'Movie' || episodeOptions(title).length > 0
           return <li key={title.id} className="continue-card">
             <div className="min-w-0">
-              <button aria-label={'Edit ' + title.title} aria-describedby={"continue-meta-" + title.id} className="continue-title"
-                disabled={disabled} onClick={() => library.setEditor(title)}>
+              {library.setEditor ? <button aria-label={'Edit ' + title.title} aria-describedby={"continue-meta-" + title.id} className="continue-title"
+                disabled={disabled} onClick={() => library.setEditor?.(title)}>
                 <span className="continue-name">{title.title}</span>
                 <span id={"continue-meta-" + title.id} className="continue-meta">
                   {season ? <>Season {season.seasonNumber} · {season.episodesWatched}
@@ -65,11 +65,20 @@ export function Overview({ library, onOpenLibrary }: { library: LibraryState; on
                     {(season.episodeCount ?? season.episodesWatched) === 1 ? 'episode' : 'episodes'} watched</> :
                     title.type === 'Series' ? 'No episodes logged' : <>Movie{title.releaseYear !== null && ' · ' + title.releaseYear}</>}
                 </span>
-              </button>
+              </button> : <div className="continue-title record-readonly">
+                <span className="continue-name">{title.title}</span>
+                <span className="continue-meta">
+                  {season ? <>Season {season.seasonNumber} · {season.episodesWatched}
+                    {season.episodeCount !== null && ' of ' + season.episodeCount}{' '}
+                    {(season.episodeCount ?? season.episodesWatched) === 1 ? 'episode' : 'episodes'} watched</> :
+                    title.type === 'Series' ? 'No episodes logged' : <>Movie{title.releaseYear !== null && ' · ' + title.releaseYear}</>}
+                </span>
+              </div>}
               {season?.episodeCount != null && <meter className="episode-meter" aria-label="Season progress"
                 min={0} max={season.episodeCount} value={season.episodesWatched}/>}
             </div>
-            {canLog && <div className="continue-footer"><button className="editor-secondary" disabled={disabled} aria-label={action + ' · ' + title.title}
+            {!canLog && library.setEditor && <p className="continue-meta">Add another season or adjust recorded progress in the title editor.</p>}
+            {canLog && library.change && <div className="continue-footer"><button className="editor-secondary" disabled={disabled} aria-label={action + ' · ' + title.title}
               onClick={event => { trigger.current = event.currentTarget; setProgress(title) }}>{action}</button></div>}
           </li>
         })}
@@ -109,7 +118,7 @@ export function Overview({ library, onOpenLibrary }: { library: LibraryState; on
       </section>
     </div>
 
-    {progress && <ProgressDialog title={progress} disabled={disabled} onSave={library.change}
+    {progress && library.change && <ProgressDialog title={progress} disabled={disabled} onSave={library.change}
       onClose={() => setProgress(null)} restoreFocus={() => {
         if (trigger.current?.isConnected && !trigger.current.disabled) trigger.current.focus()
         else continueHeading.current?.focus()

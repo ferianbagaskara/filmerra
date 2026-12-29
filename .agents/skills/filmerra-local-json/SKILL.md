@@ -26,3 +26,6 @@ Test valid/invalid import, future schema, duplicate IDs, rapid repeated saves, r
 Current migration: strict v1 reader maps priority S–D to P1–P5 and retains removed nonnull historical values under validated v2 legacy metadata. Do not rewrite raw baseline or linked disk on read, advance revision only for committed mutations, retain exact previous raw before replacement, and reject over-limit conversion without truncation. Writers accept canonical v2 only. Preserve original IDs, dates, revisions, custom labels and historic archives. Verify seeded and actual prior-profile upgrades.
 
 Keep view/navigation state outside canonical JSON and storage transactions. On refresh show honest browser draft, not a linked-file status; handles remain session-only and disk reconnection explicit. Switch, cancel and resume must not mutate or reset the saved copy.
+
+## Demo safety
+Try demo uses only a scoped session marker and validated sample views. Never activate the sample working copy or invoke live persistence/AI/file APIs during preview. Same-tab live hook retains unload protection; a refreshed demo does not mount it. Refuse preview during unresolved recovery or disk error, unverified copy, candidate, editor, save, picker or AI activity. Keep the existing separately labeled editable example flow.

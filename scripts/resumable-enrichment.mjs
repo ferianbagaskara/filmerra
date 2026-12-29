@@ -68,7 +68,7 @@ try {
   await page.goto(base)
   await page.locator('input[type=file]').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))})
   await button(page,'Open library').click()
-  await page.getByText('Local draft',{exact:true}).waitFor()
+  await page.getByText('Saved in browser',{exact:true}).waitFor()
   await page.evaluate(()=>localStorage.setItem('gimerra:resume-test-sentinel','untouched'))
   const before=await library(page)
   await open(page)

@@ -66,7 +66,7 @@ export function Files({library:l, welcome=false, switching=false, onResume}: {
       {l.busy && <p role="status" className="mt-3 text-ink-muted">{phase === "saving" ? "Saving…" : "Reading…"}</p>}
       <div className="panel switch-current">
         <h2>{l.fileName}</h2>
-        <p>{l.busy ? 'Browser copy retained' : l.fileStatus === 'Saved to disk' ? 'Linked file and browser copy saved' : l.diskMessage ? 'Disk unsaved · browser copy saved' : 'Local browser draft'} · {doc.titles.length} titles</p>
+        <p>{l.busy ? 'Browser copy retained' : l.fileStatus === 'Saved to disk' ? 'Linked file and browser copy saved' : l.diskMessage ? 'Disk unsaved · browser copy saved' : 'Saved in this browser'} · {doc.titles.length} titles</p>
         <div className="actions">
           <button ref={resumeButton} className="primary" disabled={l.busy} onClick={onResume}>Resume current library</button>
           <button disabled={l.busy} onClick={l.exportJSON}><FileDown size={16} aria-hidden/>Download backup JSON</button>
@@ -88,7 +88,6 @@ export function Files({library:l, welcome=false, switching=false, onResume}: {
       </button>
       {l.directSupported && <button className="gap-2" disabled={l.busy} onClick={l.createLinked}><FilePlus size={17} aria-hidden/>Create new file</button>}
       {!l.directSupported && <button className="gap-2" disabled={l.busy} onClick={l.create}>Create library</button>}
-      <button className="gap-2" disabled={l.busy} onClick={l.loadExample}><Database size={17} aria-hidden/>Load example library</button>
     </div>}
     {welcome && !switching && phase === 'ready' && <div className="flex flex-wrap gap-x-3 mt-2">
       {l.directSupported && <><button className="gate-link" disabled={l.busy} onClick={l.create}>Create library</button>

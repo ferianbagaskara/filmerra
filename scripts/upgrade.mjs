@@ -37,7 +37,7 @@ try {
   await click('Edit Upgrade sample')
   await page.getByLabel('Title',{exact:true}).fill('Edited before upgrade')
   await click('Save title')
-  await page.getByText('Local draft').waitFor()
+  await page.getByText(previous ? 'Local draft' : 'Saved in browser').waitFor()
   const rawCopy = () => page.evaluate(() => new Promise((resolve,reject)=>{
     const request=window.indexedDB.open('filmmi')
     request.onsuccess=()=>{

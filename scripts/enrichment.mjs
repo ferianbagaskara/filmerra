@@ -34,7 +34,7 @@ try {
     await target.getByRole('button', {name, exact: true}).click()
     return JSON.parse(await readFile(await (await event).path(), 'utf8'))
   }
-  const saved = target => target.getByText('Local draft', {exact:true}).waitFor()
+  const saved = target => target.getByText('Saved in browser', {exact:true}).waitFor()
   const setFile = (input, name, raw) => input.setInputFiles({
     name, mimeType: 'application/json', buffer: Buffer.from(raw),
   })
@@ -68,6 +68,7 @@ try {
   await button('Cancel').click()
   assert.deepEqual(await download(page, 'Download backup JSON'), fixture)
   await button('Files').click()
+  await button('More filters').click()
   await button('AI Sync').focus()
   await page.keyboard.press('Enter')
   await button('Continue to import').click()

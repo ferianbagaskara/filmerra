@@ -276,3 +276,16 @@ body:has(.editor-overlay) { overflow: hidden }
 @media (pointer: coarse) {
   .editor-field :is(input, select, textarea) { font-size: 16px }
 }
+
+.editor-help { color: var(--color-ink-muted); font-size: .75rem; line-height: 1.5; }
+.editor-optional { min-inline-size: 0; border: 1px solid var(--color-hairline); border-radius: 16px; background: var(--color-surface); }
+.editor-disclosure { inline-size: 100%; min-block-size: var(--control-size); border-radius: 16px; display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .75rem 1rem; }
+.editor-disclosure > span { display: grid; gap: .25rem; }
+.editor-disclosure > span > strong { font-size: .8125rem; font-weight: 600; }
+.editor-disclosure > span > span { font-size: .75rem; font-weight: 400; color: var(--color-ink-muted); overflow-wrap: anywhere; }
+.editor-disclosure svg { flex-shrink: 0; color: var(--color-ink-muted); }
+.editor-optional-body { border-block-start: 1px solid var(--color-hairline); padding: .875rem; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .75rem 1rem; }
+.editor-optional-body[hidden] { display: none; }
+@media (width < 34rem) {
+  .editor-optional-body { grid-template-columns: minmax(0,1fr); padding: .75rem; }
+}
