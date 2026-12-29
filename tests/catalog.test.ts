@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import fixture from '../example-filmerra-data.json'
-import { defaults, needsEnrichment, selectTitles, tagOptions } from '../src/domain/catalog'
+import { defaults, inlineTitleChange, needsEnrichment, selectTitles, tagOptions } from '../src/domain/catalog'
 import { titleSchema, type Title } from '../src/domain/document'
 
 const started = titleSchema.parse({
@@ -84,4 +84,20 @@ test('sorts added and updated timestamps newest first and breaks equivalent valu
   expect(selectTitles(records, { ...library, sort: 'added' }, false)).toEqual([later, early, same])
   expect(selectTitles(records, { ...library, sort: 'updated' }, false)).toEqual([early, later, same])
   expect(selectTitles([], library, false)).toEqual([])
+})
+
+
+test('inline edits only patch the current status or nullable rating, preserving series/legacy details', () => {
+  const current = {...held, notes: 'Keep this', legacy: {completedOn: '2026-01-01'}}
+  for (const watchStatus of ['Not Started', 'Watching', 'Completed', 'Dropped']) {
+    expect(inlineTitleChange([current], current.id, 'watchStatus', watchStatus)).toEqual({...current, watchStatus})
+  }
+  expect(inlineTitleChange([current], current.id, 'myRating', 'B')).toEqual({...current, myRating: 'B'})
+  expect(inlineTitleChange([current], current.id, 'myRating', '')).toEqual({...current, myRating: null})
+  expect(inlineTitleChange([current], current.id, 'myRating', 'S')).toBeNull()
+  expect(inlineTitleChange([current], current.id, 'watchStatus', 'On Hold')).toBeNull()
+  expect(() => inlineTitleChange([current], current.id, 'watchStatus', '')).toThrow()
+  expect(() => inlineTitleChange([current], current.id, 'myRating', 'P1')).toThrow()
+  expect(() => inlineTitleChange([current], 'missing', 'myRating', 'A')).toThrow()
+  expect(current).toEqual({...held, notes: 'Keep this', legacy: {completedOn: '2026-01-01'}})
 })

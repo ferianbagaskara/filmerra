@@ -23,6 +23,10 @@ To practice editing, download [example-filmerra-data.json](example-filmerra-data
 - After refreshing or restarting, reopen your JSON file explicitly. Filmerra retains emergency recovery but does not resume editing a browser-only copy or request file permission automatically. Browsers without direct file access can use the read-only demo and download existing recovery data, but cannot edit.
 - Choose **Add title**, enter the title, media type, status and personal rating. Expand **Details & notes** or **Optional AI tags** if needed; series show their season progress. Select **Save title**. Use the file status pill to download a backup or choose **Close / Switch file** to open another library or save the current one to a new file.
 
+### Quick edits in Library
+
+Change **Status** or **Rating** directly in a title’s row or mobile card. The selected value saves to your connected JSON file; wait for **Saved to file** before continuing. Status changes do not reset seasons, episodes, notes or ratings. Choose **Unrated** to clear a rating. Use the pencil + **Edit** button for all other details. A failed save keeps the requested value visible and pauses editing; follow the recovery instructions before continuing. These controls are absent from the read-only demo.
+
 ### 3. Log your viewing progress
 
 1. In **Watchlist**, choose **Start watching** for a title, or **Resume** for a title on hold.
@@ -69,7 +73,7 @@ Filmerra reads old schema v1 libraries and backups without removing recorded his
 
 ## Run Locally
 
-Install Node.js 22, then run these commands from the repository folder.
+Install the Node.js version in `.nvmrc`, then run these commands from the repository folder.
 
 ```sh
 npm ci
@@ -79,3 +83,7 @@ npm run dev
 Open the URL Vite prints. Use `npm run build` to create a production build.
 
 See the [developer notes](docs/DEVELOPMENT.md) for verification, migration, and startup recovery.
+
+## CI and releases
+
+The shared [Erra CI contract](docs/CI.md) covers the pinned toolchain, full local gate, pull-request checks, and main-only Pages deployment. Run `npm run verify:ci` after the documented setup. Required checks must still be enabled in repository settings by a maintainer.

@@ -1,4 +1,18 @@
+# Inline Library edits · 29 December 2026
+
+- Status and S–D / Unrated personal rating are directly editable in Library rows and mobile cards; no store/price fields or schema changes. Updates patch the current title by ID, preserve seasons, notes, priority, classifications and legacy metadata, and use the existing verified-file path. Unchanged values do not write or advance revision. One pending operation blocks repeat edits and the full editor remains available.
+- Explicit 16px pencil + visible Edit matches Gimerra, aligned right with 32px desktop /44px touch targets. Native dropdown labels include the title. Focus stays on the control after save or moves to the results when filtering removes the row. Demo has badges only, no mutation controls.
+- Failed saves report the requested value, keep recovery, and never claim file success. Failed selections cannot masquerade as saved editable values after retry/reconnect. Permission, quota, external-file and stale-journal guards remain intact. No persistence, AI contract or dependency change.
+- Verification: Node 22.24.0/npm 10.9.9; full nonbrowser verify, 157 unit tests and 49 fixture checks, and all 15 production Chromium scripts pass. New focused suite checks actual OPFS file bytes, all ratings/null, keyboard status, no-op/rapid/delayed actions, progress/notes/legacy preservation, full-editor draft protection, failure/retry/reopen, filtered-row focus, eight viewport/theme combinations and read-only demo. Exact prior public-main build upgrade preserved raw recovery, theme, navigation and sibling data. Dependency audit has zero known vulnerabilities.
+- Limits: official version-matched headless Chromium shell used; native OS picker UI is substituted by a Chromium-backed file adapter. Physical devices, Safari/Firefox and physical cloud-sync propagation were not exercised. No remote publication in this local step.
+
 # File-only editing update · 29 December 2026
+
+## CI standardization (local implementation; publication pending)
+- Added the shared `CI / verify` gate for PRs to main, main pushes and manual checks; Pages upload/deploy is restricted to successful current-main push runs. Manual/PR runs cannot deploy; build token is read-only and deployments are serialized separately.
+- Pinned Node/npm, runner, action commits and lockfile Chromium selection; preserved all existing app-specific checks behind `npm run verify:ci`. See [CI contract](CI.md) for local setup, historical-build checks, limitations and maintainer-required branch protection.
+- Combined `npm run verify:ci` passes on Node 22.24.0/npm 10.9.9: 157 unit tests, 49 fixture checks, typecheck/lint/anti-slop/build and all 15 production browser scripts using official Chromium headless shell 161.0.8219.4. Workflow event/permission/rerun tests pass; actionlint passes except its unsupported `queue: max` key, checked against current GitHub docs. Hosted Ubuntu/Pages execution remains pending; no remote publication or settings changed.
+
 
 Current storage contract supersedes historical browser-editing milestones below. Normal create/open/edit uses an actual writable JSON file. Existing browser data is retained as recovery-only, exact original and previous downloads remain available, and the demo is isolated/read-only. Refresh requires explicit reconnect. Pending AI metadata survives unchanged-file reopen; approved-fill success requires verified file save. Failed preflight preserves entered forms; failed file writes retain recovery and pause editing.
 

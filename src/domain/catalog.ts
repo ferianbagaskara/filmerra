@@ -1,4 +1,4 @@
-import { comparisonKey, priorities, tiers, type Title } from './document'
+import { comparisonKey, priorities, statuses, tiers, type Title } from './document'
 
 export type Filters = {
   search: string
@@ -97,4 +97,21 @@ export function selectTitles(titles: readonly Title[], filters: Filters, watchli
     collator.compare(comparisonKey(left.title), comparisonKey(right.title)) ||
     compareStrings(left.id, right.id),
   )
+}
+
+export type InlineTitleField = 'watchStatus' | 'myRating'
+
+// Patch the current record, not a stale table snapshot. Status never resets
+// episodes or ratings; the regular save path still owns revision and validation.
+export function inlineTitleChange(titles: readonly Title[], id: string, field: InlineTitleField, value: string): Title | null {
+  const title = titles.find(item => item.id === id)
+  if (!title) throw new Error('This title is no longer in the library. Reopen the library before editing.')
+  if (field === 'watchStatus') {
+    const status = statuses.find(item => item === value)
+    if (!status) throw new Error('Choose a valid watch status.')
+    return title.watchStatus === status ? null : {...title, watchStatus: status}
+  }
+  const rating = value === '' ? null : tiers.find(item => item === value)
+  if (rating === undefined) throw new Error('Choose a valid personal rating.')
+  return title.myRating === rating ? null : {...title, myRating: rating}
 }

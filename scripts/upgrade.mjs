@@ -9,7 +9,8 @@ import { chromium } from 'playwright-core'
 // also be supplied to verify the old hash-based navigation upgrade.
 const hashBaseline = env.FILMERRA_PRE_STANDARD_DIST
 const fileOnlyBaseline = env.FILMERRA_PRE_FILE_ONLY_DIST
-const previous = fileOnlyBaseline ?? env.FILMERRA_PRE_SAFETY_DIST ?? hashBaseline
+const inlineBaseline = env.FILMERRA_PRE_INLINE_DIST
+const previous = inlineBaseline ?? fileOnlyBaseline ?? env.FILMERRA_PRE_SAFETY_DIST ?? hashBaseline
 const outDir = previous ?? '.local/upgrade-baseline'
 if (!previous) await build({
   build: { outDir },
@@ -31,7 +32,7 @@ try {
   await installFilePicker(profile)
   await page.goto(url)
   const click = name => page.getByRole('button',{name,exact:true}).click()
-  await click(previous ? 'Create library' : 'Create new file')
+  await click(previous && !inlineBaseline ? 'Create library' : 'Create new file')
   if (!previous) assert.equal(await page.locator('body').getAttribute('data-baseline'),'yes')
   await switchTheme(page, 'dark')
   await click('Add title')
@@ -40,7 +41,7 @@ try {
   await click('Edit Upgrade sample')
   await page.getByLabel('Title',{exact:true}).fill('Edited before upgrade')
   await click('Save title')
-  await page.getByText(fileOnlyBaseline ? 'Saved in browser' : previous ? 'Local draft' : 'Saved to file').waitFor()
+  await page.getByText(fileOnlyBaseline ? 'Saved in browser' : previous && !inlineBaseline ? 'Local draft' : 'Saved to file').waitFor()
   const rawCopy = () => page.evaluate(() => new Promise((resolve,reject)=>{
     const request=window.indexedDB.open('filmmi')
     request.onsuccess=()=>{

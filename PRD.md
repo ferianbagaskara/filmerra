@@ -37,6 +37,9 @@ Create a new JSON file or open a validated writable file with the native picker.
 ### Add / edit title
 Required: title and media type. Default status = Not Started. Optional fields remain unset until the user enters them. Add/Edit form uses visible labels, inline validation and accessible dialog. Show duplicate warning for matching normalized title/type/year; user may keep distinct entries. Support deleting with explicit confirmation. Optional note is plain text.
 
+### Inline Library edits
+Status and personal rating are native dropdowns in Library rows and mobile cards. Each actual change patches only that field on the current title and uses the existing verified file save. An unchanged value does not create a revision. Status does not reset series progress or alter rating, priority, notes or archived metadata. No new store or price field. Block concurrent, dirty, disconnected, conflicted and full-editor mutations; keep an unsuccessful requested value visible with recovery guidance. The explicit pencil + Edit action opens the existing full form. Read-only demo exposes badges, not mutation controls.
+
 ### Viewing progress
 - Movie: status; mark watched manually. Do not require runtime or viewing dates.
 - Series: user records current/last watched season and episode; optionally enters episode totals. One "Log episode" action advances recorded progress only after user confirmation of episode/season if necessary. Never guess season transitions or totals; if unspecified, show season/episode without a percentage.
