@@ -11,6 +11,9 @@ import { switchTheme } from './theme.mjs'
 const fixture = JSON.parse(await readFile('example-filmerra-data.json','utf8'))
 fixture.titles[1].notes = 'Keep my private notes'
 fixture.titles[1].legacy = {completedOn:'2025-01-01', seasonRuntimes:[{seasonNumber:1,typicalEpisodeMinutes:42}]}
+fixture.titles.push({...fixture.titles[0], id:'00000000-0000-4000-8000-000000001234',
+  title:'LongUnbrokenTitle'.repeat(6), category:['LongUnbrokenCategory'.repeat(5)],
+  watchingExperience:['LongUnbrokenExperience'.repeat(5)], watchStatus:'Not Started', myRating:null})
 const original = JSON.stringify(fixture)
 const [movie, series] = fixture.titles
 const b = (p,n) => p.getByRole('button',{name:n,exact:true})
@@ -101,11 +104,32 @@ try {
     assert.equal(await p.evaluate(()=>window.__text()),preserved)
     await b(p,'Cancel').click();await b(p,'Discard changes').click();await dialog.waitFor({state:'hidden'})
     // Both themes and desktop/tablet/mobile keep controls and actions reachable.
-    for(const width of [1440,768,390,320]) for(const theme of ['light','dark']) {
+    for(const width of [1440,1200,1024,960,959,900,768,720,390,320]) for(const theme of ['light','dark']) {
       await p.setViewportSize({width,height:720});await switchTheme(p,theme)
       assert(await noOverflow(p))
       const sizes=await p.locator('.inline-title-select,.record-edit').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().height))
       assert(sizes.every(h=>h>=(width<960?44:32)))
+      // Use the actual loaded font, every option (including the longest), the
+      // measured content box and the real arrow. No ellipsis or hidden text.
+      const controls=await p.locator('.inline-title-select').evaluateAll(async selects=>{
+        await document.fonts.ready
+        const canvas=document.createElement('canvas').getContext('2d')
+        return selects.map(s=>{
+          const css=window.getComputedStyle(s), box=s.getBoundingClientRect()
+          canvas.font=[css.fontWeight,css.fontSize,css.fontFamily].join(' ')
+          const usable=box.width-parseFloat(css.borderLeftWidth)-parseFloat(css.borderRightWidth)-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)
+          const options=[...s.options].map(o=>[o.text,canvas.measureText(o.text).width])
+          const arrow=s.nextElementSibling, arrowBox=arrow.getBoundingClientRect(), arrowCSS=window.getComputedStyle(arrow)
+          return {label:s.getAttribute('aria-label'),usable,options,fontSize:css.fontSize,
+            arrowFits:arrowBox.width>=14&&arrowBox.left>=box.right-parseFloat(css.paddingRight)&&arrowBox.right<=box.right&&arrowCSS.pointerEvents==='none',
+            appearance:css.appearance}
+        })
+      })
+      for(const c of controls) {
+        assert(c.arrowFits&&c.appearance==='none',`${width}/${theme}: dropdown arrow ${c.label} fits independently`)
+        assert(parseFloat(c.fontSize)>=(width<960?16:14),`${width}/${theme}: input text legibility`)
+        for(const [label,textWidth] of c.options) assert(c.usable>=textWidth+1,`${width}/${theme}: ${c.label} truncates '${label}' (${c.usable} < ${textWidth})`)
+      }
       await b(p,'Edit '+series.title).scrollIntoViewIfNeeded()
       await p.screenshot({path:`.local/inline-${width}-${theme}.png`})
     }
@@ -167,5 +191,5 @@ try {
     await ctx.close()
   }
   assert.deepEqual(errors,[])
-  log('PASS: inline status/rating real file bytes, preserved progress/legacy/other fields, no-op, rapid/delayed saves, retained failed selection, denied/quota/external/stale guards, retry, focus, full editor, eight responsive/theme layouts and read-only demo.')
+  log('PASS: inline status/rating real file bytes, preserved progress/legacy/other fields, no-op, rapid/delayed saves, retained failed selection, denied/quota/external/stale guards, retry, focus, full editor, 20 responsive/theme layouts with exact dropdown text and arrow fit and read-only demo.')
 } finally {await browser.close();await server.httpServer.close()}

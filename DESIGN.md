@@ -1,6 +1,8 @@
 # Filmerra — Visual Design System
 
-Status: v0.6 (Erra Standard behavior and geometry) | Shared family: Erra Design System
+Status: Erra token adoption v1.0.0 | Shared family: Erra Design System
+
+Local `src/styles/erra/tokens.css` is copied byte-for-byte from [Erra 1.0.0 commit 66a6813e332760d8a72698308b22adf4298e4ad7](https://github.com/ferianbagaskara/erra-design-system/tree/66a6813e332760d8a72698308b22adf4298e4ad7). SHA256: `25536628083ddd5af55b8bc5dd280cb1beb88bf76ef49507bdc58582ca7252f7`. Never edit the generated file directly. Tailwind aliases and app-specific properties resolve local tokens; `npm run check:erra` is an offline byte/provenance gate used by `verify:ci`. Root `data-brand="filmerra"` and prepaint `data-theme` use the existing file-only app and theme preference. No external runtime token/font dependency and no blanket conformance claim.
 
 ## 1. Identity and purpose
 
@@ -13,7 +15,7 @@ Use a minimal horizontal cinema frame formed by four separated rounded dark-slat
 
 ## 2. Color tokens and contrast
 
-Apply CSS semantic tokens in `src/styles/index.css` using Tailwind v4 CSS-first theme. Use explicit light/dark tokens; avoid raw color literals in components.
+Apply local Erra aliases in `src/styles/index.css` using Tailwind v4 CSS-first theme. Shared control borders, focus, danger and file feedback use the canonical v1.0.0 semantic colors. Filmerra retains distinct labeled watch statuses and personal rating colors. Avoid raw theme literals in components.
 
 | Role / token | Light | Dark |
 |---|---|---|
@@ -34,7 +36,7 @@ Apply CSS semantic tokens in `src/styles/index.css` using Tailwind v4 CSS-first 
 Semantic pairings:
 - Status pills use a neutral outlined surface with explicit status text and a small semantic dot: Completed emerald (#16805B light / #34D399 dark), Watching amber (#AC7F13 / #E4B443), Not Started sky (#3988BA / #4BA3D7), On Hold taupe (#997D65 / #B79A83), Dropped rose (#D96178 / #F09AAD).
 - Personal rating S/A/B/C/D uses compact semantic tier fills (yellow/emerald/sky/taupe/rose respectively), dark ink on bright colors, and the exact tier letter. Watch priority P1–P5 uses a neutral outlined pill with a semantic dot. Rating and priority remain independent, with their distinct meanings available to assistive technology.
-- File status uses labeled dots: verified Saved to file (emerald), pending activity (amber), recovery/unsaved/disconnected (rose). No browser-only saved success state.
+- File status uses labeled dots: verified Saved to file (Erra success), pending activity (Erra warning), recovery/unsaved/disconnected (Erra danger). No browser-only saved success state.
 - Chart bars may share status and rating colors, with explicit text counts. Nonsemantic charts use neutral bars. Color alone never conveys meaning.
 
 **90/8/2:** about 90% cool neutrals / 8% meaningful semantic color / 2% lavender CTA and brand. This is a visual budget, not a literal pixel measurement. Never white text on bright lavender or semantic fills; use #111111. Text and essential controls meet WCAG AA contrast. Subtle borders may be visually quiet but focus/selected states are unmistakable.
@@ -50,9 +52,9 @@ Semantic pairings:
 
 ## 4. App shell
 
-Desktop: airy nonsticky canvas header, 82px high with a 1200px centered container **including** 24px side gutters (1152px content). Left: Filmerra Cinema Frame mark (24px) and 17px semibold wordmark. Center: four-tab pill navigation Overview / Library / Watchlist / Insights, 14px labels, 40px inner controls, 4px surrounding padding and 1px border (50px dock for fine pointers). Equal side tracks genuinely center the dock where it fits; intrinsic content minimums avoid collision at tighter desktop widths. Dark neutral active pill on light theme, inverted on dark. Right: labeled file status pill, neutral 16px settings icon, single lavender + Add title CTA. Settings contains a neutral 288px appearance popover with explicit Light / Dark segmented controls, selected state, Escape/outside dismissal and keyboard focus return. No fake language, vocabulary or privacy controls.
+Desktop: airy nonsticky canvas header, 82px high with a 1200px centered container **including** 24px side gutters (1152px content). Left: Filmerra Cinema Frame mark (24px) and 16px semibold wordmark. Center: four-tab pill navigation Overview / Library / Watchlist / Insights, 14px labels, 40px inner controls, 4px surrounding padding and 1px border (50px dock for fine pointers). Equal side tracks genuinely center the dock where it fits; intrinsic content minimums avoid collision at tighter desktop widths. Dark neutral active pill on light theme, inverted on dark. Right: labeled file status pill, neutral 16px settings icon, single lavender + Add title CTA. Settings contains a neutral 288px appearance popover with explicit Light / Dark segmented controls, selected state, Escape/outside dismissal and keyboard focus return. No fake language, vocabulary or privacy controls.
 
-Tablet and mobile: 76px airy header; switch desktop navigation to a centered floating bottom dock before header controls collide (below 960px). Tablet/mobile gutters are 16px, all four icon-over-label tabs have 48px high targets (62px dock including 6px padding and border) (at least 44px in both axes) and fit down to 320px; use safe-area padding and preserve clearance for keyboard-focused controls and last content. Retain the brand, readable file status, gear and Add action in the header. Use adaptive popovers within the viewport, not clipped desktop menus. Table becomes structured cards below 768px. Avoid horizontal page overflow. Respect safe-area insets at viewport edges, dock, menus and dialogs.
+Tablet and mobile: 76px airy header; switch desktop navigation to a centered floating bottom dock before header controls collide (below 960px). Tablet/mobile gutters are 16px, all four icon-over-label tabs have 48px high targets (62px dock including 6px padding and border) (at least 44px in both axes) and fit down to 320px; use safe-area padding and preserve clearance for keyboard-focused controls and last content. Retain the brand, readable file status, gear and Add action in the header. Use adaptive popovers within the viewport, not clipped desktop menus. Table becomes structured cards below 960px to keep native dropdown values readable; tablet cards use two columns when space permits. Avoid horizontal page overflow. Respect safe-area insets at viewport edges, dock, menus and dialogs.
 
 ### Welcome and file switching
 Use a centered 560px maximum-width gate with 24px desktop/16px mobile radius, 20px desktop/16px mobile padding and 20px semibold heading. Use Create new file, Open existing file and Try demo. Unsupported browsers receive a clear explanation and read-only demo/recovery downloads. Existing recovery is a separate neutral read-only panel: Download recovery JSON and, when supported, Save recovery to new file. Let short screens scroll. Loading is real hydration, not sample content. Close / Switch retains the verified session link; Resume returns without writing.
@@ -120,4 +122,19 @@ References: FINANS `docs/DESIGN.md`, Gimme `DESIGN.md`, approved Fer Design Syst
 - File status distinguishes verified file, saving, unsaved/disconnected and recovery-only states. A recovery journal is not a portable or synced file.
 
 ## Inline Library controls
-Use compact native Status and Rating selects, each named with the title; rating includes Unrated. Keep 40px select height on desktop, 44px touch/mobile and 16px mobile input text. Explicit pencil (16px) + visible Edit at the row’s right edge, 32px desktop /44px mobile height, matches Gimerra. On mobile cards align Edit right below a divider. Do not make the row or title a second hidden edit target. Keep metadata as the Edit description. Native dropdown keyboard behavior and focus-visible remain; after a filtered-out edit, focus the results region. Saving disables overlapping mutations; announce only verified file success and retain requested failed values with recovery guidance. Demo keeps static badges and no Edit action.
+Use compact native Status and Rating selects, each named with the title; rating includes Unrated. Reserve explicit space for a non-intercepting chevron; all option labels must fit the content box at normal font size. The layout reflows before columns become too narrow. Keep 40px select height on desktop, 44px touch/mobile and 16px mobile input text. Explicit pencil (16px) + visible Edit at the row’s right edge, 32px desktop /44px mobile height, matches Gimerra. On mobile cards align Edit right below a divider. Do not make the row or title a second hidden edit target. Keep metadata as the Edit description. Native dropdown keyboard behavior and focus-visible remain; after a filtered-out edit, focus the results region. Saving disables overlapping mutations; announce only verified file success and retain requested failed values with recovery guidance. Demo keeps static badges and no Edit action.
+
+
+## v1.0.0 adoption scope and deliberate local adaptations
+
+Reference: Erra 1.0.0, pinned commit above. Adopted shared neutral/semantic colors and accent, root brand/theme, local typography, shell/gutters/header/nav/control and focus geometry, cards/KPI/heading rhythm, welcome/dialog sizing and input borders/radius in the actual bundled styles. File-only startup and recovery, inline edit/AI semantics, and the four existing destinations remain unchanged. `tokens.css` is tracked with LF line endings for the same checksum on Windows and Unix; the app does not fetch or regenerate it at runtime or in CI.
+
+| Token or pattern | Scoped adaptation and reason | Evidence and revisit |
+|---|---|---|
+| Typography family | Fontsource supplies `Plus Jakarta Sans Variable`; alias uses that actual local face before the canonical fallback stack. | Loaded face and computed family checked in production; retain while package uses this name. |
+| Brand and navigation | Four existing destinations fit at every tested width; no artificial More/sidebar. Brand mark remains 24px and wordmark 16px even at 320px. Desktop navigation below 960px becomes the bottom dock; a coarse pointer can grow the dock to fit 44px targets. | 16 original viewport/theme configurations plus real token checks and long unsaved-status/short-window tests; review if destinations or labels grow. |
+| Library records | Compact 8px vertical cell padding and 32px desktop Edit remain aligned with Gimerra. Touch Edit and native selects ≥44px. Reserve actual arrow space; reflow to labeled cards below 960px (two columns at 768–959px) before text clips. | Actual font measurement against every status/rating option with arrow and padding, long synthetic title/tags and real file save at 20 viewport/theme combinations; 720px CSS viewport covers 1440px at effective 200% layout zoom. Revisit when field labels/options change. |
+| Cards and dialogs | Compact Continue watching cards retain 16px interior spacing, mobile KPI heights 138/112px and supplemental 11px metric metadata. Smaller confirmation dialog (448px) retains deliberate discard/delete flow. Standard action forms remain 560px and use 16px mobile input text. | Existing KPI, short-window modal, keyboard, file/AI and responsive gates. Revisit when these specific tasks grow. |
+| Semantic styling | Watch-status dots/ratings use local labeled movie/series categories and tier colors; CTA hover stays Filmerra-specific. File-state feedback and validation share canonical success/warning/danger/info; neutral selection and actual contrast are preserved. | Actual computed palette, local font, focus, header/menu and browser regression checks. Revisit if categories or hover palette change. |
+
+Implementation review reference: 29 December 2026, owner Fer's approved Erra adoption and inline dropdown readability requests; independent exact-commit review and owner merge approval remain separate. This records measured adoption, not certification of untested native device or assistive-technology behavior.
