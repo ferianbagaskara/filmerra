@@ -37,9 +37,10 @@ const seed = (page,key,raw) => page.evaluate(({key,raw})=>new Promise((resolve,r
     tx.onabort=()=>{db.close();reject(tx.error)}
   }
 }),{key,raw})
-const upload = (page,raw) => page.locator('input[type=file]').setInputFiles({
-  name:'synthetic-security.json',mimeType:'application/json',buffer:Buffer.from(raw),
-})
+const upload = async (page,raw) => {
+  await page.evaluate(raw=>{window.securityDisk.incoming=raw;window.securityDisk.selected='incoming'},typeof raw==='string'?raw:{base64:raw.toString('base64')})
+  await button(page,'Open existing file').click()
+}
 const diskState = page => page.evaluate(()=>({
   raw:window.securityDisk.raw,writes:window.securityDisk.writes,opens:window.securityDisk.opens,aborts:window.securityDisk.aborts,
 }))
@@ -61,40 +62,42 @@ async function backup(page,name) {
   return await readFile(await (await pending).path(),'utf8')
 }
 async function conflict(page) {
-  await page.getByRole('heading',{name:'Browser copy needs attention'}).waitFor()
-  await status(page,'Browser conflict').waitFor()
-  assert.equal(await button(page,'Retry disk save').count(),0)
-  assert(await button(page,'Export JSON').isEnabled())
+  await page.getByRole('heading',{name:'Recovery needs attention'}).waitFor()
+  await status(page,'File disconnected').waitFor()
+  assert.equal(await button(page,'Retry file save').count(),0)
+  assert(await button(page,'Download recovery JSON').isEnabled())
 }
-async function fresh(page,linked=false) {
+async function fresh(page) {
   page.on('pageerror',error=>errors.push(error.message))
   page.on('console',message=>{if(message.type()==='error') errors.push(message.text())})
   page.on('request',request=>{if(!request.url().startsWith(base)&&!request.url().startsWith('blob:')) errors.push(request.url())})
-  if(linked) await page.addInitScript(source => {
+  await page.addInitScript(source => {
     // Native pickers are mocked; the UI, shared Chromium IndexedDB, exact byte
     // reads, staging, permission, failure UI, and exports are real browser flows.
-    const disk = {raw:source,writes:0,opens:0,aborts:0,permission:'granted',hold:null,staged:false,closed:false,release:null}
+    const disk = {raw:source,writes:0,opens:0,aborts:0,permission:'granted',hold:null,staged:false,closed:false,release:null,fail:false,selected:'raw',incoming:''}
     function pause(stage) {
       return disk.hold===stage ? new Promise(resolve=>{disk[stage]=true;disk.release=resolve}) : Promise.resolve()
     }
-    const handle = {name:'security-synthetic.json',
-      getFile:async()=>new Blob([disk.raw]),
+    const handle = key => ({name:'security-synthetic.json',
+      getFile:async()=>new Blob([typeof disk[key]==='string'?disk[key]:Uint8Array.from(window.atob(disk[key].base64),c=>c.charCodeAt(0))]),
       queryPermission:async()=>disk.permission,
       createWritable:async()=>{
+        if(disk.fail) throw new DOMException('Synthetic file unavailable','NotAllowedError')
         disk.opens++
         let staged=''
         return {
           write:async raw=>{staged=raw;await pause('staged')},
-          close:async()=>{disk.raw=staged;disk.writes++;await pause('closed')},
+          close:async()=>{disk[key]=staged;disk.writes++;await pause('closed')},
           abort:async()=>{disk.aborts++},
         }
       },
-    }
-    Object.defineProperty(window,'showOpenFilePicker',{value:async()=>[handle]})
-    Object.defineProperty(window,'showSaveFilePicker',{value:async()=>handle})
+    })
+    Object.defineProperty(window,'showOpenFilePicker',{value:async()=>[handle(disk.selected)]})
+    Object.defineProperty(window,'showSaveFilePicker',{value:async()=>handle(disk.selected)})
     window.securityDisk=disk
   },original)
   await page.goto(base+'#library')
+  await button(page,'Open existing file').waitFor()
 }
 async function scenario(run) {
   const context=await browser.newContext({viewport:{width:1440,height:900}})
@@ -103,16 +106,16 @@ async function scenario(run) {
 }
 async function linked(context) {
   const page=await context.newPage()
-  await fresh(page,true)
-  await button(page,'Open filmerra-data.json').click()
+  await fresh(page)
+  await button(page,'Open existing file').click()
   await button(page,'Open library').click()
-  await status(page,'Saved to disk').waitFor()
+  await status(page,'Saved to file').waitFor()
   return page
 }
 async function pending(page) {
-  await page.evaluate(()=>{window.securityDisk.permission='denied'})
+  await page.evaluate(()=>{window.securityDisk.fail=true})
   await edit(page,'Synthetic pending linked save')
-  await status(page,'Disk unsaved').waitFor()
+  await status(page,'Unsaved changes').waitFor()
   const copy=await stored(page)
   assert.equal(JSON.parse(copy.active).revision,fixture.revision+1)
   return copy
@@ -120,9 +123,12 @@ async function pending(page) {
 async function newerTab(context,notes) {
   const page=await context.newPage()
   await fresh(page)
-  await status(page,'Saved in browser').waitFor()
+  const existing=(await stored(page)).active
+  await page.evaluate(raw=>{window.securityDisk.raw=raw},existing)
+  await button(page,'Open existing file').click();await button(page,'Open library').click()
+  await status(page,'Saved to file').waitFor()
   await edit(page,notes)
-  await status(page,'Saved in browser').waitFor()
+  await status(page,'Saved to file').waitFor()
   return page
 }
 
@@ -133,12 +139,12 @@ try {
     const b=await newerTab(context,'Synthetic newer browser edit')
     const newer=await stored(b)
     assert.equal(JSON.parse(newer.active).revision,fixture.revision+2)
-    await a.evaluate(()=>{window.securityDisk.permission='granted'})
-    await button(a,'Retry disk save').click()
+    await a.evaluate(()=>{window.securityDisk.fail=false})
+    await button(a,'Retry file save').click()
     await conflict(a)
     assert.deepEqual(await diskState(a),{raw:original,writes:0,opens:0,aborts:0})
     assert.deepEqual(await stored(b),newer)
-    assert.equal(await backup(a,'Export JSON'),old.active)
+    assert.equal(await backup(a,'Download recovery JSON'),old.active)
     for(const theme of ['light','dark']) {
       if(await a.locator('html').getAttribute('data-theme')!==theme) await switchTheme(a,theme)
       await a.setViewportSize({width:320,height:760})
@@ -171,38 +177,31 @@ try {
     await upload(b,original)
     await b.getByText(/Older revision/).waitFor()
     await button(b,'Open library').click()
-    await status(b,'Saved in browser').waitFor()
+    await status(b,'Saved to file').waitFor()
     const replaced=await stored(b)
     assert.equal(replaced.previous,newer.active)
     assert.deepEqual(JSON.parse(replaced.active),fixture)
     await switchFile(b)
     await button(b,'Recover previous copy').click()
-    await button(b,'Open library').click()
-    await status(b,'Saved in browser').waitFor()
-    assert.equal((await stored(b)).previous,replaced.active)
-    assert.deepEqual(JSON.parse((await stored(b)).active),JSON.parse(newer.active))
-    // The now-older previous slot also warns and remains unchanged on cancel.
-    await switchFile(b)
-    await button(b,'Recover previous copy').click()
-    await b.getByText(/Older revision/).waitFor()
-    const beforeCancel=await stored(b)
+    assert.equal(await backup(b,'Download previous recovery JSON'),newer.active)
+    assert.deepEqual(await stored(b),replaced)
     await button(b,'Cancel').click()
-    assert.deepEqual(await stored(b),beforeCancel)
+    assert.deepEqual(await stored(b),replaced)
     log('Stale retry blocked, old-revision import/recovery warns, malicious input and cancel preserve both slots.')
   })
 
   await scenario(async context=>{
     const a=await linked(context),old=await pending(a)
     await a.evaluate(()=>{
-      window.securityDisk.permission='granted'
+      window.securityDisk.fail=false
       window.savedIDBOpen=window.indexedDB.open
       window.indexedDB.open=()=>{throw new DOMException('Synthetic blocked read','SecurityError')}
     })
-    await button(a,'Retry disk save').click()
+    await button(a,'Retry file save').click()
     await conflict(a)
-    await a.getByText(/current browser working copy could not be verified/).waitFor()
+    await a.getByText(/current recovery copy could not be verified/).waitFor()
     assert.deepEqual(await diskState(a),{raw:original,writes:0,opens:0,aborts:0})
-    assert.equal(await backup(a,'Export JSON'),old.active)
+    assert.equal(await backup(a,'Download recovery JSON'),old.active)
     await a.evaluate(()=>{window.indexedDB.open=window.savedIDBOpen})
     assert.deepEqual(await stored(a),old)
     log('Unavailable IndexedDB retry fails closed and keeps JSON export.')
@@ -220,22 +219,22 @@ try {
     await a.evaluate(()=>window.securityDisk.release())
     await conflict(a)
     assert.deepEqual(await stored(b),latest)
-    assert.equal(await backup(a,'Export JSON'),first.active)
+    assert.equal(await backup(a,'Download recovery JSON'),first.active)
     const disk=await diskState(a)
     if(stage==='staged') assert.deepEqual(disk,{raw:original,writes:0,opens:1,aborts:1})
     else {
       assert.deepEqual(JSON.parse(disk.raw),JSON.parse(first.active))
       assert.equal(disk.writes,1)
-      await a.getByText(/disk file was verified for this tab/i).waitFor()
+      await a.getByText(/file write was verified/i).waitFor()
     }
     log('Newer browser revision during '+stage+' linked write detected; accurate disk outcome and export retained.')
   })
 
   await scenario(async context=>{
     const a=await linked(context),old=await pending(a)
-    await a.evaluate(()=>{window.securityDisk.permission='granted'})
-    await button(a,'Retry disk save').click()
-    await status(a,'Saved to disk').waitFor()
+    await a.evaluate(()=>{window.securityDisk.fail=false})
+    await button(a,'Retry file save').click()
+    await status(a,'Saved to file').waitFor()
     assert.deepEqual(JSON.parse((await diskState(a)).raw),JSON.parse(old.active))
     assert.deepEqual(await stored(a),old)
     await switchFile(a)
@@ -243,11 +242,12 @@ try {
     await a.getByRole('heading',{name:'Open security-synthetic.json?'}).waitFor()
     await a.evaluate(()=>{window.securityDisk.raw+=' '})
     await button(a,'Open library').click()
-    await a.getByText(/selected disk file changed or cannot be verified/).waitFor()
+    await a.getByText(/Cancel and reopen/).waitFor()
     assert.deepEqual(await stored(a),old)
     assert.equal((await diskState(a)).writes,1)
     await button(a,'Cancel').click()
-    await button(a,'Resume current library').click()
+    await a.evaluate(()=>{window.securityDisk.raw=window.securityDisk.raw.trim()})
+    await button(a,'Open existing file').click();await button(a,'Open library').click()
     // A separate explicit replacement preview cannot overwrite new browser data.
     await switchFile(a)
     await upload(a,original)
@@ -255,30 +255,30 @@ try {
     const b=await newerTab(context,'Synthetic concurrent candidate edit')
     const latest=await stored(b)
     await button(a,'Open library').click()
-    await a.getByRole('heading',{name:'Another tab changed this library'}).waitFor()
+    await a.getByRole('alert').filter({hasText:/changed in another tab/}).waitFor()
     assert.deepEqual(await stored(b),latest)
-    assert.deepEqual(JSON.parse(await backup(a,'Export JSON')),fixture)
+    assert.deepEqual(JSON.parse(await backup(a,'Download recovery JSON')),JSON.parse(old.active))
     log('Current retry succeeds, changed linked candidate fails closed, stale replacement CAS preserves latest draft.')
   })
 
   await scenario(async context=>{
     const page=await context.newPage()
     await fresh(page)
-    await button(page,'Create library').waitFor()
+    await button(page,'Create new file').waitFor()
     const ambiguous=legacy.replace('"revision":','"revision":0,"revision":')
     await seed(page,'active',ambiguous)
     await seed(page,'previous',original)
     await page.reload()
-    await page.getByRole('heading',{name:'This browser copy can’t be opened'}).waitFor()
+    await page.getByRole('heading',{name:'This recovery copy can’t be opened'}).waitFor()
     assert.equal(await backup(page,'Download original'),ambiguous)
     assert.deepEqual(await stored(page),{active:ambiguous,previous:original})
     await upload(page,original)
     await button(page,'Open library').click()
-    await status(page,'Saved in browser').waitFor()
+    await status(page,'Saved to file').waitFor()
     assert.equal((await stored(page)).previous,ambiguous)
     await switchFile(page)
     await button(page,'Recover previous copy').click()
-    await page.getByRole('alert').getByText(/duplicate object member/).waitFor()
+    await page.getByRole('alert').getByText(/original bytes are available/).waitFor()
     assert.equal(await backup(page,'Download unreadable previous copy'),ambiguous)
     assert.equal((await stored(page)).previous,ambiguous)
     log('Ambiguous legacy browser data remains downloadable byte-for-byte before and after explicit replacement.')

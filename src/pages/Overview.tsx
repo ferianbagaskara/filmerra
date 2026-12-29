@@ -11,7 +11,7 @@ export function Overview({ library, onOpenLibrary }: { library: LibraryViewState
   const trigger = useRef<HTMLButtonElement>(null)
   const continueHeading = useRef<HTMLHeadingElement>(null)
   const { doc, phase, candidate } = library
-  const disabled = phase !== 'ready' || !!candidate
+  const disabled = library.canEdit === false || phase !== 'ready' || !!candidate
 
   if (!doc && phase !== 'ready') return null
   if (!doc?.titles.length) return <section className="panel text-center py-16">

@@ -1,6 +1,6 @@
 ---
 name: filmerra-local-json
-description: Designs and verifies Filmerra local JSON, IndexedDB recovery, optional browser file saving, import/export, versioning, conflicts and app-scoped cache or service-worker cleanup. Use for persistence changes, not visual-only work.
+description: Designs and verifies Filmerra local JSON, IndexedDB recovery, required direct file editing, import/export, versioning, conflicts and app-scoped cache or service-worker cleanup. Use for persistence changes, not visual-only work.
 ---
 
 # Safe local data
@@ -13,7 +13,7 @@ Read PRD.md storage requirements and inspect actual storage adapters before edit
 - Explicit backup export is available in every supported browser. Bound generated JSON (compact fallback, no truncation); always allow raw unreadable/oversized recovery export. Personal JSON, backup, handles and secrets stay out of Git.
 
 ## Save and recover
-- Commit working copy to Filmerra-namespaced IndexedDB. Report working-copy status separately from any connected JSON file.
+- Require an explicitly chosen writable JSON file. Preflight permission and exact file/journal baselines before accepting a mutation. Commit to the emergency journal, then verified disk write. Preserve forms on preflight/journal failure; preserve recovery and pause all mutations after file failure. Report success only for the verified file.
 - Guard each linked write/retry with exact active IndexedDB raw and disk baseline comparisons before writable acquisition, after acquisition and before staged commit; verify disk readback and recheck active copy afterward. Stale/unverifiable browser copy stops writes, leaves in-memory export and requires explicit reopen; distinguish a verified disk write followed by a browser conflict from a failed/unverified save. Native file/IDB transactions are independent; do not promise atomic cross-store writes. Never overwrite newer external edits automatically.
 - On denied permissions, quota, failed write or stale revision keep the recoverable working copy, surface a clear error and export/retry choice. Saved means confirmed success, not scheduled debounce.
 - Recovery/reset target only explicit Filmerra database/keys/cache names and service worker registration with the exact Filmerra scope. No localStorage.clear(), sessionStorage.clear(), clearing all caches or unregistering every worker. FINANS/Gimme may share the same origin.
@@ -25,7 +25,9 @@ Test valid/invalid import, future schema, duplicate IDs, rapid repeated saves, r
 
 Current migration: strict v1 reader maps priority S–D to P1–P5 and retains removed nonnull historical values under validated v2 legacy metadata. Do not rewrite raw baseline or linked disk on read, advance revision only for committed mutations, retain exact previous raw before replacement, and reject over-limit conversion without truncation. Writers accept canonical v2 only. Preserve original IDs, dates, revisions, custom labels and historic archives. Verify seeded and actual prior-profile upgrades.
 
-Keep view/navigation state outside canonical JSON and storage transactions. On refresh show honest browser draft, not a linked-file status; handles remain session-only and disk reconnection explicit. Switch, cancel and resume must not mutate or reset the saved copy.
+Keep view/navigation state outside canonical JSON and storage transactions. On refresh show recovery read-only and require file reconnect, not browser editing; handles remain session-only and disk reconnection explicit. Switch, cancel and resume must not mutate or reset the saved copy.
 
 ## Demo safety
-Try demo uses only a scoped session marker and validated sample views. Never activate the sample working copy or invoke live persistence/AI/file APIs during preview. Same-tab live hook retains unload protection; a refreshed demo does not mount it. Refuse preview during unresolved recovery or disk error, unverified copy, candidate, editor, save, picker or AI activity. Keep the existing separately labeled editable example flow.
+Try demo uses only a scoped session marker and validated sample views. Never activate the sample working copy or invoke live persistence/AI/file APIs during preview. Same-tab live hook retains unload protection; a refreshed demo does not mount it. Refuse preview during unresolved recovery or disk error, unverified copy, candidate, editor, save, picker or AI activity. Sample editing requires downloading and opening an actual JSON file; no editable browser sample.
+
+Reconnection of unchanged canonical content preserves exact raw recovery (including v1) and pending AI ticket without a write. Replacement uses raw CAS plus previous backup; detach the old handle as soon as replacement commits, even if final verification fails. Previous recovery is download-only. Nonempty save-as always refuses, including whitespace. Unsupported browsers never expose mutation routes.

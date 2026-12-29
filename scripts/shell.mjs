@@ -1,3 +1,4 @@
+import { installFilePicker, openFixture, reconnect } from './native-file.mjs'
 import { switchTheme } from './theme.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
@@ -15,6 +16,7 @@ try {
   await verifyRecovery(browser, url)
   await mkdir('.local', {recursive: true})
   const page = await browser.newPage({ colorScheme: 'light' })
+  await installFilePicker(page)
   page.setDefaultTimeout(4000)
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
@@ -65,8 +67,9 @@ try {
   await page.screenshot({path:'.local/gate-320-dark.png'})
   await switchTheme(page, 'light')
   const demoPage = await browser.newPage()
+  await installFilePicker(demoPage)
   await demoPage.goto(url)
-  await demoPage.getByRole('button', {name:'Load example library'}).click()
+  await openFixture(demoPage)
   await demoPage.getByRole('heading', {name:'Overview', exact:true}).waitFor()
   await demoPage.getByRole('button', {name:'Library', exact:true}).click()
   await demoPage.getByRole('button', {name:'Edit Paper Observatory'}).waitFor()
@@ -101,14 +104,14 @@ try {
     }), 'Desktop header must fit at ' + width + 'px without overlapping')
   }
   await demoPage.close()
-  await page.getByRole('button', {name:'Create library'}).click()
-  await page.getByText('Saved in browser', {exact:true}).waitFor()
+  await page.getByRole('button', {name:'Create new file'}).click()
+  await page.getByText('Saved to file', {exact:true}).waitFor()
   await page.getByRole('heading', {name:'Overview', exact:true}).waitFor()
   await page.waitForURL(url)
   // A real keyboard navigation starts from a fresh document; programmatic focus after a pointer click need not be focus-visible.
-  await page.reload()
+  await page.reload(); await reconnect(page)
   await page.getByRole('button', {name: 'Overview', exact:true}).waitFor()
-  await page.keyboard.press('Tab')
+  for(let i=0;i<12&&!await page.locator('nav button:focus-visible').count();i++) await page.keyboard.press('Tab')
   assert(await page.locator('nav button:focus-visible').count())
   await page.keyboard.press('Enter')
   await page.getByRole('button', {name: 'Library', exact:true}).click()
@@ -121,7 +124,7 @@ try {
   await page.getByRole('button',{name:'Library',exact:true}).click()
   await page.getByRole('heading',{name:'Library',exact:true}).waitFor()
   assert.equal(await page.evaluate(() => window.history.length),historyLength)
-  await page.reload()
+  await page.reload(); await reconnect(page)
   await page.getByRole('heading',{name:'Library',exact:true}).waitFor()
   assert.equal(page.url(),url)
   await page.evaluate(() => localStorage.setItem('sibling', 'safe'))
@@ -130,7 +133,7 @@ try {
     for (const theme of ['light', 'dark']) {
       if (await page.locator('html').getAttribute('data-theme') !== theme)
         await switchTheme(page)
-      await page.reload()
+      await page.reload(); await reconnect(page)
       await page.locator('html[data-theme=' + theme + '] nav').waitFor()
       for (const name of ['Overview','Library','Watchlist','Insights']) {
         const link = page.getByRole('button', {name, exact: true})
@@ -148,7 +151,7 @@ try {
   }
   await page.emulateMedia({colorScheme: 'dark'})
   await page.evaluate(() => localStorage.setItem('filmmi:theme', 'legacy-theme'))
-  await page.reload()
+  await page.reload(); await reconnect(page)
   await page.locator('html[data-theme=dark] nav').waitFor()
   assert.equal(await page.evaluate(() => localStorage.getItem('filmmi:theme')), 'legacy-theme')
   assert.deepEqual(errors, [])
@@ -167,14 +170,14 @@ try {
   }), {name: 'TimeoutError'})
   assert.equal(attempts, 2)
   await page.unroute('**/assets/*.js')
-  await retry.click()
+  await retry.click(); await reconnect(page)
   await page.locator('html[data-theme=dark] nav').waitFor()
   assert.equal(await page.evaluate(() => localStorage.getItem('sibling')), 'safe')
   assert.equal(await page.evaluate(() => localStorage.getItem('filmmi:theme')), 'legacy-theme')
   await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
     get() { throw Error('blocked') }
   }))
-  await page.reload()
+  await page.reload(); await reconnect(page)
   await switchTheme(page)
   await page.getByRole('status').waitFor()
   await page.addInitScript(() => { window.matchMedia = () => { throw Error('synthetic failure') } })

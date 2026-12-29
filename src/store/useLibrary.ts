@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createDocument, deleteTitle, upsertTitle, type FilmerraDocument, type Title } from '../domain/document'
-import { assertCurrentCopy, BrowserCopyError, ConflictError, MigrationSizeError, MAX_BYTES, parseDocument, PendingExportError, readCopy, readPrevious, writeCopy } from '../storage/workingCopy'
+import { assertCurrentCopy, BrowserCopyError, ConflictError, MigrationSizeError, MAX_BYTES, parseDocument, PendingExportError, readCopy, readPrevious, replaceCopy, writeCopy } from '../storage/workingCopy'
 import { applyProposal, type Approvals, type EnrichmentSession } from '../enrichment/proposal'
 import { downloadJSON } from '../lib/downloadJSON'
-import { JsonInputError, readJsonBlob } from '../lib/strictJSON'
+import { JsonInputError } from '../lib/strictJSON'
 import { pickNew, pickOpen, saveLinked, supportsFileLink, verifyLinked, type FileLink } from '../storage/fileLink'
 import demo from '../../example-filmerra-data.json'
 
-type Candidate = { doc: FilmerraDocument, source: string, link?: FileLink }
+type Candidate = { doc: FilmerraDocument; source: string; raw: string; link?: FileLink }
 type Phase = 'loading' | 'ready' | 'reading' | 'saving' | 'failed' | 'conflict' | 'stale' | 'blocked' | 'damaged'
 
 export function useLibrary() {
@@ -19,19 +19,23 @@ export function useLibrary() {
   const [unreadable, setUnreadable] = useState<string | null>(null)
   const [files, setFiles] = useState(false)
   const [editor, setEditor] = useState<Title | 'new' | null>(null)
-  const [replacement, setReplacement] = useState(false)
   const [fileLink, setFileLink] = useState<FileLink | null>(null)
   const [diskMessage, setDiskMessage] = useState('')
-  const [pendingLink, setPendingLink] = useState<FileLink | null>(null)
+  const operation = useRef(false)
   const busy = ['loading','reading','saving'].includes(phase)
-  const dirty = phase === 'failed' || phase === 'conflict' || phase === 'stale'
+  const dirty = ['failed','conflict','stale'].includes(phase) || !!diskMessage
+  const canEdit = phase === 'ready' && !!fileLink && !diskMessage && !candidate && supportsFileLink()
+  const current = useRef({canEdit, doc, fileLink, base})
+  current.current = {canEdit, doc, fileLink, base}
 
   async function load() {
     setPhase('loading')
     setMessage('')
+    setDoc(null)
     setFileLink(null)
     setDiskMessage('')
     setFiles(false)
+    setCandidate(null)
     try {
       const raw = await readCopy()
       setBase(raw)
@@ -40,263 +44,224 @@ export function useLibrary() {
         setPhase('ready')
       } catch (error) {
         if (error instanceof MigrationSizeError || error instanceof JsonInputError) setMessage(error.message)
-        setDoc(null)
         setPhase('damaged')
       }
-    } catch {
-      setPhase('blocked')
-    }
+    } catch { setPhase('blocked') }
   }
 
   useEffect(() => { void load() }, [])
   useEffect(() => {
     if (!editor && !dirty && phase !== 'saving') return
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault()
-      event.returnValue = true
-    }
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = true }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [editor, dirty, phase])
 
-  function browserConflict(error: BrowserCopyError, diskDetail: string) {
-    setMessage(error.message + ' ' + diskDetail + ' Export this tab’s JSON if needed, then reopen the browser copy before continuing.')
+  function browserConflict(error: unknown, detail: string) {
+    setMessage((error instanceof Error ? error.message : 'The recovery copy could not be verified.') + ' ' + detail + ' Download recovery JSON before reopening.')
     setFiles(false)
     setPhase('stale')
     window.scrollTo(0, 0)
   }
 
-  // Disk and IndexedDB cannot be one atomic transaction. The adapter checks
-  // the exact browser baseline before writable acquisition and commit; check it
-  // once more after verified readback before presenting this file as current.
-  async function finishDisk(expected: string, operation: () => Promise<FileLink>) {
+  async function finishDisk(expected: string, operation: () => Promise<FileLink>): Promise<boolean> {
     let verified = false
     try {
-      setFileLink(await operation())
+      const link = await operation()
       verified = true
       await assertCurrentCopy(expected)
+      setFileLink(link)
       setDiskMessage('')
       setPhase('ready')
+      return true
     } catch (error) {
       if (error instanceof BrowserCopyError) {
-        browserConflict(error, verified ? 'The disk file was verified for this tab.' : 'No disk write was committed for this action.')
-        return
+        browserConflict(error, verified ? 'The file write was verified, but this tab is now stale.' : 'No file write was committed for this action.')
+        return false
       }
-      // Even permission/external-edit failures must not report a stale browser
-      // copy as current, or invite a retry that would overwrite from this tab.
       try { await assertCurrentCopy(expected) }
-      catch (checkError) {
-        if (checkError instanceof BrowserCopyError) {
-          browserConflict(checkError, 'The disk file could not be verified.')
-          return
-        }
-        throw checkError
-      }
-      setDiskMessage('Browser copy saved. Disk file not saved or verified: check access or external edits. Export a backup or reconnect.')
+      catch (checkError) { browserConflict(checkError, 'The file could not be verified.'); return false }
+      setDiskMessage('Changes are kept for emergency recovery, but were not saved or verified in your file. Editing is paused. Retry, download recovery JSON, or save recovery to a new file.')
       setPhase('ready')
+      return false
     }
   }
 
-  // Never advance the comparison baseline until the transaction has committed.
-  async function save(next: FilmerraDocument, replace: boolean, nextLink: FileLink | null = replace ? null : fileLink, pendingExport?: string | null) {
-    const raw = JSON.stringify(next)
-    setCandidate(null)
-    if (pendingExport === undefined) setDoc(next)
-    setReplacement(replace)
-    setPendingLink(nextLink)
+  async function save(next: FilmerraDocument, pendingExport?: string | null) {
+    if (operation.current || !current.current.canEdit || !current.current.fileLink) throw new Error('Open a writable JSON file before editing.')
+    operation.current = true
+    const link = current.current.fileLink
+    const expected = current.current.base
+    let committed = false
     setPhase('saving')
     setMessage('')
-    setFiles(false)
-    setEditor(null)
     try {
-      await writeCopy(raw, base, replace, pendingExport)
-      if (pendingExport !== undefined) setDoc(next)
+      // Never accept a mutation into the recovery journal when the file is already
+      // disconnected, externally changed, or this tab is stale.
+      await Promise.all([verifyLinked(link), assertCurrentCopy(expected)])
+      const raw = JSON.stringify(next)
+      await writeCopy(raw, expected, false, pendingExport)
+      committed = true
+      setDoc(next)
       setBase(raw)
-      setFileLink(nextLink)
-      if (replace) setDiskMessage('')
-      if (nextLink && (replace || !diskMessage)) {
-        await finishDisk(raw, replace
-          ? async () => { await verifyLinked(nextLink); return nextLink }
-          : () => saveLinked(nextLink, next, () => assertCurrentCopy(raw)))
-      } else setPhase('ready')
-    } catch (error) {
-      if (pendingExport !== undefined) {
-        setPhase('ready')
-        if (error instanceof ConflictError || error instanceof PendingExportError || error instanceof BrowserCopyError) throw error
-        throw new Error('Could not save approved fills. Your library is unchanged. Keep this dialog open and try applying again.', {cause: error})
+      setFiles(false)
+      setEditor(null)
+      if (!await finishDisk(raw, () => saveLinked(link, next, () => assertCurrentCopy(raw)))) {
+        throw new Error('These changes are retained for recovery, but are not saved to the file. Editing is paused until the file is saved or reconnected.')
       }
-      setPhase(error instanceof ConflictError ? 'conflict' : 'failed')
-      window.scrollTo(0, 0)
-    }
+    } catch (error) {
+      if (!committed) {
+        if (error instanceof ConflictError || error instanceof BrowserCopyError) {
+          browserConflict(error, 'Your file was not changed by this action.')
+        } else if (error instanceof PendingExportError) {
+          setPhase('ready')
+        } else {
+          setDiskMessage('The file or emergency recovery storage is unavailable. Your file was not changed. Editing is paused; reopen the file or download recovery JSON.')
+          setPhase('ready')
+        }
+      }
+      throw error
+    } finally { operation.current = false }
   }
 
-  function change(value: Title | string) {
-    if (!doc || phase !== 'ready') return
-    const next = typeof value === 'string' ? deleteTitle(doc, value) : upsertTitle(doc, value)
-    if (new Blob([JSON.stringify(next)]).size > MAX_BYTES)
-      throw new Error('The library exceeds 10 MiB. Shorten the entry before saving.')
-    void save(next, false)
+  async function change(value: Title | string): Promise<boolean> {
+    if (!doc || !canEdit || operation.current) return false
+    let next: FilmerraDocument
+    try {
+      next = typeof value === 'string' ? deleteTitle(doc, value) : upsertTitle(doc, value)
+      if (new Blob([JSON.stringify(next)]).size > MAX_BYTES) throw new Error('The library exceeds 10 MiB. Shorten the entry before saving.')
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not prepare the change.')
+      return false
+    }
+    try { await save(next); return true }
+    // save owns the detailed failure state, including a verified disk write
+    // followed by a cross-tab conflict. Do not replace it with generic failure.
+    catch { return false }
   }
 
   async function enrich(session: EnrichmentSession, raw: string, approvals: Approvals, pendingExport: string | null) {
-    if (!doc || phase !== 'ready' || candidate || editor) {
-      throw new Error('Wait until the working copy is ready before applying fills.')
-    }
+    if (!doc || !canEdit || editor) throw new Error('Open a writable JSON file before applying fills.')
     const next = applyProposal(doc, session, raw, approvals.selected, approvals.tags)
     if (!next) throw new Error('Select at least one fill and approve any new tags it requires.')
-    if (new Blob([JSON.stringify(next)]).size > MAX_BYTES) {
-      throw new Error('These fills would make the library larger than 10 MiB. Select fewer fills.')
-    }
-    await save(next, false, fileLink, pendingExport)
+    if (new Blob([JSON.stringify(next)]).size > MAX_BYTES) throw new Error('These fills would make the library larger than 10 MiB. Select fewer fills.')
+    try { await save(next, pendingExport) }
+    catch (error) { throw new Error('Could not save approved fills to the file. Close AI Sync and follow the recovery instructions. ' + (error instanceof Error ? error.message : ''), {cause:error}) }
     return next
   }
 
-  async function preview(file?: File) {
+  async function preview() {
+    if (operation.current || busy || dirty || editor) return
+    operation.current = true
     const previousPhase = phase
-    setPhase('reading')
-    setMessage('')
-    setUnreadable(null)
+    setPhase('reading'); setMessage(''); setUnreadable(null)
     try {
-      const raw = file
-        ? await readJsonBlob(file)
-        : await readPrevious()
-      if (raw === null) {
-        setMessage('There is no previous working copy.')
-        return
-      }
-      try {
-        const opened = parseDocument(raw)
-        setCandidate({doc:opened, source:file?.name ?? 'Previous working copy'})
-      } catch (error) {
-        setMessage((error instanceof MigrationSizeError || error instanceof JsonInputError) ? error.message + ' The working copy is unchanged.' : 'Invalid or unsupported Filmerra JSON. The working copy is unchanged.')
-        if (!file) setUnreadable(raw)
-      }
-    } catch (error) {
-      setMessage(error instanceof JsonInputError ? error.message + ' The working copy is unchanged.' : 'Could not read the document. Check access and try again.')
-    } finally {
-      setPhase(previousPhase)
-    }
-  }
-
-  function activate(next: FilmerraDocument, link: FileLink | null = null) {
-    void save(next, true, link)
+      const raw = await readPrevious()
+      if (raw === null) { setMessage('There is no previous recovery copy.'); return }
+      try { setCandidate({doc:parseDocument(raw), raw, source:'Previous recovery copy'}) }
+      catch { setUnreadable(raw); setMessage('The previous recovery copy cannot be opened. Its original bytes are available to download.') }
+    } catch { setMessage('Could not read the previous recovery copy. No data was changed.') }
+    finally { setPhase(previousPhase); operation.current = false }
   }
 
   async function openLinked() {
-    if (busy || dirty) return
+    if (operation.current || busy || ['stale','conflict','failed'].includes(phase) || editor || !supportsFileLink()) return
+    operation.current = true
     const previousPhase = phase
-    setMessage('')
-    setPhase('reading')
+    setMessage(''); setPhase('reading')
     try {
       const chosen = await pickOpen()
-      if (chosen) setCandidate({doc:chosen.doc, source:chosen.link.handle.name, link:chosen.link})
+      if (chosen) setCandidate({doc:chosen.doc, source:chosen.link.handle.name, raw:chosen.link.baseline, link:chosen.link})
     } catch (error) {
-      setMessage((error instanceof MigrationSizeError || error instanceof JsonInputError) ? error.message + ' The working copy is unchanged.' : 'Could not open a writable JSON file. You can import a copy instead.')
+      setMessage((error instanceof MigrationSizeError || error instanceof JsonInputError || (error instanceof Error && error.message === 'Invalid or unsupported Filmerra library.')) ? error.message + ' Your recovery copy is unchanged.' : 'Could not open a writable JSON file. Check file permission and use a browser with direct file access.')
+    } finally { setPhase(previousPhase); operation.current = false }
+  }
+
+  async function acceptLink(next: FilmerraDocument, link: FileLink, raw: string) {
+    await Promise.all([verifyLinked(link), assertCurrentCopy(base)])
+    // Reconnecting the unchanged document is not a data edit. Preserve exact
+    // legacy recovery bytes and the pending AI export identity without rewriting.
+    if (!doc || JSON.stringify(next) !== JSON.stringify(doc)) {
+      await replaceCopy(raw, base)
+      setBase(raw)
+      setDoc(next)
+      // A successful journal replacement is a state transition even when the
+      // following disk check fails. Never leave the old file paired with it.
+      setFileLink(null)
+      setDiskMessage('The selected file has not been verified. Your recovery copy is retained; reopen the file before editing.')
     }
-    finally { setPhase(previousPhase) }
+    await assertCurrentCopy(doc && JSON.stringify(next) === JSON.stringify(doc) ? base : raw)
+    await verifyLinked(link)
+    setDoc(next); setFileLink(link); setDiskMessage(''); setMessage(''); setCandidate(null); setFiles(false)
   }
 
   async function createLinked() {
-    if (busy || dirty || candidate) return
+    if (operation.current || busy || ['stale','conflict','failed'].includes(phase) || candidate || editor || !supportsFileLink()) return
+    operation.current = true
     const previousPhase = phase
     const next = doc ?? createDocument()
-    setMessage('')
-    setPhase('reading')
+    setMessage(''); setPhase('reading')
     try {
-      const link = await pickNew(next, () => assertCurrentCopy(base))
-      if (!link) { setPhase(previousPhase); return }
-      if (!doc) { activate(next, link); return }
-      setFileLink(link)
-      try { await assertCurrentCopy(base) }
-      catch (error) {
-        if (error instanceof BrowserCopyError) {
-          browserConflict(error, 'The new disk file was verified for this tab.')
-          return
-        }
-        throw error
-      }
-      setDiskMessage('')
-      setPhase(previousPhase)
+      const original = doc && base !== null && JSON.stringify(parseDocument(base)) === JSON.stringify(doc) ? base : undefined
+      const link = await pickNew(next, () => assertCurrentCopy(base), original)
+      if (!link) return
+      await acceptLink(next, link, link.baseline)
     } catch (error) {
-      if (error instanceof BrowserCopyError && doc) {
-        browserConflict(error, 'No disk write was committed for this action.')
-        return
+      const nonempty = error instanceof Error && error.message.includes('already contains data')
+      if (!nonempty) {
+        setFileLink(null)
+        setDiskMessage('File connection could not be verified. Reopen a file before editing; keep recovery until the saved result is checked.')
       }
-      if (doc) {
-        try { await assertCurrentCopy(base) }
-        catch (checkError) {
-          if (checkError instanceof BrowserCopyError) {
-            browserConflict(checkError, 'The new disk file could not be verified.')
-            return
-          }
-          throw checkError
-        }
-      }
-      setMessage(error instanceof BrowserCopyError ? error.message : error instanceof Error && error.message.includes('already contains data')
-        ? 'Choose a new empty file; the selected file was not changed.'
-        : 'Could not write the selected file. Your browser copy has not been changed.')
-      setPhase(previousPhase)
-    }
+      setMessage(nonempty ? 'Choose a new empty file; the selected file was not changed.'
+        : 'Could not complete a verified file connection. Keep your recovery copy. Check the chosen file before retrying; it may already contain the saved data.')
+    } finally { setPhase(previousPhase); operation.current = false }
   }
 
   async function retryDisk() {
-    if (!doc || !fileLink || base === null || busy || dirty) return
+    if (operation.current || !doc || !fileLink || base === null || busy || ['stale','conflict','failed'].includes(phase) || editor) return
+    operation.current = true
     setPhase('saving')
-    await finishDisk(base, () => saveLinked(fileLink, doc, () => assertCurrentCopy(base)))
+    try { await finishDisk(base, () => saveLinked(fileLink, doc, () => assertCurrentCopy(base))) }
+    finally { operation.current = false }
   }
 
   async function openCandidate(): Promise<boolean> {
-    if (!candidate || busy || dirty) return false
-    if (candidate.link) {
-      setPhase('reading')
-      setMessage('')
-      try { await verifyLinked(candidate.link) }
-      catch {
-        setMessage('The selected disk file changed or cannot be verified. Cancel and reopen it. Your browser copy is unchanged.')
-        setPhase(phase)
-        return false
-      }
-    }
-    activate(candidate.doc, candidate.link ?? null)
-    return true
+    if (operation.current || !candidate?.link || busy || ['stale','conflict','failed'].includes(phase)) return false
+    operation.current = true
+    setPhase('reading'); setMessage('')
+    try {
+      await acceptLink(candidate.doc, candidate.link, candidate.raw)
+      return true
+    } catch (error) {
+      setFileLink(null)
+      setDiskMessage('File connection could not be verified. Editing is paused; reopen the file or download recovery JSON.')
+      setMessage(error instanceof BrowserCopyError || error instanceof ConflictError ? error.message + ' Cancel and reopen. Your recovery bytes are retained.' : 'The selected file changed or cannot be verified. Cancel and reopen it. Your recovery copy is retained.')
+      return false
+    } finally { setPhase('ready'); operation.current = false }
   }
 
-
   return {
-    doc, base, phase, busy, dirty, candidate, message, files, editor, setEditor, change, enrich, preview,
-    fileStatus: fileLink ? (diskMessage ? 'Disk unsaved' : 'Saved to disk') : 'Saved in browser',
-    fileName: fileLink?.handle.name ?? 'filmerra-data.json', diskMessage, directSupported: supportsFileLink(),
-    openLinked, createLinked, retryDisk, sample:doc?.datasetId === demo.datasetId,
-    loadExample() { if (!doc && base === null && phase === 'ready') activate(parseDocument(JSON.stringify(demo))) },
+    doc, base, phase, busy, dirty, canEdit, candidate, message, files, editor,
+    setEditor(value: Title | 'new' | null) { if (!operation.current && (value === null || canEdit)) setEditor(value) },
+    change, enrich, preview,
+    fileStatus: phase === 'saving' ? 'Saving…' : ['stale','conflict','failed'].includes(phase) ? 'File disconnected' : fileLink ? (diskMessage ? 'Unsaved changes' : 'Saved to file') : doc ? 'Recovery copy' : 'File disconnected',
+    fileName: fileLink?.handle.name ?? 'filmerra-data.json', diskMessage, linked: !!fileLink,
+    directSupported: supportsFileLink(), openLinked, createLinked, retryDisk,
+    sample: doc?.datasetId === demo.datasetId,
     dismissFiles() { setFiles(false) },
     downloadPrevious: unreadable === null ? null : () => downloadJSON(unreadable,'filmerra-previous-recovery.json'),
-    toggleFiles() {
-      if (!files) window.scrollTo(0, 0)
-      setFiles(!files)
-      setMessage('')
-      setCandidate(null)
-      setUnreadable(null)
-    },
+    downloadCandidate() { if (candidate && !candidate.link) downloadJSON(candidate.raw,'filmerra-previous-recovery.json') },
+    toggleFiles() { if (!files) window.scrollTo(0, 0); setFiles(!files); setMessage(''); setCandidate(null); setUnreadable(null) },
     cancel() { setCandidate(null); setMessage('') },
     open: openCandidate,
-    create() {
-      const next = createDocument()
-      if (base !== null) setCandidate({doc:next, source:'New library'})
-      else activate(next)
-    },
-    retry() { if (doc && phase === 'failed') void save(doc, replacement, pendingLink) },
     reload() {
-      const warning = phase === 'stale'
-        ? 'Reopen the current browser copy? Export this tab’s JSON first if you need to keep it.'
-        : 'Discard unsaved changes and reopen the browser copy? Export JSON first to keep your edits.'
-      if (!dirty || window.confirm(warning)) {
-        setDoc(null)
-        void load()
-      }
+      if (editor || operation.current) return
+      if (!dirty || window.confirm('Reopen emergency recovery? Download recovery JSON first to keep this tab’s version. Editing will stay paused until a file is opened.')) void load()
     },
     exportJSON() {
-      if (doc) downloadJSON(JSON.stringify(doc), 'filmerra-data.json')
-      else if (base !== null) downloadJSON(base,'filmerra-recovery.json')
+      // Unchanged migrated views must export the exact original recovery bytes.
+      const raw = doc && (base === null || JSON.stringify(parseDocument(base)) !== JSON.stringify(doc)) ? JSON.stringify(doc) : base
+      if (raw !== null) downloadJSON(raw, fileLink && !dirty ? 'filmerra-data.json' : 'filmerra-recovery.json')
     },
   }
 }

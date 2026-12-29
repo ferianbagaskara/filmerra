@@ -1,6 +1,6 @@
+import { installFilePicker, selectFile, reconnect } from './native-file.mjs'
 import { switchTheme } from './theme.mjs'
 import assert from 'node:assert/strict'
-import { Buffer } from 'node:buffer'
 import { mkdir, readFile } from 'node:fs/promises'
 import { env } from 'node:process'
 import { chromium } from 'playwright-core'
@@ -71,7 +71,7 @@ const field = name => page.getByRole('combobox', {name, exact:true})
 const search = page.getByRole('searchbox', {name:'Search titles', exact:true})
 const edits = page.getByRole('button', {name:/^Edit /})
 const watchlistResults = page.getByRole('region', {name:'Watchlist results', exact:true})
-const saved = () => page.getByText('Saved in browser', {exact:true}).first().waitFor()
+const saved = () => page.getByText('Saved to file', {exact:true}).first().waitFor()
 const rows = async (expected, rowButtons = edits) => {
   if (expected.length) await rowButtons.and(button('Edit ' + expected[0])).waitFor()
   assert.deepEqual(await rowButtons.evaluateAll(items =>
@@ -122,10 +122,9 @@ const lastRowClearsNav = async () => {
 
 try {
   await mkdir('.local', {recursive:true})
+  await installFilePicker(page)
   await page.goto(base + '#library')
-  await page.locator('input[type=file]').setInputFiles({
-    name:'synthetic-catalog.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(fixture)),
-  })
+  await selectFile(page, JSON.stringify(fixture))
   await button('Open library').click()
   await saved()
   await count(7)
@@ -254,11 +253,12 @@ try {
   assert.deepEqual(await exportCopy(), fixture)
 
   await button('Start watching ' + birch).click()
+  await saved()
   await watchlistRows([amber, cedar])
   assert(await watchlistResults.evaluate(
     region => region === region.ownerDocument.activeElement))
   await saved()
-  await page.reload()
+  await page.reload(); await reconnect(page)
   await saved()
   await watchlistRows([amber, cedar])
   const persisted = await exportCopy()
@@ -273,7 +273,7 @@ try {
   await button('Resume ' + delta).click()
   await saved()
   await watchlistRows([amber, cedar])
-  await page.reload()
+  await page.reload(); await reconnect(page)
   await saved()
   await includeHeld.check()
   await watchlistRows([amber, cedar])

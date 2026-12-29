@@ -8,7 +8,7 @@ const timeoutMs = 5000
 
 export class ConflictError extends Error {
   constructor() {
-    super('The working copy changed. Reload it before saving again.')
+    super('The file or recovery copy changed. Reopen it before saving again.')
     this.name = 'ConflictError'
   }
 }
@@ -16,8 +16,8 @@ export class ConflictError extends Error {
 export class BrowserCopyError extends Error {
   constructor(reason: 'changed' | 'unavailable') {
     super(reason === 'changed'
-      ? 'The browser working copy changed in another tab.'
-      : 'The current browser working copy could not be verified.')
+      ? 'The recovery copy changed in another tab.'
+      : 'The current recovery copy could not be verified.')
     this.name = 'BrowserCopyError'
   }
 }
@@ -166,6 +166,12 @@ export async function writeCopy(raw: string, expected: string | null, backup: bo
   await access('active', { raw, expected, backup, pendingExport })
 }
 
+
+// Explicit file activation retains exact imported bytes, including supported v1.
+export async function replaceCopy(raw: string, expected: string | null): Promise<void> {
+  parseDocument(raw)
+  await access('active', {raw, expected, backup: true})
+}
 
 // Only AI export metadata lives at this key. Library writes invalidate it in
 // their existing transaction; no separate cache can revive an obsolete export.

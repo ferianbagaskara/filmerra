@@ -24,7 +24,7 @@ export function Library({library:l, watchlist=false, onSync, onOpenLibrary}: {
   const records = l.doc?.titles
   const titles = useMemo(() => selectTitles(records ?? [], filters, watchlist), [records, filters, watchlist])
   if (!records) return null
-  const disabled = l.phase !== 'ready' || !!l.candidate
+  const disabled = l.canEdit === false || l.phase !== 'ready' || !!l.candidate
   if (!records.length) return <section className="panel text-center py-16">
     <h2>No titles yet</h2>
     <p>Start with any movie or series you want to track. You only need its title and media type.</p>
@@ -32,12 +32,12 @@ export function Library({library:l, watchlist=false, onSync, onOpenLibrary}: {
       <Plus size={16} aria-hidden/>Add your first title
     </button>}
   </section>
-  function start(title: Title) {
+  async function start(title: Title) {
     if (!l.change) return
     setError('')
     try {
-      l.change({...title, watchStatus:'Watching'})
-      results.current?.focus()
+      if (await l.change({...title, watchStatus:'Watching'})) results.current?.focus()
+      else setError('The status was not saved to the file. Reconnect or recover before trying again.')
     } catch {
       setError('Unable to change status. Check the size and revision of your library.')
     }

@@ -8,13 +8,13 @@ The production build goes to `dist` and uses the GitHub Pages base path `/filmer
 
 ## Library compatibility and migration
 
-The active working copy lives in IndexedDB. Preserve the legacy storage keys, dataset IDs, revisions, timestamps, historical values and exact raw baselines across upgrades. Version 2 is canonical; strict v1 conversion is read-compatible, without writing at boot. Linked v1 files remain unchanged until a real edit. Confirmed replacement preserves previous raw bytes. Existing v1 backups remain valid; older v1-only releases cannot read v2 exports. Enrichment contract v2 requires a fresh export; v1 responses are rejected. See PRD for the archival shape and migration/size rules.
+The emergency recovery journal lives in IndexedDB. Editing requires a native writable JSON file. Preserve the legacy storage keys, dataset IDs, revisions, timestamps, historical values and exact raw baselines across upgrades. Version 2 is canonical; strict v1 conversion is read-compatible, without writing at boot. Linked v1 files remain unchanged until a real edit. Confirmed replacement preserves previous raw bytes. Existing v1 backups remain valid; older v1-only releases cannot read v2 exports. Enrichment contract v2 requires a fresh export; v1 responses are rejected. See PRD for the archival shape and migration/size rules.
 
-A path change on the same origin can reopen the browser copy in the same profile. For a move to another origin or browser profile, transfer the library manually.
+A path change on the same origin can find the emergency journal in the same profile; explicit file reconnect is still required. For a move to another origin or browser profile, transfer the library manually.
 
 1. In the original browser profile, open **Files** → **Download backup JSON** and keep the downloaded backup.
 2. At the destination, export any library already open there first. Use **Close / Switch file** and the open/import controls to select the original backup. Check the title count, dataset ID, and revision in the preview before choosing **Open library**.
-3. Reload and confirm that the titles are present. Keep the original backup and browser copy until you’ve verified the move. Set your theme again if needed.
+3. Reload, reopen the transferred file, and confirm that the titles are present. Keep the original backup and browser copy until you’ve verified the move. Set your theme again if needed.
 
 The normal browser suite includes a synthetic v1 IndexedDB-profile migration and same-profile production asset-graph upgrade. For the actual prior hash-routing production build, set `FILMERRA_PRE_STANDARD_DIST=/absolute/path/to/prior/dist` and run `node scripts/upgrade.mjs` after building the new app; verify the old selected fragment becomes a clean URL without rewriting the browser copy. For an actual prior build, set `FILMERRA_V1_DIST=/absolute/path/to/prior/dist` and run `node scripts/migration.mjs` after building the new app. It checks exact raw baseline preservation, first edit, recovery, theme and sibling storage.
 
@@ -22,13 +22,13 @@ To verify the rename locally, build Filmerra and run `node scripts/rebrand.mjs <
 
 ## URL-clean navigation
 
-The primary views are selected by accessible navigation buttons, not URL fragments. Their namespaced `filmerra:view` sessionStorage value is validated and guarded; it is not library data. Recognized old hashes are migrated with History API replacement preserving path/query/state and no reload, including in existing browser profiles. New navigation must not push entries. Unknown or unavailable preferences never block the app. The last validated browser library auto-opens independently of view storage; linked handles stay session-only.
+The primary views are selected by accessible navigation buttons, not URL fragments. Their namespaced `filmerra:view` sessionStorage value is validated and guarded; it is not library data. Recognized old hashes are migrated with History API replacement preserving path/query/state and no reload, including in existing browser profiles. New navigation must not push entries. Unknown or unavailable preferences never block the app. The recovery gate appears after refresh until the file is reopened; linked handles stay session-only.
 
 ## Startup and storage recovery
 
 The static startup fallback runs independently of React and offers a user-initiated retry if the app or its assets fail to load. Preserve the fallback and the React error boundary. Recovery must preserve IndexedDB data and must never clear origin-wide storage, caches, or service workers.
 
-If a save fails or another tab changes the library, export unsaved edits from the affected tab before reopening the browser copy. If the browser copy is unreadable, use **Download original** before replacing it. **Recover previous copy** previews the most recently replaced browser copy.
+If a save fails or another tab changes the library, export unsaved edits from the affected tab before explicitly reopening the file. If the browser copy is unreadable, use **Download original** before replacing it. **Recover previous copy** previews the most recently replaced recovery bytes for download only; it never activates a browser editing session.
 
 See the [product requirements](../PRD.md), [design system](../DESIGN.md), and [progress ledger](PROGRESS.md).
 
@@ -39,3 +39,7 @@ See the [product requirements](../PRD.md), [design system](../DESIGN.md), and [p
 Run `scripts/resumable-enrichment.mjs` against the production build to cover dialog close/reopen, page refresh, a real browser restart with the same persistent profile, cross-tab regeneration between review/apply, unchanged data after rejection, fresh approval and ticket consumption. Metadata unit tests cover bounded/corrupt records, full-content divergence at the same revision, concurrent first open and storage failure. The ticket is a correlation/integrity guard, not encryption or a boundary against other same-origin scripts.
 
 - `npm run check:ux` targets the read-only demo, editor/filter disclosure, exact pending AI ticket and unchanged data, historical raw safety and responsive behavior on the production bundle. Included in `npm run check:shell`.
+
+## File-only upgrade verification
+
+Set `FILMERRA_PRE_FILE_ONLY_DIST=/absolute/path/to/previous/dist` for `node scripts/upgrade.mjs` to exercise the prior browser-editing release. Confirm its exact raw journal survives the new recovery-only gate, the original file must be opened explicitly, and no rewrite occurs merely for reconnect. The existing shell suite now exercises supported file picker adapters, with no production test backdoor. `scripts/file-only-safety.mjs` uses real Chromium Origin Private File System bytes behind the picker interface to cover exact write/readback. Native OS dialogs, Safari/Firefox and physical cross-device/cloud-sync propagation are not proven by these headless tests.

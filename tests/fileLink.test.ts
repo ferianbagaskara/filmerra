@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { IDBFactory } from 'fake-indexeddb'
 import v1 from './fixtures/legacy-v1.json'
 import fixture from '../example-filmerra-data.json'
-import { pickNew as guardedPickNew, pickOpen, saveLinked as guardedSaveLinked, supportsFileLink, type FileHandleLike } from '../src/storage/fileLink'
+import { pickNew as guardedPickNew, pickOpen, verifyLinked, saveLinked as guardedSaveLinked, supportsFileLink, type FileHandleLike } from '../src/storage/fileLink'
 import { assertCurrentCopy, BrowserCopyError, ConflictError, MAX_BYTES, parseDocument, readCopy, writeCopy } from '../src/storage/workingCopy'
 
 const noGuard = async () => {}
@@ -255,4 +255,23 @@ test('UTF-8 BOM remains part of exact linked baseline and is never rewritten on 
   expect(await saveLinked(opened.link,doc)).toBe(opened.link)
   expect(file.read()).toBe(raw)
   expect(file.handle.createWritable).not.toHaveBeenCalled()
+})
+
+
+test('preflight rejects revoked permission without prompting or staging a write', async () => {
+  const file = fakeFile()
+  file.handle.queryPermission.mockResolvedValue('denied')
+  await expect(verifyLinked({handle:file.handle, baseline:initial})).rejects.toMatchObject({name:'NotAllowedError'})
+  expect(file.handle.requestPermission).not.toHaveBeenCalled()
+  expect(file.handle.createWritable).not.toHaveBeenCalled()
+})
+
+test('recovery save-as preserves original v1 bytes and rejects mismatched recovery', async () => {
+  const raw = JSON.stringify(v1, null, 2) + ' \n'
+  const file = fakeFile('')
+  const picker = pickers(file.handle)
+  await guardedPickNew(parseDocument(raw), noGuard, raw)
+  expect(file.read()).toBe(raw)
+  await expect(guardedPickNew(doc, noGuard, raw)).rejects.toThrow(/does not match/)
+  expect(picker.showSaveFilePicker).toHaveBeenCalledOnce()
 })

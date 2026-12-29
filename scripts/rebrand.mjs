@@ -1,3 +1,4 @@
+import { installFilePicker, selectFile, reconnect } from './native-file.mjs'
 import { switchTheme } from './theme.mjs'
 import assert from 'node:assert/strict'
 import console from 'node:console'
@@ -7,7 +8,6 @@ import { argv, env } from 'node:process'
 import { URL } from 'node:url'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
-import { expectedMigration } from './migration-fixture.mjs'
 
 const [, , baseline, newBuild, newBase] = argv
 assert(baseline, 'Pass the directory of a pre-rebrand Filmmi production build.')
@@ -20,6 +20,7 @@ const host = '127.0.0.1'
 const newPreview = { base: newBase, build: { outDir: newBuild } }
 const profile = await chromium.launchPersistentContext('', { executablePath: env.CHROMIUM_PATH })
 profile.setDefaultTimeout(8000)
+await installFilePicker(profile)
 const page = await profile.newPage()
 const button = name => page.getByRole('button', { name, exact: true })
 const wordmark = name => page.locator('header').getByText(name, { exact: true })
@@ -87,6 +88,8 @@ try {
     await page.goto(newUrl + '#library')
   }
   await wordmark('Filmerra').waitFor()
+  await page.getByRole('heading',{name:'Recovery copy available'}).waitFor()
+  await selectFile(page,backup.buffer.toString('utf8'),backup.name);await button('Open library').click()
   await page.waitForURL(newUrl)
   await page.getByRole('button',{name:'Library',exact:true}).click()
   assert.equal(page.url(), newUrl)
@@ -97,7 +100,7 @@ try {
   await page.locator('header img').evaluate(img => img.decode())
   await button('Edit Pre-rebrand library').waitFor()
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark')
-  assert.deepEqual(JSON.parse((await exportLibrary()).buffer.toString('utf8')), expectedMigration(original))
+  assert.deepEqual(JSON.parse((await exportLibrary()).buffer.toString('utf8')), original)
   await checkSiblingData()
   console.log('Filmmi → Filmerra in one browser profile preserved library identity, archived historical fields, theme, and sibling data.')
 
@@ -106,15 +109,15 @@ try {
   assert.notEqual(new URL(newUrl).origin, new URL(otherUrl).origin)
   await page.goto(otherUrl + '#library')
   await wordmark('Filmerra').waitFor()
-  await button('Create library').waitFor()
-  await page.locator('input[type=file]').setInputFiles({ ...backup, mimeType: 'application/json' })
+  await button('Create new file').waitFor()
+  await selectFile(page,backup.buffer.toString('utf8'),backup.name)
   await page.getByRole('heading', { name: 'Open filmmi-data.json?' }).waitFor()
   await button('Open library').click()
   await button('Edit Pre-rebrand library').waitFor()
-  await page.reload()
+  await page.reload();await reconnect(page)
   await button('Edit Pre-rebrand library').waitFor()
-  assert.deepEqual(JSON.parse((await exportLibrary()).buffer.toString('utf8')), expectedMigration(original))
-  console.log('The original Filmmi export imported across origins and matched the expected v2 conversion after reload.')
+  assert.deepEqual(JSON.parse((await exportLibrary()).buffer.toString('utf8')), original)
+  console.log('The original Filmmi export imported across origins and retained its original raw data after explicit reconnect.')
 } finally {
   await profile.close()
   await otherOrigin?.close()

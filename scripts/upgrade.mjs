@@ -1,3 +1,4 @@
+import { installFilePicker, selectFile } from './native-file.mjs'
 import { switchTheme } from './theme.mjs'
 import assert from 'node:assert/strict'
 import { env } from 'node:process'
@@ -7,7 +8,8 @@ import { chromium } from 'playwright-core'
 // CI exercises two production asset graphs; an actual prior deployed build can
 // also be supplied to verify the old hash-based navigation upgrade.
 const hashBaseline = env.FILMERRA_PRE_STANDARD_DIST
-const previous = env.FILMERRA_PRE_SAFETY_DIST ?? hashBaseline
+const fileOnlyBaseline = env.FILMERRA_PRE_FILE_ONLY_DIST
+const previous = fileOnlyBaseline ?? env.FILMERRA_PRE_SAFETY_DIST ?? hashBaseline
 const outDir = previous ?? '.local/upgrade-baseline'
 if (!previous) await build({
   build: { outDir },
@@ -26,9 +28,10 @@ try {
   server = await preview({build:{outDir},preview:{host,port:0}})
   const url = server.resolvedUrls.local[0] + '#library'
   const page = await profile.newPage()
+  await installFilePicker(profile)
   await page.goto(url)
   const click = name => page.getByRole('button',{name,exact:true}).click()
-  await click('Create library')
+  await click(previous ? 'Create library' : 'Create new file')
   if (!previous) assert.equal(await page.locator('body').getAttribute('data-baseline'),'yes')
   await switchTheme(page, 'dark')
   await click('Add title')
@@ -37,7 +40,7 @@ try {
   await click('Edit Upgrade sample')
   await page.getByLabel('Title',{exact:true}).fill('Edited before upgrade')
   await click('Save title')
-  await page.getByText(previous ? 'Local draft' : 'Saved in browser').waitFor()
+  await page.getByText(fileOnlyBaseline ? 'Saved in browser' : previous ? 'Local draft' : 'Saved to file').waitFor()
   const rawCopy = () => page.evaluate(() => new Promise((resolve,reject)=>{
     const request=window.indexedDB.open('filmmi')
     request.onsuccess=()=>{
@@ -62,6 +65,10 @@ try {
   await server.close()
   server = await preview({preview:{host,port,strictPort:true}})
   await page.reload()
+  await page.getByRole('heading',{name:'Recovery copy available'}).waitFor()
+  assert.equal(await rawCopy(),raw)
+  assert.equal(await page.getByRole('button',{name:'Add title'}).count(),0)
+  await selectFile(page,raw); await click('Open library')
   await page.getByRole('heading',{name:'Insights',exact:true}).waitFor()
   await page.waitForURL(server.resolvedUrls.local[0])
   assert.equal(await rawCopy(),raw)
