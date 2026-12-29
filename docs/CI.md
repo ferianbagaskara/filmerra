@@ -49,7 +49,7 @@ builds a deliberately different baseline under `.local`, not another deployment.
 | --- | --- |
 | Finerra | Typecheck; quality/security/CSP/anti-slop lint; unit tests; build; all `verify:browser` suites (original, UX, file-only) |
 | Gimerra | Typecheck; ESLint; unit tests; JSON fixture; anti-slop; build; all `test:browser` suites (original, AI resume, UX, file-only, inline Library) |
-| Filmerra | Offline `check:release` and `check:erra`; original `verify` (typecheck, ESLint, unit, JSON fixtures, anti-slop, build), then all 20 `check:shell` scripts including migration/upgrade, file safety, inline editing, border/welcome, independent profiles and large-library correctness |
+| Filmerra | Offline `check:release` and `check:erra`; original `verify` (typecheck, ESLint, unit, JSON fixtures, anti-slop, build), then all 21 `check:shell` scripts including migration/upgrade, file safety, inline editing, border/welcome create and alignment, independent profiles and large-library correctness |
 
 No existing test or safety assertion is removed. Run narrower existing commands
 while developing, then run the complete gate before asking to merge.

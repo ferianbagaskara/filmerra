@@ -35,7 +35,7 @@ export function Files({library:l, welcome=false, switching=false, onResume}: {
   if (phase === 'blocked') return <section className="panel" role="alert">
     <h2>Recovery storage unavailable</h2>
     <p>Allow storage for Filmerra or close other Filmerra tabs, then retry. File editing requires a safe emergency recovery journal. No copy has been replaced.</p>
-    <button className="primary" onClick={l.reload}>Retry opening</button>
+    <div className="actions"><button className="primary" onClick={l.reload}>Retry opening</button></div>
   </section>
   if (['failed','conflict','stale'].includes(phase)) return <section className="panel" role="alert">
     <h2>Recovery needs attention</h2>
@@ -73,34 +73,34 @@ export function Files({library:l, welcome=false, switching=false, onResume}: {
   </section>
   const entryFirst = welcome && !switching && phase === 'ready' && !l.diskMessage
   const entryActions = <>
-    <div className="actions">
+    <div className="actions file-entry-actions">
       <button className="primary gap-2" disabled={!l.directSupported || l.busy || !!l.editor}
-        aria-describedby={l.directSupported ? undefined : 'file-access-help'} onClick={l.openLinked}><FolderOpen size={17} aria-hidden/>Open existing file</button>
+        aria-describedby={l.directSupported ? undefined : 'file-access-help'} onClick={l.openLinked}><FolderOpen size={16} aria-hidden/>Open existing file</button>
       {(welcome || !doc) && <button ref={freshTrigger} className="gap-2" disabled={!l.directSupported || l.busy || !!l.editor}
-        aria-describedby={l.directSupported ? undefined : 'file-access-help'} onClick={startFresh}><FilePlus size={17} aria-hidden/>Create new file</button>}
+        aria-describedby={l.directSupported ? undefined : 'file-access-help'} onClick={startFresh}><FilePlus size={16} aria-hidden/>Create new file</button>}
     </div>
-    {!l.directSupported && <p id="file-access-help" role="status" className="mt-3">This browser cannot save directly to a local file. Use a browser with direct file access, such as Chrome or Edge on a computer, to create or edit a file. You can still try the read-only demo and download recovery JSON.</p>}
+    {!l.directSupported && <p id="file-access-help" role="status" className={welcome ? "gate-access-help" : "mt-3"}>This browser cannot save directly to a local file. Use a browser with direct file access, such as Chrome or Edge on a computer, to create or edit a file. You can still try the read-only demo and download recovery JSON.</p>}
   </>
   return <section className={welcome ? 'file-controls' : 'panel'} aria-label={switching ? 'Switch library actions' : undefined}>
     {entryFirst && entryActions}
-    {phase === 'damaged' ? <div role="alert">
+    {phase === 'damaged' ? <div role="alert" className={welcome ? 'panel' : undefined}>
       <h2>This recovery copy can’t be opened</h2><p>It may be damaged or from a newer version. Download the original before opening another file.</p>
-      <button className="primary" onClick={l.exportJSON}>Download original</button>
-    </div> : doc && !l.linked ? <div className={welcome ? 'panel mb-3' : 'mb-3'}>
+      <div className="actions"><button className="primary" onClick={l.exportJSON}>Download original</button></div>
+    </div> : doc && !l.linked ? <div className={welcome ? 'panel' : 'mb-3'}>
       <h2>Recovery copy available</h2><p>{doc.titles.length} titles · Revision {doc.revision}. Open your JSON file to edit. This device’s recovery copy is not a synced file.</p>
       <div className="actions"><button onClick={l.exportJSON}><FileDown size={16} aria-hidden/>Download recovery JSON</button>
       {l.directSupported && <button disabled={l.busy} onClick={l.createLinked}><FilePlus size={16} aria-hidden/>Save recovery to new file</button>}</div>
     </div> : null}
-    {l.diskMessage && l.linked && <div role="alert"><h2>File save needs attention</h2><p>{l.diskMessage}</p>
+    {l.diskMessage && l.linked && <div role="alert" className={welcome ? "panel" : undefined}><h2>File save needs attention</h2><p>{l.diskMessage}</p>
       <div className="actions"><button onClick={l.exportJSON}>Download recovery JSON</button><button disabled={l.busy || !!l.editor} onClick={l.retryDisk}><RefreshCw size={16} aria-hidden/>Retry file save</button>
         {l.directSupported && <button disabled={l.busy || !!l.editor} onClick={l.createLinked}>Save recovery to new file</button>}</div></div>}
     {switching && doc && l.linked && <div className="panel switch-current"><h2>{l.fileName}</h2><p>{l.fileStatus} · {doc.titles.length} titles</p>
       <div className="actions"><button className="primary" disabled={!l.canEdit} onClick={onResume}>Resume current library</button>
         <button onClick={l.exportJSON}>Download backup JSON</button><button disabled={l.busy} onClick={l.createLinked}>Save as new file</button></div></div>}
     {!entryFirst && entryActions}
-    <button className="gate-link gap-1 mt-2" disabled={l.busy || l.dirty || !!l.editor} onClick={() => void l.preview()}><History size={14} aria-hidden/>Recover previous copy</button>
+    <button className="gate-link gap-1 mt-2" disabled={l.busy || l.dirty || !!l.editor} onClick={() => void l.preview()}><History size={16} aria-hidden/>Recover previous copy</button>
     {l.message && <p role="alert">{l.message}</p>}
-    {l.downloadPrevious && <button onClick={l.downloadPrevious}>Download unreadable previous copy</button>}
-    <p className="mt-3 text-xs text-ink-muted">Changes must be saved to your linked JSON file. After refresh, reopen the file to continue editing. Recovery copies are only a safety net.</p>
+    {l.downloadPrevious && <button className={welcome ? "editor-secondary" : undefined} onClick={l.downloadPrevious}>Download unreadable previous copy</button>}
+    {!welcome && <p className="mt-3 text-xs text-ink-muted">Changes must be saved to your linked JSON file. After refresh, reopen the file to continue editing. Recovery copies are only a safety net.</p>}
   </section>
 }

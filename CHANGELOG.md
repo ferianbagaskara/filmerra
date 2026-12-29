@@ -10,5 +10,6 @@ Notable changes are tracked here from the adoption of this release process. The 
 - Release metadata check, portable-file/manual-device verification procedure, and release checklist.
 
 ### Changed
+- Aligned welcome and close/switch appearance across the Erra family: shared spacing, action hierarchy, borders, typography and a single clear data-safety note; all recovery and file actions remain intact. Added responsive welcome-layout regression.
 - Updated CI documentation to describe the current complete verification gate and explain owner-managed merge protection.
 - General-purpose previous file-only production-build upgrade option, retaining all existing historical test options.
