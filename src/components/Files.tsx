@@ -93,8 +93,8 @@ export function Files({library:l, welcome=false, switching=false, onResume}: {
     {phase === 'damaged' ? <div role="alert" className={welcome ? 'panel' : undefined}>
       <h2>This recovery copy can’t be opened</h2><p>It may be damaged or from a newer version. Download the original before opening another file.</p>
       <div className="actions"><button className="primary" onClick={l.exportJSON}>Download original</button></div>
-    </div> : doc && !l.linked ? <div className={welcome ? 'panel' : 'mb-3'}>
-      <h2>Recovery copy available</h2><p>{doc.titles.length} titles · Revision {doc.revision}. Open your JSON file to edit. This device’s recovery copy is not a synced file.</p>
+    </div> : doc && !l.linked ? <div className={welcome ? 'panel gate-recovery' : 'mb-3'}>
+      <h2>Recovery copy available</h2><p>{doc.titles.length} titles · Revision {doc.revision}. Open your JSON file to edit. Recovery is local, not synced.</p>
       <div className="actions"><button onClick={l.exportJSON}><FileDown size={16} aria-hidden/>Download recovery JSON</button>
       {l.directSupported && <button disabled={l.busy} onClick={l.createLinked}><FilePlus size={16} aria-hidden/>Save recovery to new file</button>}</div>
     </div> : null}

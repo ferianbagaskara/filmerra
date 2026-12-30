@@ -387,6 +387,10 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
   .sample-label { font-size: 11px }
 }
 @media (width < 24rem) {
+  /* Keep recovery actions full-width and touch-sized without forcing short
+     labels to wrap just before the separate Open/Create actions. */
+  .gate-card .gate-recovery .actions { margin-top: 8px }
+  .gate-card .gate-recovery .actions button { padding-inline: 8px }
   .brand-lockup { gap: .25rem }
   .file-status > span:nth-child(2) { max-width: 4rem; }
   .file-status { padding-inline: .375rem; gap: .25rem; }

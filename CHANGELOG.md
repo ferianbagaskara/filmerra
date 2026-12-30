@@ -20,5 +20,6 @@ Notable changes are tracked here from the adoption of this release process. The 
 - General-purpose previous file-only production-build upgrade option, retaining all existing historical test options.
 
 ### Fixed
+- Keep Open existing file and Create new file above the fold on ordinary 320×640 recovery screens while local fonts load or settle; retain every recovery action and accessible touch target.
 - Visible-label accessible names, skip-to-main, disclosure and dialog semantics, initial file/cancel focus, stable status announcements and AI response/approval descriptions.
 - Preserve the damaged recovery state and exact Download original action if opening a valid file fails before journal replacement; after a committed replacement, keep the valid recovery and prior damaged bytes. Editing remains paused until a verified file reconnect.
