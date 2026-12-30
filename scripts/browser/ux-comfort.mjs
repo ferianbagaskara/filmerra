@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 import { installFilePicker, openFixture, reconnect } from './native-file.mjs'
 /* global window, document, indexedDB, sessionStorage, localStorage, IDBFactory, IDBObjectStore, KeyboardEvent, innerWidth, innerHeight, Blob, DOMException, Event, SubtleCrypto, Storage */
 import assert from 'node:assert/strict'
@@ -14,7 +15,7 @@ const browser = await chromium.launch({executablePath:env.CHROMIUM_PATH,args:['-
 const errors = []
 let groups = 0
 const done = name => { groups++; log('PASS', name) }
-const button = (page,name) => page.getByRole('button',{name,exact:true})
+const button = (page,name) => page.getByRole('button',{name:buttonName(name),exact:true})
 const heading = (page,name) => page.getByRole('heading',{name,exact:true})
 const dialog = page => page.getByRole('dialog')
 const nav = (page,name) => button(page.getByRole('navigation',{name:'Main'}),name)
@@ -226,7 +227,8 @@ try {
     await dialog(p).getByRole('alert').waitFor()
     assert.equal(await field(dialog(p),'Title').inputValue(),'Linked synthetic edit')
     assert.equal(await button(p,'Try demo').count(),0)
-    assert.equal(await button(p,'Files').isDisabled(),true)
+    assert.equal(await p.locator('button.file-status').isDisabled(),true)
+    assert.equal(await button(p,'Files').count(),0,'Modal keeps background Files out of the accessible tree')
     assert.equal((await active(p)).titles[0].title,'Paper Observatory')
     await ctx.close()
     done('native-handle mock preserved in retained tab; disk-unsaved state blocks demo and keeps backup')
@@ -247,7 +249,8 @@ try {
     await button(dialog(p),'Save title').click()
     await p.getByText('Unsaved changes',{exact:true}).waitFor()
     assert.equal(await button(p,'Try demo').count(),0)
-    assert.equal(await button(p,'Files').isDisabled(),true)
+    assert.equal(await p.locator('button.file-status').isDisabled(),true)
+    assert.equal(await button(p,'Files').count(),0,'Modal keeps background Files out of the accessible tree')
     assert.equal(await p.evaluate(()=>{
       const e=new Event('beforeunload',{cancelable:true})
       window.dispatchEvent(e);return e.defaultPrevented

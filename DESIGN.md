@@ -152,3 +152,28 @@ Implementation review reference: 29 December 2026, owner Fer's approved Erra ado
 Match the Erra family by role, not by putting an outline around every object. Structural wrappers (desktop/mobile navigation dock, segmented groups, cards, menu popovers, dialogs and desktop table frames / mobile record cards) use a 1px subtle `--erra-color-border`. Separators use the same hairline. Inputs and dropdowns, neutral secondary actions, header file/settings utilities, and explicit Library/Watchlist Edit use a 1px `--erra-color-control-border`. Inline Edit and selects use the common 12px input radius, continuing the 32px desktop Edit / ≥44px touch target; disabled inline controls retain the same boundary at reduced emphasis. The nested native filter controls use their single outer wrapper frame, not a redundant frame inside it.
 
 Individual inactive and filled active nav/segment options, primary filled actions, menu rows, disclosure/text-only actions and unboxed content have no extra outline. Hover provides fill or text feedback without changing border weight; pointer press does not add a focus-like outline. Keep the canonical high-contrast 2px focus-visible ring with 2px offset, including on the outer filter wrapper when its actual field has focus-visible. Validation errors may use the semantic danger border; native checkbox rendering and non-editable, labeled status/priority/rating badges remain intentional domain representations, not neutral form controls. The use of a minimal structural line, stronger control line and no extra line on filled actions is deliberate and shared across apps.
+
+## Accessibility and first-use patterns
+
+Welcome, linked and read-only demo share the local ShellHeader presentation.
+The first keyboard action, Skip to main content, moves focus to the current
+main landmark without changing the URL. The file and appearance disclosures
+are ordinary buttons controlling a named region, not composite ARIA menus:
+opening keeps focus on the trigger, Tab enters the panel, and Escape from the panel or its trigger restores
+the trigger. A pointer or keyboard focus outside closes without stealing focus. The file
+button's accessible name includes its visible status; a separate stable
+polite announcement reports status changes. Navigation keeps focus on the
+selected tab with a separate route announcement. Successful initial file
+connection focuses the destination heading; cancelling candidate/recovery
+or fresh-create confirmation restores the relevant action.
+
+Dialogs use the shared local ModalHeader for an associated title and
+description, with neutral containers rather than duplicate page landmarks.
+A newly focused control clipped by the short modal header/footer is revealed by scrolling only its modal body, not the page. Keyboard/validation focus, close and confirmation behavior use existing
+accessible native controls and Radix Dialog. An AI proposal checkbox's
+description includes its exact before/after diff and any pending vocabulary
+approval; a malformed pasted response is marked invalid and associated with
+its specific error. These are presentation changes, not different file or
+approval rules. Keep first-use guidance brief: open a saved JSON or create a
+new empty file and choose its location. When an existing recovery is present, show its warning/actions before new-file choices; Open/Create remain first-class and reachable by scrolling. Existing recovery, direct-file
+capability warning and demo labels remain specific and honest.

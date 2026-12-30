@@ -1,4 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog'
+import { ModalHeader, revealModalFocus } from './ModalHeader'
 import { useEffect, useRef, useState } from 'react'
 import { priorityLabels, type FilmerraDocument } from '../domain/document'
 import {
@@ -42,6 +43,7 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, fileWr
   const [selected, setSelected] = useState(new Set<string>())
   const [tags, setTags] = useState(new Set<string>())
   const [error, setError] = useState('')
+  const [invalidPaste, setInvalidPaste] = useState(false)
   const [notice, setNotice] = useState('')
   const [reading, setReading] = useState(false)
   const busy = reading || preparing
@@ -68,15 +70,21 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, fileWr
     setSelected(new Set())
     setTags(new Set())
     setError('')
+    setInvalidPaste(false)
   }
 
-  async function review(raw: string) {
+  async function review(raw: string, source: 'paste' | 'file') {
     resetReview()
     setReading(true)
     onPendingActivityChange(1)
     try {
       await onValidate()
-      setReviewed({raw, review: reviewProposal(doc, session, raw)})
+      try {
+        setReviewed({raw, review: reviewProposal(doc, session, raw)})
+      } catch (error) {
+        setInvalidPaste(source === 'paste')
+        throw error
+      }
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not review the response.')
     } finally { onPendingActivityChange(-1); setReading(false) }
@@ -89,7 +97,7 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, fileWr
     setPasted('')
     try {
       const raw = await readJsonBlob(file, 'The response')
-      await review(raw)
+      await review(raw, 'file')
     } catch (error) {
       setError(error instanceof JsonInputError ? error.message : 'Could not read this file as UTF-8 JSON.')
     } finally {
@@ -146,11 +154,8 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, fileWr
       <Dialog.Content className="editor-panel" onInteractOutside={event => event.preventDefault()}
         onOpenAutoFocus={event => { event.preventDefault(); heading.current?.focus() }}
         onCloseAutoFocus={event => { event.preventDefault(); restoreFocus() }}>
-        <header className="editor-header">
-          <Dialog.Title ref={heading} tabIndex={-1}>AI Sync</Dialog.Title>
-          <Dialog.Description>Optional: fill blank watch priority, category and watching experience after your review.</Dialog.Description>
-        </header>
-        <div className="editor-body">
+        <ModalHeader title="AI Sync" titleRef={heading} description="Optional: fill blank watch priority, category and watching experience after your review."/>
+        <div className="editor-body" onFocusCapture={revealModalFocus}>
           <div className="editor-wide grid min-w-0 gap-4">
           {stale ? <p role="alert">{fileWritable ? 'The library changed. Create a fresh export to continue.' : 'File editing is paused. Close AI Sync and follow the recovery instructions before continuing.'}</p> :
           step === 'export' ? <>
@@ -160,8 +165,8 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, fileWr
               <p>The export includes title names, ratings, priorities and tags. If you share it, the external service can read that information. Notes, timestamps, viewing progress and archived history are omitted.</p>
               <p role="status">{pendingNotice}</p>
               <label className="editor-field">
-                <span className="font-semibold">Enrichment prompt</span>
-                <textarea readOnly rows={7} value={session.prompt}/>
+                <span id="ai-prompt-label" className="font-semibold">Enrichment prompt</span>
+                <textarea aria-labelledby="ai-prompt-label" readOnly rows={7} value={session.prompt}/>
               </label>
               <div className="actions">
                 <button disabled={busy} onClick={() => void copy(false)}>Copy prompt</button>
@@ -173,8 +178,9 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, fileWr
           </> : <>
             <h3 className="font-semibold">Import and review</h3>
             <label className="editor-field">
-              <span className="font-semibold">Paste response JSON</span>
-              <textarea ref={paste} rows={4} value={pasted} disabled={busy}
+              <span id="ai-paste-label" className="font-semibold">Paste response JSON</span>
+              <textarea aria-labelledby="ai-paste-label" ref={paste} rows={4} value={pasted} disabled={busy}
+                aria-invalid={invalidPaste || undefined} aria-describedby={invalidPaste && error ? 'ai-response-error' : undefined}
                 onChange={event => { setPasted(event.target.value); resetReview() }}/>
             </label>
             <input hidden type="file" ref={fileInput} accept=".json,application/json"
@@ -184,7 +190,7 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, fileWr
                 if (file) void read(file)
               }}/>
             <div className="actions">
-              <button disabled={busy || !pasted.trim()} onClick={() => void review(pasted)}>Review pasted JSON</button>
+              <button disabled={busy || !pasted.trim()} onClick={() => void review(pasted, 'paste')}>Review pasted JSON</button>
               <button disabled={busy} onClick={() => fileInput.current?.click()}>Choose response file</button>
             </div>
             {reading && <p role="status">Reading response…</p>}
@@ -195,13 +201,14 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, fileWr
                 {reviewed.review.fills.map(fill => <li key={fill.key} className="border-t border-hairline pt-1">
                   <label className="catalog-check">
                     <input type="checkbox" checked={selected.has(fill.key)}
+                      aria-describedby={'ai-diff-' + fill.key + (fill.required.some(tag => !tags.has(tag)) ? ' ai-vocabulary-' + fill.key : '')}
                       onChange={() => setSelected(previous => toggle(previous, fill.key))}/>
                     <span className="min-w-0">{fill.title} · {fieldLabels[fill.field]}</span>
                   </label>
-                  <div className="flex flex-wrap gap-x-3 pl-6">
+                  <div id={'ai-diff-' + fill.key} className="flex flex-wrap gap-x-3 pl-6">
                     <span>Before: Blank</span><span>After: {diffValue(fill)}</span>
                   </div>
-                  {fill.required.some(tag => !tags.has(tag)) && <p className="pl-6 text-ink-muted">Requires approval for new vocabulary below.</p>}
+                  {fill.required.some(tag => !tags.has(tag)) && <p id={'ai-vocabulary-' + fill.key} className="pl-6 text-ink-muted">Requires approval for new vocabulary below.</p>}
                 </li>)}
               </ul> : <p>No eligible fills in this response.</p>}
               {reviewed.review.blocked.length > 0 && <div>
@@ -232,10 +239,10 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, fileWr
           </div>}
           {preparing && <p role="status">Preparing new export…</p>}
           {preparationError && <p className="editor-error" role="alert">{preparationError}</p>}
-          {error && <p className="editor-error" role="alert">{error}</p>}
+          {error && <p id="ai-response-error" className="editor-error" role="alert">{error}</p>}
           </div>
         </div>
-        <footer className="editor-footer sync-footer">
+        <div className="editor-footer sync-footer">
           <Dialog.Close disabled={busy} className="editor-text-button">{fieldCount && !stale ? 'Cancel' : 'Close'}</Dialog.Close>
           <div className="editor-actions">
             {stale ? <button disabled={busy || !fileWritable} className="primary sync-secondary" onClick={() => {
@@ -243,14 +250,14 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, fileWr
               heading.current?.focus()
             }}>Create fresh export</button> :
               step === 'export' ? fieldCount > 0 && <button className="editor-secondary sync-secondary" disabled={busy} onClick={() => {
-                setError(''); setNotice(''); setStep('import')
+                setError(''); setInvalidPaste(false); setNotice(''); setStep('import')
               }}>Continue to import</button> : <>
                 <button className="editor-text-button sync-secondary" disabled={busy}
-                  onClick={() => { setError(''); setStep('export') }}>Back to export</button>
+                  onClick={() => { setError(''); setInvalidPaste(false); setStep('export') }}>Back to export</button>
                 <button className="primary sync-apply" disabled={busy || !fileWritable || !count} onClick={() => void apply()}>Apply approved fills ({count})</button>
               </>}
           </div>
-        </footer>
+        </div>
       </Dialog.Content>
     </Dialog.Portal>
   </Dialog.Root>

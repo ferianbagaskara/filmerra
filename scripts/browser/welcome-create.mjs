@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 /* global window, indexedDB, navigator, IDBObjectStore, DOMException, document */
 import assert from 'node:assert/strict'
 import { log } from 'node:console'
@@ -16,7 +17,7 @@ const server=await preview({preview:{host:'127.0.0.1',port:0}})
 const base=server.resolvedUrls.local[0]
 const browser=await chromium.launch({executablePath:env.CHROMIUM_PATH,headless:true})
 const errors=[]
-const b=(p,name)=>p.getByRole('button',{name,exact:true})
+const b=(p,name)=>p.getByRole('button',{name:buttonName(name),exact:true})
 const ready=p=>p.getByRole('heading',{name:'Your movie and series library'}).waitFor()
 const saved=p=>p.getByText('Saved to file',{exact:true}).waitFor()
 const visibleActions=async p=>{

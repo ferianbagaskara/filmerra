@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 import { installFilePicker, selectFile, selectFixture, reconnect } from './native-file.mjs'
 import { switchTheme } from './theme.mjs'
 import assert from 'node:assert/strict'
@@ -21,7 +22,7 @@ page.on('request', request => {
   if (!request.url().startsWith(server.resolvedUrls.local[0]) && !request.url().startsWith('blob:'))
     errors.push(request.url())
 })
-const button = (name, target = page) => target.getByRole('button', {name, exact:true})
+const button = (name, target = page) => target.getByRole('button', {name:buttonName(name), exact:true})
 const field = name => page.getByRole('dialog').getByLabel(name, {exact:true})
 const saved = () => page.getByText('Saved to file', {exact:true}).first().waitFor()
 const download = async name => {

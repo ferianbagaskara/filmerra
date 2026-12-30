@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 import { installFilePicker, selectFile, reconnect } from './native-file.mjs'
 /* global window */
 import assert from 'node:assert/strict'
@@ -18,7 +19,7 @@ let server
 try {
   server=await preview({...(baseline?{build:{outDir:baseline}}:{}),preview:{host,port:0}})
   const url=server.resolvedUrls.local[0]+'#library',page=await profile.newPage()
-  const button=name=>page.getByRole('button',{name,exact:true})
+  const button=name=>page.getByRole('button',{name:buttonName(name),exact:true})
   const saved=(old=false)=>page.getByText(old ? 'Local draft' : 'Saved to file',{exact:true}).first().waitFor()
   const errors=[]
   page.on('pageerror',error=>errors.push(error.message))

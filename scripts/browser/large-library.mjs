@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 /* global document, window */
 import assert from 'node:assert/strict'
 import { log } from 'node:console'
@@ -42,8 +43,8 @@ const server=await preview({preview:{host:'127.0.0.1',port:0}})
 const base=server.resolvedUrls.local[0]
 const browser=await chromium.launch({executablePath:env.CHROMIUM_PATH})
 const measurements=[],errors=[]
-const b=(p,n)=>p.getByRole('button',{name:n,exact:true})
-const nav=(p,n)=>p.getByRole('navigation',{name:'Main'}).getByRole('button',{name:n,exact:true}).click()
+const b=(p,n)=>p.getByRole('button',{name:buttonName(n),exact:true})
+const nav=(p,n)=>p.getByRole('navigation',{name:'Main'}).getByRole('button',{name:buttonName(n),exact:true}).click()
 async function one(index){
   const name=`large-${index}.json`;await disk.put(name,raw)
   const context=await browser.newContext({viewport:{width:1440,height:900},serviceWorkers:'block',colorScheme:index%2?'light':'dark',locale:'en-US'})

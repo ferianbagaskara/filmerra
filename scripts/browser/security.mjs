@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 /* global window, document, Blob, DOMException, innerWidth */
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
@@ -15,7 +16,7 @@ const browser = await chromium.launch({executablePath:env.CHROMIUM_PATH})
 const server = await preview({preview:{host:'127.0.0.1',port:0}})
 const base = server.resolvedUrls.local[0]
 const errors = []
-const button = (page,name) => page.getByRole('button',{name,exact:true})
+const button = (page,name) => page.getByRole('button',{name:buttonName(name),exact:true})
 const status = (page,name) => page.locator('#file-status-text').getByText(name,{exact:true})
 const stored = page => page.evaluate(() => new Promise((resolve,reject) => {
   const open = window.indexedDB.open('filmmi')

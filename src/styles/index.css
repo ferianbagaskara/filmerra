@@ -60,6 +60,24 @@ h1 { @apply text-2xl md:text-[28px] font-bold leading-tight tracking-tight }
 #startup, main[role=alert] { @apply max-w-lg mx-auto p-6 }
 #startup a { @apply underline }
 #startup p { @apply my-4 }
+.skip-link:not(:focus) { @apply sr-only }
+.skip-link:focus {
+  position: fixed;
+  z-index: 40;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--erra-control-height-touch);
+  max-width: calc(100% - 16px);
+  padding: .5rem 1rem;
+  background: var(--erra-color-surface);
+  color: var(--erra-color-ink);
+  border: 1px solid var(--erra-color-control-border);
+  border-radius: var(--erra-control-input-radius);
+  outline: var(--erra-control-focus-width) solid var(--erra-color-focus);
+  outline-offset: var(--erra-control-focus-offset);
+}
 :focus-visible { outline: var(--erra-control-focus-width) solid var(--erra-color-focus); outline-offset: var(--erra-control-focus-offset) }
 button, .primary {
   @apply inline-flex items-center justify-center rounded-full font-semibold cursor-pointer;
@@ -425,3 +443,5 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
   .records .record-actions { display: flex; justify-content: flex-end; margin-top: 8px; border-top: 1px solid var(--color-hairline); padding-top: 8px }
   .records td { align-items: center }
 }
+
+.gate-start-help { color: var(--erra-color-muted); font-size: var(--erra-typography-meta-size); line-height: 1.5 }

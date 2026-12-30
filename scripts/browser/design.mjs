@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 import { installFilePicker, selectFile, openFixture, reconnect } from './native-file.mjs'
 /* global window, document, getComputedStyle, innerWidth, DOMException */
 import assert from 'node:assert/strict'
@@ -45,8 +46,8 @@ const page = await context.newPage()
 const errors = [], report = []
 page.on('pageerror',error=>errors.push(error.message))
 page.on('request',r=>{if(!r.url().startsWith(base)&&!r.url().startsWith('blob:'))errors.push(r.url())})
-const b = (name,target=page) => target.getByRole('button',{name,exact:true})
-const nav = name=>page.getByRole('button',{name,exact:true})
+const b = (name,target=page) => target.getByRole('button',{name:buttonName(name),exact:true})
+const nav = name=>page.getByRole('button',{name:buttonName(name),exact:true})
 const screenshot = (name,width,theme)=>page.screenshot({path:`.local/erra-${name}-${width}-${theme}.png`})
 const compare = async () => page.evaluate(() => {
   const rect = selector => {const e=document.querySelector(selector),r=e.getBoundingClientRect(),c=getComputedStyle(e);return {x:r.x,y:r.y,w:r.width,h:r.height,font:c.fontSize,radius:c.borderRadius,padding:c.paddingLeft}}

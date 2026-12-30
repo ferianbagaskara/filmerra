@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 import { installFilePicker, selectFile, reconnect } from './native-file.mjs'
 import { switchTheme } from './theme.mjs'
 /* global document, innerWidth, window, DOMException */
@@ -30,7 +31,7 @@ try {
   page.on('request', request => {
     if (!request.url().startsWith(base) && !request.url().startsWith('blob:')) errors.push(request.url())
   })
-  const button = name => page.getByRole('button', { name, exact: true })
+  const button = name => page.getByRole('button', { name:buttonName(name), exact: true })
   const saved = () => page.getByText('Saved to file', { exact: true }).first().waitFor()
   const seriesButton = button('Log episode · ' + series.title)
   const episodeDialog = page.getByRole('dialog', { name: 'Log episode' })

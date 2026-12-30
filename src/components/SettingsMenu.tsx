@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { Moon, Settings, Sun } from 'lucide-react'
 import type { Theme } from '../lib/startup/theme'
 
 export function SettingsMenu({theme, choose, open, setOpen}: {theme:Theme; choose:(theme:Theme)=>void; open:boolean; setOpen:(open:boolean)=>void}) {
+  const panelId = useId()
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -11,17 +12,21 @@ export function SettingsMenu({theme, choose, open, setOpen}: {theme:Theme; choos
       if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false)
     }
     function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape') { setOpen(false); trigger.current?.focus() }
+      if (event.key === 'Escape' && event.target instanceof Node && root.current?.contains(event.target)) { setOpen(false); trigger.current?.focus() }
+    }
+    function focusOutside(event: FocusEvent) {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false)
     }
     document.addEventListener('pointerdown', outside)
+    document.addEventListener('focusin', focusOutside)
     document.addEventListener('keydown', escape)
-    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('focusin', focusOutside); document.removeEventListener('keydown', escape) }
   }, [open, setOpen])
   return <div className="relative" ref={root}>
-    <button ref={trigger} aria-label="Settings" aria-expanded={open} className="header-icon" onClick={() => setOpen(!open)}>
+    <button ref={trigger} aria-label="Settings" aria-expanded={open} aria-controls={panelId} className="header-icon" onClick={() => setOpen(!open)}>
       <Settings size={16} strokeWidth={1.75} aria-hidden/>
     </button>
-    {open && <div className="header-menu settings-menu" aria-label="Settings options">
+    <section id={panelId} hidden={!open} className="header-menu settings-menu" aria-label="Settings options">{open && <>
       <p className="menu-label" id="appearance-label">Appearance</p>
       <div className="appearance-segments" role="group" aria-labelledby="appearance-label">
         {(['light', 'dark'] as const).map(value => {
@@ -32,6 +37,6 @@ export function SettingsMenu({theme, choose, open, setOpen}: {theme:Theme; choos
           </button>
         })}
       </div>
-    </div>}
+    </>}</section>
   </div>
 }

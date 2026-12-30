@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 import { installFilePicker, openFixture, reconnect } from './native-file.mjs'
 /* global window, document, innerWidth */
 import assert from 'node:assert/strict'
@@ -17,7 +18,7 @@ context.setDefaultTimeout(5000)
 const page = await context.newPage()
 const errors = []
 page.on('pageerror', error => errors.push(error.message))
-const button = (name, target = page) => target.getByRole('button', {name, exact:true})
+const button = (name, target = page) => target.getByRole('button', {name:buttonName(name), exact:true})
 const menu = target => target.getByRole('region',{name:'Library file actions'})
 const status = target => target.locator('#file-status-text')
 const saved = target => target.getByText('Saved to file',{exact:true}).waitFor()

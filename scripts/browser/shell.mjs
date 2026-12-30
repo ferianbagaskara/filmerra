@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 import { installFilePicker, openFixture, reconnect } from './native-file.mjs'
 import { switchTheme } from './theme.mjs'
 import assert from 'node:assert/strict'
@@ -73,7 +74,7 @@ try {
   await demoPage.getByRole('heading', {name:'Overview', exact:true}).waitFor()
   await demoPage.getByRole('button', {name:'Library', exact:true}).click()
   await demoPage.getByRole('button', {name:'Edit Paper Observatory'}).waitFor()
-  const files = demoPage.getByRole('button', {name:'Files',exact:true})
+  const files = demoPage.getByRole('button', {name:buttonName('Files'),exact:true})
   const settings = demoPage.getByRole('button', {name:'Settings',exact:true})
   await files.focus()
   await demoPage.keyboard.press('Enter')
@@ -136,7 +137,7 @@ try {
       await page.reload(); await reconnect(page)
       await page.locator('html[data-theme=' + theme + '] nav').waitFor()
       for (const name of ['Overview','Library','Watchlist','Insights']) {
-        const link = page.getByRole('button', {name, exact: true})
+        const link = page.getByRole('button', {name:buttonName(name), exact: true})
         await link.click()
         await page.getByRole('heading', {name, exact:true}).waitFor()
         assert.equal(await link.getAttribute('aria-current'), 'page')
@@ -179,7 +180,7 @@ try {
   }))
   await page.reload(); await reconnect(page)
   await switchTheme(page)
-  await page.getByRole('status').waitFor()
+  await page.getByRole('status').filter({hasText:'Theme changed for this page only.'}).waitFor()
   await page.addInitScript(() => { window.matchMedia = () => { throw Error('synthetic failure') } })
   await page.reload()
   await page.getByRole('alert').waitFor()

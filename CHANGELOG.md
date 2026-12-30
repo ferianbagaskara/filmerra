@@ -5,12 +5,14 @@ Notable changes are tracked here from the adoption of this release process. The 
 ## [Unreleased]
 
 ### Added
+- Required production accessibility regression and optional externally pinned WCAG audit; concise first-time JSON-file guidance.
 - Optional lockfile Chromium/Firefox/WebKit native capability, responsive visual, portable-file and persistent-profile AI safety gate; documented release-candidate and future origin-isolation checks.
 - Production browser regression for independent profiles using actual shared synthetic JSON file bytes: stale and same-revision file conflicts, explicit recovery/reconnect, portable backup transfer, profile-local AI export identity, and a fresh approved enrichment.
 - Large-library correctness smoke and optional local performance benchmark for 1,000 synthetic movie/series records, with startup, derived views, filters, editing, and AI export diagnostics; no timing threshold in CI.
 - Release metadata check, portable-file/manual-device verification procedure, and release checklist.
 
 ### Changed
+- Shared local shell and modal header presentation removes repeated markup while keeping existing app layout and controls.
 - Organized verification scripts under checks/browser, preserved historical implementation evidence, and refreshed user-first README and development guidance.
 - Consistent native select presentation across browser engines: one Erra border, visible chevron and responsive fixed-label fit in filters, title editor and progress dialog.
 - Aligned welcome and close/switch appearance across the Erra family: shared spacing, action hierarchy, borders, typography and a single clear data-safety note; all recovery and file actions remain intact. Added responsive welcome-layout regression.
@@ -18,4 +20,5 @@ Notable changes are tracked here from the adoption of this release process. The 
 - General-purpose previous file-only production-build upgrade option, retaining all existing historical test options.
 
 ### Fixed
+- Visible-label accessible names, skip-to-main, disclosure and dialog semantics, initial file/cancel focus, stable status announcements and AI response/approval descriptions.
 - Preserve the damaged recovery state and exact Download original action if opening a valid file fails before journal replacement; after a committed replacement, keep the valid recovery and prior damaged bytes. Editing remains paused until a verified file reconnect.

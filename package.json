@@ -16,11 +16,12 @@
     "check:shell": "node scripts/browser/shell.mjs && node scripts/browser/navigation.mjs && node scripts/browser/files.mjs && node scripts/browser/security.mjs && node scripts/browser/design.mjs && node scripts/browser/journey.mjs && node scripts/browser/catalog.mjs && node scripts/browser/overview.mjs && node scripts/browser/enrichment.mjs && node scripts/browser/migration.mjs && node scripts/browser/upgrade.mjs && node scripts/browser/resumable-enrichment.mjs && node scripts/browser/ux-comfort.mjs && node scripts/browser/file-only-safety.mjs && node scripts/browser/inline-library.mjs && node scripts/browser/erra-adoption.mjs && node scripts/browser/border-roles.mjs && node scripts/browser/welcome-create.mjs && node scripts/browser/welcome-layout.mjs && node scripts/browser/portable-profiles.mjs && node scripts/browser/large-library.mjs",
     "verify": "npm run typecheck && npm run lint && npm test && npm run check:json && npm run check:slop && npm run build",
     "check:engine": "node scripts/browser/cross-engine.mjs && node scripts/browser/portable-profiles.mjs && node scripts/browser/resumable-enrichment.mjs",
+    "verify:a11y": "node scripts/browser/a11y.mjs",
     "check:ux": "node scripts/browser/ux-comfort.mjs",
     "check:erra": "node scripts/checks/check-erra-tokens.mjs",
     "check:release": "node scripts/checks/check-release.mjs",
     "benchmark:local": "npm run build && node scripts/browser/large-library.mjs --benchmark",
-    "verify:ci": "npm run check:release && npm run check:erra && npm run verify && npm run check:shell"
+    "verify:ci": "npm run check:release && npm run check:erra && npm run verify && npm run check:shell && npm run verify:a11y"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",

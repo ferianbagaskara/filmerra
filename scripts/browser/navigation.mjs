@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 import { installFilePicker, openFixture, reconnect } from './native-file.mjs'
 /* global window, document */
 import assert from 'node:assert/strict'
@@ -17,7 +18,7 @@ context.setDefaultTimeout(6000)
 await installFilePicker(context)
 const page=await context.newPage()
 const errors=[]
-const b=(target,name)=>target.getByRole('button',{name,exact:true})
+const b=(target,name)=>target.getByRole('button',{name:buttonName(name),exact:true})
 const heading=(target,name)=>target.getByRole('heading',{name,exact:true})
 const stored=target=>target.evaluate(()=>new Promise((resolve,reject)=>{
   const request=window.indexedDB.open('filmmi')

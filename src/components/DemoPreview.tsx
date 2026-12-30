@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { BrandLockup, MainNavigation } from './BrandNavigation'
+import { ShellHeader } from './BrandNavigation'
 import { SettingsMenu } from './SettingsMenu'
 import { createDemoDocument } from '../lib/demoPreview'
 import type { Theme } from '../lib/startup/theme'
@@ -14,6 +14,7 @@ export function DemoPreview({ initialTheme, onExit }: {
 }) {
   const [doc] = useState(createDemoDocument)
   const [view, setView] = useState<ViewName>('Overview')
+  const [viewAnnouncement, setViewAnnouncement] = useState('')
   const [theme, setTheme] = useState(initialTheme)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [error, setError] = useState(false)
@@ -45,22 +46,21 @@ export function DemoPreview({ initialTheme, onExit }: {
     setView(name)
     window.scrollTo(0, 0)
   }
+  function selectView(name: ViewName) {
+    if (name !== view) setViewAnnouncement(name + ' page')
+    navigate(name)
+  }
   function openLibrary() {
     navigate('Library')
     requestAnimationFrame(() => heading.current?.focus({preventScroll:true}))
   }
 
   return <div data-demo-preview>
-    <header className="app-header">
-      <div className="wrap shell-grid">
-        <BrandLockup/>
-        <MainNavigation view={view} navigate={navigate}/>
-        <div className="header-utilities">
-          <SettingsMenu theme={theme} choose={setTheme} open={settingsOpen} setOpen={setSettingsOpen}/>
-        </div>
-      </div>
-    </header>
-    <main className="wrap app-content">
+    <ShellHeader navigation={{view, navigate: selectView}}>
+      <SettingsMenu theme={theme} choose={setTheme} open={settingsOpen} setOpen={setSettingsOpen}/>
+    </ShellHeader>
+    <p role="status" aria-atomic="true" className="sr-only">{viewAnnouncement}</p>
+    <main id="main-content" tabIndex={-1} className="wrap app-content">
       <section className="panel demo-notice">
         <div className="min-w-0">
           <h2 ref={demoHeading} tabIndex={-1}>Read-only demo</h2>

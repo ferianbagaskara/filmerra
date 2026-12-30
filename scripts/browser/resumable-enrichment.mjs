@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 import { installFilePicker, selectFile, reconnect } from './native-file.mjs'
 /* global indexedDB, localStorage */
 import assert from 'node:assert/strict'
@@ -26,7 +27,7 @@ function observe(page) {
   page.on('pageerror', error => errors.push(error.message))
   page.on('request', request => { if (!request.url().startsWith(base) && !request.url().startsWith('blob:')) errors.push(request.url()) })
 }
-const button = (page, name) => page.getByRole('button',{name,exact:true})
+const button = (page, name) => page.getByRole('button',{name:buttonName(name),exact:true})
 const open = async page => {
   if (!await button(page,'AI Sync (Prompt & Merge)').isVisible()) await button(page,'Files').click()
   await button(page,'AI Sync (Prompt & Merge)').click()

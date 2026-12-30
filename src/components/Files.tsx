@@ -8,21 +8,25 @@ export function Files({library:l, welcome=false, switching=false, onResume}: {
   const {doc, candidate, phase} = l
   const candidateHeading = useRef<HTMLHeadingElement>(null)
   const freshTrigger = useRef<HTMLButtonElement>(null)
-  const restoreFreshFocus = useRef(false)
+  const openTrigger = useRef<HTMLButtonElement>(null)
+  const previousTrigger = useRef<HTMLButtonElement>(null)
+  const restoreFocus = useRef<'open' | 'previous' | 'fresh' | null>(null)
   const [freshRequest, setFreshRequest] = useState<{base: string | null} | null>(null)
   // A confirmation covers only the exact recovery bytes the user reviewed.
   const confirmFresh = freshRequest !== null && freshRequest.base === l.base && l.directSupported
   useLayoutEffect(() => {
     if (candidate || confirmFresh) candidateHeading.current?.focus()
-    else if (restoreFreshFocus.current && freshTrigger.current && !freshTrigger.current.disabled) {
-      restoreFreshFocus.current = false
-      freshTrigger.current.focus()
+    else if (restoreFocus.current && !l.busy) {
+      const target = restoreFocus.current === 'fresh' ? freshTrigger.current :
+        restoreFocus.current === 'previous' ? previousTrigger.current : openTrigger.current
+      restoreFocus.current = null
+      if (target && !target.disabled) target.focus()
     }
   }, [candidate, confirmFresh, l.busy])
 
   function finishFresh(approvedBase: string | null) {
     setFreshRequest(null)
-    restoreFreshFocus.current = true
+    restoreFocus.current = 'fresh'
     // Native picker is invoked immediately from this click; no awaited storage
     // or asynchronous confirmation consumes its transient user activation.
     void l.createFreshLinked(approvedBase).then(opened => { if (opened && switching) onResume?.() })
@@ -44,8 +48,8 @@ export function Files({library:l, welcome=false, switching=false, onResume}: {
       <button onClick={l.reload}>Reopen recovery</button></div>
   </section>
   if (phase === 'loading' || phase === 'saving') return null
-  if (candidate) return <section className="panel" aria-live="polite">
-    <h2 ref={candidateHeading} tabIndex={-1}>{candidate.link ? 'Open ' + candidate.source + '?' : 'Previous recovery copy'}</h2>
+  if (candidate) return <section className="panel" aria-labelledby="file-candidate-heading">
+    <h2 id="file-candidate-heading" ref={candidateHeading} tabIndex={-1}>{candidate.link ? 'Open ' + candidate.source + '?' : 'Previous recovery copy'}</h2>
     <p>{candidate.doc.titles.length} titles · Revision {candidate.doc.revision} · ID {candidate.doc.datasetId}</p>
     {candidate.link ? <>
       {(doc || phase === 'damaged') && <p>Opening different content replaces the active recovery copy. Only the most recent replaced copy is retained. Download recovery JSON first if needed.</p>}
@@ -56,7 +60,7 @@ export function Files({library:l, welcome=false, switching=false, onResume}: {
     <div className="actions">
       {candidate.link ? <button className="primary" disabled={l.busy} onClick={() => void l.open().then(opened => { if (opened && switching) onResume?.() })}>Open library</button> :
         <button className="primary" onClick={l.downloadCandidate}>Download previous recovery JSON</button>}
-      <button onClick={l.cancel} disabled={l.busy}>Cancel</button>
+      <button onClick={() => { restoreFocus.current = candidate.link ? 'open' : 'previous'; l.cancel() }} disabled={l.busy}>Cancel</button>
       {(doc || phase === 'damaged') && <button onClick={l.exportJSON} disabled={l.busy}>Download recovery JSON</button>}
     </div>
   </section>
@@ -67,19 +71,22 @@ export function Files({library:l, welcome=false, switching=false, onResume}: {
     <p>{phase === 'damaged' ? 'Cancel and choose Download original to keep the unreadable recovery bytes.' : <>If you meant to copy your existing titles instead, cancel and choose {l.linked ? 'Save as new file' : 'Save recovery to new file'}.</>}</p>
     <div className="actions">
       <button className="primary gap-2" disabled={l.busy || !!l.editor} onClick={() => finishFresh(freshRequest.base)}><FilePlus size={16} aria-hidden/>Create empty file</button>
-      <button onClick={() => { restoreFreshFocus.current = true; setFreshRequest(null) }}>Cancel</button>
+      <button onClick={() => { restoreFocus.current = 'fresh'; setFreshRequest(null) }}>Cancel</button>
       <button onClick={l.exportJSON}>{phase === 'damaged' ? 'Download original' : 'Download recovery JSON'}</button>
     </div>
   </section>
-  const entryFirst = welcome && !switching && phase === 'ready' && !l.diskMessage
+  const entryFirst = welcome && !switching && phase === 'ready' && !l.diskMessage && !doc && l.base === null
+  const firstVisit = entryFirst && l.directSupported
+  const entryHelp = !l.directSupported ? 'file-access-help' : firstVisit ? 'file-start-help' : undefined
   const entryActions = <>
     <div className="actions file-entry-actions">
-      <button className="primary gap-2" disabled={!l.directSupported || l.busy || !!l.editor}
-        aria-describedby={l.directSupported ? undefined : 'file-access-help'} onClick={l.openLinked}><FolderOpen size={16} aria-hidden/>Open existing file</button>
+      <button ref={openTrigger} className="primary gap-2" disabled={!l.directSupported || l.busy || !!l.editor}
+        aria-describedby={entryHelp} onClick={l.openLinked}><FolderOpen size={16} aria-hidden/>Open existing file</button>
       {(welcome || !doc) && <button ref={freshTrigger} className="gap-2" disabled={!l.directSupported || l.busy || !!l.editor}
-        aria-describedby={l.directSupported ? undefined : 'file-access-help'} onClick={startFresh}><FilePlus size={16} aria-hidden/>Create new file</button>}
+        aria-describedby={entryHelp} onClick={startFresh}><FilePlus size={16} aria-hidden/>Create new file</button>}
     </div>
-    {!l.directSupported && <p id="file-access-help" role="status" className={welcome ? "gate-access-help" : "mt-3"}>This browser cannot save directly to a local file. Use a browser with direct file access, such as Chrome or Edge on a computer, to create or edit a file. You can still try the read-only demo and download recovery JSON.</p>}
+    {firstVisit && <p id="file-start-help" className="gate-start-help">Open a saved JSON file or create a new empty file and choose its location.</p>}
+    {!l.directSupported && <p id="file-access-help" role="status" className={welcome ? "gate-access-help" : "mt-3"}>This browser cannot save directly to a local file. Use a browser with direct file access, such as Chrome or Edge on a computer, to create or edit a file. You can still try the read-only demo. If a recovery copy exists, you can download it.</p>}
   </>
   return <section className={welcome ? 'file-controls' : 'panel'} aria-label={switching ? 'Switch library actions' : undefined}>
     {entryFirst && entryActions}
@@ -98,7 +105,7 @@ export function Files({library:l, welcome=false, switching=false, onResume}: {
       <div className="actions"><button className="primary" disabled={!l.canEdit} onClick={onResume}>Resume current library</button>
         <button onClick={l.exportJSON}>Download backup JSON</button><button disabled={l.busy} onClick={l.createLinked}>Save as new file</button></div></div>}
     {!entryFirst && entryActions}
-    <button className="gate-link gap-1 mt-2" disabled={l.busy || l.dirty || !!l.editor} onClick={() => void l.preview()}><History size={16} aria-hidden/>Recover previous copy</button>
+    <button ref={previousTrigger} className="gate-link gap-1 mt-2" disabled={l.busy || l.dirty || !!l.editor} onClick={() => void l.preview()}><History size={16} aria-hidden/>Recover previous copy</button>
     {l.message && <p role="alert">{l.message}</p>}
     {l.downloadPrevious && <button className={welcome ? "editor-secondary" : undefined} onClick={l.downloadPrevious}>Download unreadable previous copy</button>}
     {!welcome && <p className="mt-3 text-xs text-ink-muted">Changes must be saved to your linked JSON file. After refresh, reopen the file to continue editing. Recovery copies are only a safety net.</p>}

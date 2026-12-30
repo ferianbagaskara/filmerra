@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 /* global window, document, navigator */
 import assert from 'node:assert/strict'
 import { log } from 'node:console'
@@ -54,8 +55,8 @@ async function run(width,theme){
   const p=await context.newPage(),c=palettes[theme],tag=`${width}/${theme}`
   p.on('pageerror',error=>errors.push(error.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
   p.on('request',r=>{if(!r.url().startsWith(base)&&!r.url().startsWith('blob:'))errors.push(r.url())})
-  const b=name=>p.getByRole('button',{name,exact:true})
-  const nav=name=>p.getByRole('navigation',{name:'Main'}).getByRole('button',{name,exact:true})
+  const b=name=>p.getByRole('button',{name:buttonName(name),exact:true})
+  const nav=name=>p.getByRole('navigation',{name:'Main'}).getByRole('button',{name:buttonName(name),exact:true})
   async function role(locator,label,kind,radius){
     const states=await measure(locator)
     expect(states.length>0,`${tag} ${label} exists`)

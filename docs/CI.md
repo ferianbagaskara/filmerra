@@ -49,10 +49,24 @@ builds a deliberately different baseline under `.local`, not another deployment.
 | --- | --- |
 | Finerra | Typecheck; quality/security/CSP/anti-slop lint; unit tests; build; all `verify:browser` suites (original, UX, file-only) |
 | Gimerra | Typecheck; ESLint; unit tests; JSON fixture; anti-slop; build; all `test:browser` suites (original, AI resume, UX, file-only, inline Library) |
-| Filmerra | Offline `check:release` and `check:erra`; original `verify` (typecheck, ESLint, unit, JSON fixtures, anti-slop, build), then all 21 `check:shell` scripts including migration/upgrade, file safety, inline editing, border/welcome create and alignment, independent profiles and large-library correctness |
+| Filmerra | Offline `check:release` and `check:erra`; original `verify` (typecheck, ESLint, unit, JSON fixtures, anti-slop, build), then all 21 `check:shell` scripts including migration/upgrade, file safety, inline editing, border/welcome create and alignment, independent profiles and large-library correctness; native production accessibility `verify:a11y` |
 
 No existing test or safety assertion is removed. Run narrower existing commands
 while developing, then run the complete gate before asking to merge.
+
+### Accessibility verification
+
+`npm run verify:a11y` is a required production-browser gate and needs no
+external audit package or network access. It checks the actual keyboard path,
+disclosures, landmarks, meaningful names/descriptions, dialog focus, error and
+recovery paths, responsive reflow and exact synthetic file bytes. All previous
+checks remain required. Optionally a separately obtained and integrity-verified
+axe-core 4.14.1 `axe.min.js` may be supplied via `AXE_CORE_PATH`; the test
+checks its exact SHA-256
+`29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c`.
+The external QA-only audit uses WCAG 2.0/2.1/2.2 A/AA and best-practice tags
+without suppressing rules or changing production CSP. It is not an app or CI
+dependency. See [RELIABILITY.md](RELIABILITY.md) for limitations.
 
 ### Historical-build and manual release checks
 
