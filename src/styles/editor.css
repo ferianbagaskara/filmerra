@@ -91,7 +91,7 @@ body:has(.editor-overlay) { overflow: hidden }
 }
 
 .editor-field select {
-  padding-inline-end: .5rem;
+  padding-inline-end: 28px;
 }
 
 .editor-field textarea {

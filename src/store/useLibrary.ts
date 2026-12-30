@@ -246,16 +246,21 @@ export function useLibrary() {
   async function openCandidate(): Promise<boolean> {
     if (operation.current || !candidate?.link || busy || ['stale','conflict','failed'].includes(phase)) return false
     operation.current = true
+    const previousPhase = phase
+    let validRecovery = previousPhase === 'ready'
     setPhase('reading'); setMessage('')
     try {
-      await acceptLink(candidate.doc, candidate.link, candidate.raw)
+      // Keep the damaged-recovery state (and exact original download) until
+      // the selected valid document has actually replaced the journal.
+      await acceptLink(candidate.doc, candidate.link, candidate.raw, () => { validRecovery = true })
+      validRecovery = true
       return true
     } catch (error) {
       setFileLink(null)
       setDiskMessage('File connection could not be verified. Editing is paused; reopen the file or download recovery JSON.')
       setMessage(error instanceof BrowserCopyError || error instanceof ConflictError ? error.message + ' Cancel and reopen. Your recovery bytes are retained.' : 'The selected file changed or cannot be verified. Cancel and reopen it. Your recovery copy is retained.')
       return false
-    } finally { setPhase('ready'); operation.current = false }
+    } finally { setPhase(validRecovery ? 'ready' : previousPhase); operation.current = false }
   }
 
   return {

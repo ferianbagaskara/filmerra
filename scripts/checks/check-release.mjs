@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { URL } from 'node:url'
 import { log } from 'node:console'
 
-const read=name=>readFileSync(new URL('../'+name,import.meta.url),'utf8')
+const read=name=>readFileSync(new URL('../../'+name,import.meta.url),'utf8')
 const manifest=JSON.parse(read('package.json'))
 const lock=JSON.parse(read('package-lock.json'))
 assert.match(manifest.version,/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/,'Use a stable Semantic Version (major.minor.patch)')

@@ -1,95 +1,90 @@
 # Filmerra
 
-Filmerra helps you track the movies and series you want to watch, what you’re watching now, and what you’ve finished. It runs in your browser and saves edits directly to a JSON file you choose. Emergency recovery is kept on the current device, not used as a separate editable library.
+A local-first movie and series tracker. Keep your watchlist, track what you're watching and record your viewing progress and ratings. Your library lives in a JSON file you choose, not an online account.
 
-## What You Can Track
+**[Open Filmerra](https://ferianbagaskara.github.io/filmerra/)**
 
-- **Overview** shows what you’re watching, what you added recently, and a breakdown of your viewing activity.
-- **Library** holds all your movies and series. Search and filter by details like status, category, and watching experience.
-- **Watchlist** shows titles you haven’t started, sorted by watch priority by default. Turn on **Include On Hold** to see paused titles too.
-- **Insights** summarizes your library by status, media type, ratings, tags, P1–P5 Watchlist priorities, and known-count season progress.
+## What it does
 
-## How to Use
+- **Overview** — Viewing activity, recently added titles and quick access to what you're watching.
+- **Library** — Search, filter and edit your movies and series, including status, ratings, priority and tags.
+- **Watchlist** — Titles you have not started, sorted by watch priority. Include titles on hold when you want to resume them.
+- **Insights** — Your library by status, media type, rating, tags, watch priority and series progress where episode totals are known.
 
-### 1. Try Filmerra
+Filmerra tracks your own viewing. It does not stream titles, require a cover image or fetch movie metadata from another service.
 
-Choose **Try demo** from the welcome or switch-library screen to explore the actual Overview, Library, Watchlist and Insights with synthetic titles. The preview is read-only, uses temporary display and filter settings, and does not open or save any real library, pending AI export or linked file. Refreshing the same tab keeps the preview isolated; use **Exit demo** to return.
+## Getting started
 
-To practice editing, download [example-filmerra-data.json](example-filmerra-data.json), then use **Open existing file**. This edits your downloaded sample file; the demo itself is always read-only.
+1. **Try demo** to explore the actual app with synthetic titles. The demo is read-only and does not open or change your real library. Choose **Exit demo** to leave it. To practice editing, download the [example JSON](example-filmerra-data.json) and open your downloaded file instead.
+2. Use a desktop browser with direct writable-file access, such as a supported Chrome or Edge configuration. Choose **Open existing file**, review the preview, then **Open library**; or choose **Create new file** to start an empty library. Browsers without the required file pickers show disabled file actions with guidance, but can still use the read-only demo when recovery is safe and download existing recovery data.
+3. Select **Add title**. Enter the title and media type, choose a status and optionally a rating; add season and episode progress for series. Expand **Details & notes** or **Optional AI tags** for more information. Choose **Save title** and wait for **Saved to file**.
+4. After a refresh or browser restart, explicitly reopen the JSON file to continue editing. A browser recovery copy is not an editable library or a synced file.
 
-### 2. Start your own library
+## Data ownership & safety
 
-- Use a browser with direct file access, such as Chrome or Edge on a computer. Choose **Open existing file** to reconnect an existing library, review the preview, and choose **Open library**; or choose **Create new file** to start a separate empty library. If this browser has a recovery copy, review and confirm the replacement before the new-file picker opens. The original JSON file is unchanged; the previous recovery retains the exact prior bytes. **Save recovery to new file** is different: it copies the existing library, not an empty one. Every new-file action refuses any nonempty file, including whitespace-only content. Unsupported browsers show the file actions disabled with guidance.
-- After refreshing or restarting, reopen your JSON file explicitly. Filmerra retains emergency recovery but does not resume editing a browser-only copy or request file permission automatically. Browsers without direct file access can use the read-only demo and download existing recovery data, but cannot edit.
-- Choose **Add title**, enter the title, media type, status and personal rating. Expand **Details & notes** or **Optional AI tags** if needed; series show their season progress. Select **Save title**. Use the file status pill to download a backup or choose **Close / Switch file** to open another library or save the current one to a new file.
+- **One real JSON file.** Edits require a verified writable file. Filmerra checks the current file and emergency journal before a save, verifies the written result, and stops editing when a file changes externally or cannot be verified.
+- **Know your save status.** **Saved to file** means the save was verified. **Saving…** is still in progress. **Unsaved changes** or **File disconnected** means stop and follow the recovery instructions. A failed pre-save check keeps entered editor or progress details; a failed file write retains the attempted change for recovery without claiming success.
+- **Keep backups.** Use **Files → Download backup JSON**. Existing browser recovery is downloadable through **Download recovery JSON** (or **Download original** for unreadable bytes). **Recover previous copy** previews a read-only prior copy for download. Never clear browser data before checking your actual saved file and backups.
+- **Switch or create safely.** **Files → Close / Switch file** opens another library. **Resume current library** returns to a still-connected verified file without writing. If recovery exists, creating a new empty library requires explicit confirmation and keeps the previous exact raw recovery. **Save recovery to new file** and **Save as new file** copy the existing library, rather than starting empty. New-file actions refuse every nonempty target, including whitespace-only files.
+- **No automatic sync.** To use another device, transfer the latest saved JSON or a full backup, or reopen the same cloud-synced file after your sync service finishes. Avoid simultaneous or offline edits on multiple devices. Filesystem and browser-journal transactions are separate; Filmerra cannot guarantee safe concurrent external writes.
 
-### Quick edits in Library
+Filmerra has no account, analytics or automatic upload. The emergency journal stays in the current browser profile and is only a safety net. Reopening unchanged data preserves original recovery bytes, including legacy data and a valid pending AI export. Namespaced browser storage on shared GitHub Pages paths is not an independent security boundary. See [reliability and device checks](docs/RELIABILITY.md) for transfer, recovery and planned origin-isolation precautions.
 
-Change **Status** or **Rating** directly in a title’s row or mobile card. The selected value saves to your connected JSON file; wait for **Saved to file** before continuing. Status changes do not reset seasons, episodes, notes or ratings. Choose **Unrated** to clear a rating. Use the pencil + **Edit** button for all other details. A failed save keeps the requested value visible and pauses editing; follow the recovery instructions before continuing. These controls are absent from the read-only demo.
+Library and AI JSON reads are limited to 10 MiB UTF-8, with strict schema and depth checks, unique object members and safeguards against dangerous keys. Invalid files do not replace the recovery copy. Keep the original unreadable recovery for troubleshooting rather than discarding it.
 
-### 3. Log your viewing progress
+## Key features
 
-1. In **Watchlist**, choose **Start watching** for a title, or **Resume** for a title on hold.
-2. In **Overview**, find it under **Continue watching**. For a series, choose **Log episode**, pick the episode, then choose **Save episode**.
-3. For a movie, choose **Mark watched**, then choose **Confirm watched**.
+### Quick edits and viewing progress
 
-## Priority and tags
+- Change **Status** or **Rating** directly in Library rows and mobile cards. Status changes keep seasons, watched episodes, notes and ratings. Choose **Unrated** to clear a rating; use **Edit** for other details. If an edit fails, its requested value and recovery instructions remain visible until you reconnect or recover.
+- In **Watchlist**, choose **Start watching** or **Resume**. In **Overview → Continue watching**, use **Log episode → Save episode** for series or **Mark watched → Confirm watched** for movies.
+- Watch priority is separate from personal rating: **P1 Must Watch**, **P2 High**, **P3 Medium**, **P4 Low**, **P5 Optional**. Rating S–D reflects your enjoyment. Choose starter categories and watching experiences or use custom tags. Existing tags remain intact.
+- Search and filter by status and media type; expand **More filters** for rating, priority, category and watching experience. Selected filters stay visible when collapsed. Settings switches light/dark theme; the app remembers the selected view in the current browser session and uses clean navigation URLs.
 
-Watch priority is separate from personal rating: **P1 Must Watch**, **P2 High**, **P3 Medium**, **P4 Low**, **P5 Optional**. Personal rating remains S, A, B, C, D (S is best; D is lowest). Priority is what you want to watch, rather than your enjoyment rating. Choose from starter categories and watching experiences or enter custom tags. Existing tags are kept. Movie tracking requires no runtime or viewing dates; series track seasons and episodes, with optional episode totals.
+### Optional AI Sync (BYO-LLM)
 
-## AI Sync
+Use an AI tool you choose to suggest blank **Watch priority**, **Category** and **Watching experience** fields. No built-in AI service, key or automatic upload is required.
 
-Use your own AI tool (LLM) to suggest values for blank **Watch priority**, **Category**, and **Watching experience** fields.
+1. Open **Files → AI Sync (Prompt & Merge)** (also available from Library filters). Use **Copy prompt + JSON**, or copy the prompt and download enrichment JSON separately. Share the export with your AI tool only if you choose.
+2. Select **Continue to import**. Paste the response JSON and **Review pasted JSON** or choose a response file.
+3. Select the fills you want and separately approve any novel tags they require. **Apply approved fills** saves only those blank fields through the verified linked-file path. Existing values, ratings, viewing progress and notes are preserved.
+4. Keep your library unchanged until reviewing the response. A saved pending export resumes in the same browser/profile after dialog closure, refresh and restart; reconnect the unchanged file first. **Start new export**, a committed library edit or different data invalidates older responses. A different profile/device needs a fresh export. Do not edit export IDs to bypass a mismatch.
 
-1. Open **Files** and choose **AI Sync (Prompt & Merge)**, or expand **More filters** in Library and choose **AI Sync**. Use **Copy prompt + JSON** and paste it into your AI tool. You can also use **Copy prompt** and **Download enrichment JSON** separately. When the dialog says the export is saved, you may close it, refresh, or reopen the same browser later. After refresh, reopen the unchanged JSON file before continuing AI Sync.
-2. Choose **Continue to import**. Paste the model’s response into **Paste response JSON** and select **Review pasted JSON**, or use **Choose response file**.
-3. Check the suggestions you want to keep. Starter or existing labels are suggested by default. Approve any novel tags they need separately, then select **Apply approved fills**. Filmerra preserves existing values and rejects ambiguous or unsafe JSON before showing proposals.
-4. Keep the library unchanged until you import the response. Editing or replacing it invalidates the export, including changes in another tab. **Start new export** deliberately replaces the pending export and rejects older responses. Reopening AI Sync otherwise resumes the saved export.
+The enrichment export may include titles, ratings, priorities and tags, but omits personal notes, viewing progress, timestamps and archived history. Only export identifiers and a library fingerprint are stored to resume an export, not prompts, responses or approvals. If a storage warning says the export is page-only, keep that page open. Applying still requires a working recovery journal and verified writable file. A failed file write pauses editing and keeps recovery without a success receipt.
 
-Only export identifiers and a library fingerprint are saved for resuming; prompts, responses and approvals are not stored. Review and approve the returned JSON each time. A storage warning means the export is available only on the current page, and applying still requires working emergency recovery storage and a writable linked file. Successful approval is reported only after the file write is verified; a failed file write pauses editing and keeps the attempted change in recovery, without a success receipt. Clearing browser data, changing browser/profile/device, or using an older export whose session was already lost cannot be recovered by changing IDs in the response.
+### Existing libraries
 
-## Quick Tips
+Filmerra reads supported schema v1 JSON without rewriting it just to upgrade. Older watch priorities S–D map to P1–P5; personal ratings are unchanged. Removed runtime/viewing-date data remains in optional v2 `legacy` metadata. An actual edit produces canonical v2; retain a v1 backup for any older version that cannot read v2. AI contract v1 responses need a fresh export.
 
-- **Saved to file** means the linked JSON file matches the verified state. **Saving…** is still in progress. **Unsaved changes** or **File disconnected** means stop and follow the recovery instructions; it does not mean your file or another device is updated. A failed pre-save check keeps the submitted editor or progress form open so you can see your entered values.
-- In Library and Watchlist, search, media type and sort stay visible with the status or Include On Hold control. Expand **More filters** for rating, priority, category and watching experience; Library also includes missing-details and AI Sync controls. Selected filters remain shown when collapsed. **Clear filters** restores the default view.
-- Settings (gear button) switches between light and dark mode.
-- Use **Files** → **Download backup JSON** to back up your library. Keep a backup before switching browsers or devices, clearing browser data, or opening another library.
-- Choose **Files** → **Close / Switch file** to open another file. **Resume current library** returns to a still-connected, verified file without writing. Opening different content requires confirmation and retains the previous exact recovery bytes. **Recover previous copy** is read-only: download it, then open the downloaded file if you want to edit it.
-- Existing browser-only drafts appear as **Recovery copy available**, not as saved files. Use **Download recovery JSON** or **Save recovery to new file** before switching. Invalid recovery remains available through **Download original**. Do not clear browser data until you have checked your saved file and backups.
-- A local file does **not** sync itself. To continue on another device, transfer the latest saved JSON or use the same cloud-synced file/folder and let your sync service finish first. Filmerra does not provide cloud sync. Avoid simultaneous edits on multiple devices.
-- Your selected tab is remembered for this browser session, separately from file data. Navigation keeps clean URLs; old #library/#overview/#watchlist/#insights links still select the intended tab after reconnecting.
+## Development & verification
 
-## Privacy & Your Data
-
-Filmerra requires an explicitly selected writable JSON file for editing. It keeps a hidden emergency journal to protect against interrupted file writes, not a browser-only editing mode. Linked saves check exact recovery and disk baselines before writing, verify readback, and check the recovery journal again. Permission denial, conflicts, unavailable storage or failed verification block further edits until explicit reconnect or recovery. Filesystem and IndexedDB transactions are separate; they cannot guarantee one atomic write against simultaneous external changes. Avoid editing the same library in multiple tabs or apps.
-
-Reopening unchanged content does not rewrite the file, normalize legacy raw recovery bytes, or discard a valid pending AI export. Downloaded recovery preserves original bytes when no actual edit occurred. After a failed save, keep both your file and recovery until you have verified the result.
-
-Filmerra has no accounts or tracking and does not upload your library. With **AI Sync**, you choose what to share with an external AI service. The enrichment export can include title names, ratings, priorities, and tags. It omits notes, viewing progress, timestamps and archived historical values. Library and AI JSON inputs are limited to 10 MiB of UTF-8, with bounded nesting, no duplicate object members (including escaped duplicates), and no prototype-sensitive keys. Invalid or oversized files cannot replace your library; an unreadable original browser copy remains downloadable for recovery.
-
-## Existing libraries
-
-Filmerra reads old schema v1 libraries and backups without removing recorded history. Old priority S–D maps to P1–P5; personal ratings are unchanged. Removed runtime and viewing-date values are retained under optional `legacy` metadata in version 2 backups. Reading existing recovery or opening a disk file does not rewrite it just to upgrade; a later actual edit saves canonical v2. Confirmed replacement preserves the previous exact raw recovery copy. Keep an original v1 backup if you need an older app version, which cannot read v2 files. AI responses from the previous contract require a fresh export.
-
-## Shared design system
-
-Filmerra bundles the reviewed Erra Design System 1.0.0 token file locally, with its own lavender brand and movie/series workflows. The [design contract and adoption notes](DESIGN.md) document the pinned revision, verified geometry, and intentional adaptations. `npm run check:erra` detects accidental token changes without any network access.
-
-## Run Locally
-
-Install the Node.js version in `.nvmrc`, then run these commands from the repository folder.
+Use Node and npm pinned in `.nvmrc` and `package.json`.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the URL Vite prints. Use `npm run build` to create a production build.
+For the production release gate, install the lockfile Chromium as described in [CI](docs/CI.md), then run:
 
-See the [developer notes](docs/DEVELOPMENT.md) for verification, migration, and startup recovery.
+```sh
+npm run verify:ci
+```
 
-## CI and releases
+This checks release metadata, the pinned Erra tokens, typechecking, lint, unit tests, JSON fixtures, anti-slop, production build and all required Chromium browser gates. `npm run build` builds for `/filmerra/`; `npm run check:shell` runs browser-only verification after build. For optional lockfile Firefox/WebKit/Chromium checks, use `npm run check:engine` after building as described in [reliability](docs/RELIABILITY.md). `npm run benchmark:local` measures a synthetic 1,000-title library without timing-based CI failures.
 
-See the [release checklist](docs/RELEASE.md), [changelog](CHANGELOG.md), and [reliability and device checks](docs/RELIABILITY.md). The application version is recorded in `package.json`; JSON schema and Erra design-token versions are separate.
+### Project documentation
 
-The shared [Erra CI contract](docs/CI.md) covers the pinned toolchain, full local gate, pull-request checks, and main-only Pages deployment. Run `npm run verify:ci` after the documented setup. Required checks must still be enabled in repository settings by a maintainer.
+| Area | Reference |
+| --- | --- |
+| Product scope and data contract | [PRD.md](PRD.md) |
+| Shared Erra design and app UI | [DESIGN.md](DESIGN.md) |
+| Coding workflow | [AGENTS.md](AGENTS.md), [developer notes](docs/DEVELOPMENT.md) |
+| Verification, device/file safety and releases | [CI](docs/CI.md), [reliability](docs/RELIABILITY.md), [release checklist](docs/RELEASE.md), [changelog](CHANGELOG.md) |
+| Progress | [current progress](docs/PROGRESS.md) and linked historical ledger |
+
+`src/` contains domain, storage, enrichment and UI code; `public/` contains stable served assets; `tests/` contains unit and fixture checks; `scripts/checks/` contains offline verification; `scripts/browser/` contains production-browser checks and helpers. Synthetic fixtures include the root example JSON and legacy v1 fixture. Filmerra vendors Erra 1.0.0 tokens locally, with its own lavender brand and movie/series workflows.
+
+## License
+
+No explicit project license file is present in this repository.

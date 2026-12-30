@@ -1,3 +1,4 @@
+import { NativeSelect } from './NativeSelect'
 import { useState, useMemo, useRef, type MouseEventHandler, type ReactNode } from 'react'
 import { ChevronDown, ChevronUp, Search, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { priorities, priorityLabels, statuses, tiers, type Title } from '../domain/document'
@@ -20,7 +21,7 @@ function Choice({label, value, change, children}: {
   children: ReactNode
 }) {
   return <label className="catalog-choice">{label}
-    <select aria-label={label} value={value} onChange={event => change(event.target.value)}>{children}</select>
+    <NativeSelect aria-label={label} value={value} onChange={event => change(event.target.value)}>{children}</NativeSelect>
   </label>
 }
 

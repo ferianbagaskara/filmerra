@@ -78,6 +78,37 @@ try{
    assert(await p.evaluate(()=>typeof window.showOpenFilePicker==='function'&&typeof window.showSaveFilePicker==='function'))
    await visibleActions(p);assert(await b(p,'Create new file').isEnabled());await p.close()
  }
+ // Opening a valid file from a damaged recovery must preserve the damaged
+ // download state if confirmation fails before replacing the emergency copy.
+ // A failure *after* that atomic replacement instead exposes the new valid
+ // recovery and retains the exact damaged bytes in the previous slot.
+ for(const fault of ['permission','external','quota','post-replace']){
+  const [ctx,p]=await retained(damaged);await db(p,key,'synthetic previous export ticket',true);const prior=await snapshot(p)
+  await put(p,'fresh.json',modern);await choose(p,'fresh.json');await b(p,'Open existing file').click()
+  await p.getByRole('heading',{name:'Open fresh.json?'}).waitFor()
+  if(fault==='permission')await p.evaluate(()=>{window.__denied=true})
+  if(fault==='external')await put(p,'fresh.json',modern+' \n')
+  if(fault==='quota')await p.evaluate(()=>{window.__quota=true})
+  if(fault==='post-replace')await p.evaluate(()=>{window.__failAt=3})
+  await b(p,'Open library').click();await p.getByText(/Cancel and reopen/).waitFor();await noEdit(p)
+  assert.equal(await p.getByText('Saved to file',{exact:true}).count(),0)
+  await b(p,'Cancel').click()
+  if(fault==='post-replace'){
+   await p.getByRole('heading',{name:'Recovery copy available'}).waitFor()
+   assert.equal(await download(p,'Download recovery JSON'),modern)
+   assert.deepEqual(await snapshot(p),{active:modern,previous:damaged,ticket:null})
+  }else{
+   await p.getByRole('heading',{name:'This recovery copy can’t be opened'}).waitFor()
+   assert.equal(await download(p,'Download original'),damaged)
+   assert.deepEqual(await snapshot(p),prior)
+  }
+  assert.equal(await bytes(p,'original.json'),damaged);assert.equal(await bytes(p,'fresh.json'),fault==='external'?modern+' \n':modern)
+  assert.equal(await p.evaluate(()=>window.__writes),0)
+  await p.evaluate(()=>{window.__denied=false;window.__quota=false;window.__failAt=0});await choose(p,'fresh.json');await open(p)
+  assert.deepEqual(await snapshot(p),{active:fault==='external'?modern+' \n':modern,previous:damaged,ticket:null})
+  assert.equal(await p.evaluate(()=>window.__writes),0);await ctx.close()
+ }
+ log('PASS: damaged candidate confirmation failure preserves exact Download original before replacement; post-replacement failure exposes valid recovery, then explicit reconnect succeeds.')
  // Fresh first launch: abort/no overwrite, then create a verified empty file.
  {
   const [ctx,p]=await start();await visibleActions(p)

@@ -5,8 +5,7 @@ import { log } from 'node:console'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { env } from 'node:process'
-import { chromium } from 'playwright-core'
+import { browserType, engineName, launchOptions } from './engine.mjs'
 import { preview } from 'vite'
 
 const fixture = JSON.parse(await readFile('example-filmerra-data.json', 'utf8'))
@@ -16,7 +15,7 @@ const base = server.resolvedUrls.local[0]
 let context
 const errors = []
 const launch = async () => {
-  context = await chromium.launchPersistentContext(profile, {executablePath:env.CHROMIUM_PATH, viewport:{width:390,height:844}})
+  context = await browserType.launchPersistentContext(profile, {...launchOptions, viewport:{width:390,height:844}})
   await installFilePicker(context)
   context.setDefaultTimeout(8000)
   context.on('page', target => observe(target))
@@ -128,7 +127,7 @@ try {
   assert.equal(await ticket(page),null)
   assert.equal(await page.evaluate(()=>localStorage.getItem('gimerra:resume-test-sentinel')),'untouched')
   assert.deepEqual(errors,[])
-  log('Resumable AI Sync: dialog reopen, refresh, actual persistent-profile browser restart, metadata privacy, cross-tab regeneration, stale apply rejection, response mismatch, explicit fresh approvals and successful consumption passed.')
+  log(engineName+': Resumable AI Sync: dialog reopen, refresh, actual persistent-profile browser restart, metadata privacy, cross-tab regeneration, stale apply rejection, response mismatch, explicit fresh approvals and successful consumption passed.')
 } finally {
   await context?.close()
   await server.httpServer.close()

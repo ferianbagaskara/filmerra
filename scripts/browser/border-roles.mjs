@@ -79,6 +79,14 @@ async function run(width,theme){
     const [state]=await measure(locator.first())
     expect(state.focusVisible&&focusRing(state,c.focus),`${tag} ${label} keyboard focus`,JSON.stringify(state.outline))
   }
+  async function nativeSelects(locator,label){
+    const values=await locator.evaluateAll(nodes=>nodes.map(e=>{
+      const c=window.getComputedStyle(e),a=e.nextElementSibling,r=a?.getBoundingClientRect()
+      return {name:e.getAttribute('aria-label')||e.name||e.id,appearance:c.appearance,arrow:!!a?.classList.contains('native-select-arrow')&&r.width===16&&r.height===16&&window.getComputedStyle(a).pointerEvents==='none'}
+    }))
+    expect(values.length>0,`${tag} ${label} native selects exist`)
+    for(const v of values)expect(v.appearance==='none'&&v.arrow,`${tag} ${label}: ${v.name} native bevel absent and chevron noninteractive`,JSON.stringify(v))
+  }
   const noOverflow=()=>p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth&&document.body.scrollWidth<=window.innerWidth)
   try{
     await p.goto(base);await p.getByRole('heading',{name:'Your movie and series library'}).waitFor()
@@ -111,7 +119,7 @@ async function run(width,theme){
     const progress=p.locator('.continue-footer .editor-secondary')
     await role(progress,'progress secondary','control');await hover(progress,'progress secondary','control')
     await progress.click();const progressDialog=p.getByRole('dialog');await progressDialog.waitFor()
-    await role(progressDialog,'progress dialog','structural');await role(progressDialog.locator('.editor-field :is(input,select,textarea)'),'progress fields','control','12px')
+    await role(progressDialog,'progress dialog','structural');await role(progressDialog.locator('.editor-field :is(input,select,textarea)'),'progress fields','control','12px');await nativeSelects(progressDialog.locator('.editor-field select'),'progress')
     await role(progressDialog.getByRole('button',{name:'Cancel',exact:true}),'progress cancel','control');await hover(progressDialog.getByRole('button',{name:'Cancel',exact:true}),'progress cancel','control')
     await role(progressDialog.locator('.primary'),'progress primary','borderless')
     await progressDialog.getByRole('button',{name:'Cancel',exact:true}).click();await progressDialog.waitFor({state:'hidden'})
@@ -128,7 +136,7 @@ async function run(width,theme){
     await sync.getByRole('button',{name:'Cancel',exact:true}).click();await sync.waitFor({state:'hidden'})
     await nav('Library').click()
     await role(p.locator('.catalog-controls'),'filter card','structural')
-    await role(p.locator('.catalog-search,.catalog-choice,.catalog-more'),'search/sort/filter boundaries','control');await role(p.locator('.catalog-search input,.catalog-choice select'),'nested input has no second frame','borderless')
+    await role(p.locator('.catalog-search,.catalog-choice,.catalog-more'),'search/sort/filter boundaries','control');await role(p.locator('.catalog-search input,.catalog-choice select'),'nested input has no second frame','borderless');await nativeSelects(p.locator('.catalog-choice select:visible'),'filters')
     await hover(b('More filters'),'filter button','control')
     await role(p.locator('.catalog-type'),'type segment group','structural')
     await role(p.locator('.catalog-type button'),'type segment options','borderless')
@@ -142,16 +150,16 @@ async function run(width,theme){
     const status=p.getByRole('combobox',{name:'Status for Cloudline Station',exact:true})
     await keyboard(status,'inline status');await p.screenshot({path:`.local/border-roles-keyboard-${width}-${theme}.png`})
     const filter=p.getByRole('combobox',{name:'Status',exact:true});await p.keyboard.press('Tab');await filter.focus()
-    const [wrapperFocus]=await measure(filter.locator('..'))
+    const filterWrapper=p.locator('.catalog-choice').filter({has:filter});expect(await filterWrapper.count()===1,`${tag} unique framing label`);const [wrapperFocus]=await measure(filterWrapper)
     expect(focusRing(wrapperFocus,c.focus),`${tag} filter wrapper keyboard outline`,JSON.stringify(wrapperFocus.outline))
     // Native select may open a popup on pointer activation; actual focus-visible
     // decides the wrapper ring, not a blanket focus-within rule.
     await b('More filters').focus();await filter.click()
-    const [native]=await measure(filter),[wrapper]=await measure(filter.locator('..'))
+    const [native]=await measure(filter),[wrapper]=await measure(filterWrapper)
     expect(native.focusVisible?focusRing(wrapper,c.focus):wrapper.outline.style==='none',`${tag} pointer/filter focus role`,JSON.stringify(wrapper.outline))
     await p.keyboard.press('Escape')
     await edit.click();const editor=p.getByRole('dialog');await editor.waitFor()
-    await role(editor,'title editor','structural');await role(editor.locator('.editor-field :is(input,select,textarea):visible'),'title fields','control','12px')
+    await role(editor,'title editor','structural');await role(editor.locator('.editor-field :is(input,select,textarea):visible'),'title fields','control','12px');await nativeSelects(editor.locator('.editor-field select:visible'),'editor')
     await role(editor.locator('.editor-optional'),'editor disclosure sections','structural');await role(editor.locator('.editor-disclosure'),'disclosure row actions','borderless')
     await role(editor.locator('.editor-close,.editor-text-button'),'editor quiet actions','borderless')
     await role(editor.locator('.editor-secondary'),'editor secondary','control');await hover(editor.getByRole('button',{name:'Cancel',exact:true}),'editor cancel','control');await role(editor.locator('.primary'),'editor primary','borderless')

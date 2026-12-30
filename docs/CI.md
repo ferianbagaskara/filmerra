@@ -63,14 +63,16 @@ the retained **pre-file-only browser-editing build**, not today's PR base. Filme
 also retains its `FILMERRA_V1_DIST`, `FILMERRA_PRE_STANDARD_DIST`,
 `FILMERRA_PRE_SAFETY_DIST`, `FILMERRA_PRE_FILE_ONLY_DIST` and
 `FILMERRA_PRE_INLINE_DIST` options for the matching historical fixtures. Use
-`FILMERRA_PREVIOUS_DIST=/absolute/path/to/prior/dist node scripts/upgrade.mjs`
+`FILMERRA_PREVIOUS_DIST=/absolute/path/to/prior/dist node scripts/browser/upgrade.mjs`
 for the exact preceding file-only production build; the earlier inline alias
 remains supported. Run applicable actual-old-build checks for storage/schema
 releases; never manufacture a passing baseline or remove these scripts.
 
-Browser tests use synthetic records and scripted handles. Native OS picker prompts,
-physical devices, other browser engines and external cloud-folder synchronization
-remain manual checks. A local pass does not prove a GitHub-hosted run succeeded.
+Browser tests use synthetic records and scripted handles. The optional `npm run check:engine`
+checks actual lockfile Firefox/WebKit/Chromium engines with real native capability
+and explicit synthetic picker stages; see [RELIABILITY.md](RELIABILITY.md). Native
+OS picker prompts, physical devices, Safari product behavior and external cloud-folder
+synchronization remain manual checks. A local pass does not prove a GitHub-hosted run succeeded.
 
 ## Deployment safety
 
