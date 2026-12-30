@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 /* global window, indexedDB, navigator, DOMException */
 import { log } from "node:console"
 import assert from 'node:assert/strict'
@@ -10,7 +11,7 @@ const modern=await readFile('example-filmerra-data.json','utf8')
 const second=JSON.stringify({...JSON.parse(modern),datasetId:'00000000-0000-4000-8000-000000003333'})
 const server=await preview({preview:{host:'127.0.0.1',port:0}})
 const browser=await chromium.launch({executablePath:env.CHROMIUM_PATH,headless:true})
-const b=(p,n)=>p.getByRole('button',{name:n,exact:true})
+const b=(p,n)=>p.getByRole('button',{name:buttonName(n),exact:true})
 const db=async(p,k,v,write=false)=>p.evaluate(async ([k,v,write])=>{
   const conn=await new Promise((rs,rj)=>{const q=indexedDB.open('filmmi',1);q.onsuccess=()=>rs(q.result);q.onerror=()=>rj(q.error)})
   try{return await new Promise((rs,rj)=>{const tx=conn.transaction('documents',write?'readwrite':'readonly'),s=tx.objectStore('documents'),q=write?s.put(v,k):s.get(k);tx.oncomplete=()=>rs(q.result??null);tx.onerror=()=>rj(tx.error)})}finally{conn.close()}

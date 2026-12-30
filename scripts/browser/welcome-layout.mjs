@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 /* global document, window, getComputedStyle, indexedDB, DOMException */
 import assert from 'node:assert/strict'
 import { log } from 'node:console'
@@ -15,7 +16,7 @@ await disk.put(file,raw);await disk.put('empty.json','')
 const server=await preview({preview:{host:'127.0.0.1',port:0}})
 const base=server.resolvedUrls.local[0],browser=await chromium.launch({executablePath:env.CHROMIUM_PATH})
 const colors={light:{surface:'rgb(255, 255, 255)',elevated:'rgb(255, 255, 255)',border:'rgb(230, 232, 236)',control:'rgb(125, 133, 145)',ink:'rgb(17, 17, 17)',muted:'rgb(98, 107, 121)'},dark:{surface:'rgb(23, 26, 33)',elevated:'rgb(30, 34, 43)',border:'rgb(42, 48, 60)',control:'rgb(130, 140, 156)',ink:'rgb(243, 244, 246)',muted:'rgb(156, 163, 175)'}}
-const b=(p,name)=>p.getByRole('button',{name,exact:true}),report=[],errors=[]
+const b=(p,name)=>p.getByRole('button',{name:buttonName(name),exact:true}),report=[],errors=[]
 const closeTo=(actual,expected,label)=>assert(Math.abs(actual-expected)<=1,`${label}: ${actual}, expected ${expected}`)
 const ready=p=>p.getByRole('heading',{name:'Your movie and series library'}).waitFor()
 const saved=p=>p.getByText('Saved to file',{exact:true}).waitFor()
@@ -47,9 +48,10 @@ async function measure(p,theme,state){
    assert.equal(m.open.background,'rgb(167, 139, 250)');assert.equal(m.open.color,'rgb(17, 17, 17)');assert.equal(m.open.borderWidth,0);assert.equal(m.open.weight,'600')
    for(const x of [m.open,m.create,m.demo]){closeTo(x.w,m.card.w-2*(pad+1),tag+' full action');assert.equal(x.radius,'999px');assert.equal(x.font,'14px');assert.deepEqual(x.icon,[16,16]);assert.equal(x.iconColor,x.color)}
    for(const x of [m.create,m.demo]){assert.equal(x.background,c.elevated);assert.equal(x.color,c.ink);assert.equal(x.border,c.control);assert.equal(x.borderWidth,1);assert.equal(x.weight,'500')}
-   if(!['switch','damaged'].includes(state))closeTo(m.open.y-m.subtitle.y-m.subtitle.h,20,tag+' subtitle/actions gap');closeTo(m.create.y-m.open.y-m.open.h,8,tag+' primary/create gap')
+   if(!['switch','damaged','recovery'].includes(state))closeTo(m.open.y-m.subtitle.y-m.subtitle.h,20,tag+' subtitle/actions gap');
+   if(state==='recovery'){assert(m.panels.length>0);assert(m.panels[0].box.y+m.panels[0].box.h<=m.open.y,'Recovery precedes fresh file actions')}closeTo(m.create.y-m.open.y-m.open.h,8,tag+' primary/create gap')
    closeTo(m.demoSection.y-m.body.y-m.body.h,20,tag+' demo section gap');assert.equal(m.demoSection.border,c.border);assert.equal(m.demoSection.borderWidth,1);assert.equal(m.demoSection.pt,16);assert.equal(m.demoCopy.font,'12px');assert.equal(m.demoCopy.line,'18px');closeTo(m.demoCopy.y-m.demo.y-m.demo.h,8,tag+' demo help gap')
-   assert(m.create.y+m.create.h<=m.vh||['enlarged','switch','damaged'].includes(state),`${tag}: create accessible before scrolling`)
+   assert(m.create.y+m.create.h<=m.vh||['enlarged','switch','damaged','recovery'].includes(state),`${tag}: create accessible before scrolling`)
  }
  report.push({width:m.vw,height:m.vh,theme,state,cardWidth:m.card.w,cardHeight:m.card.h,cardY:m.card.y,rootFont:m.rootFont,coarse:m.coarse,desktop:m.desktop,pageHeight:m.pageH})
  return m
@@ -72,7 +74,7 @@ try {
    const cdp=await ctx.newCDPSession(p);await cdp.send('Page.setFontSizes',{fontSizes:{standard:20,fixed:16}});await p.setViewportSize({width:1024,height:768});const enlarged=await measure(p,theme,'enlarged');assert.equal(enlarged.rootFont,'20px');assert(!enlarged.desktop)
    await p.setViewportSize({width:320,height:480});await measure(p,theme,'enlarged');await cdp.send('Page.setFontSizes',{fontSizes:{standard:16,fixed:13}});await cdp.detach()
    await p.setViewportSize({width:390,height:844});await p.reload();await ready(p)
-   for(const name of ['Settings','Open existing file','Create new file','Recover previous copy','Try demo']){await p.keyboard.press('Tab');await focusCheck(p,name,theme)}
+   for(const name of ['Skip to main content','Settings','Open existing file','Create new file','Recover previous copy','Try demo']){await p.keyboard.press('Tab');await focusCheck(p,name,theme)}
    await p.keyboard.press('Enter');await p.getByRole('heading',{name:'Read-only demo'}).waitFor();await b(p,'Exit demo').click();await ready(p);await b(p,'Try demo').and(p.locator(':focus')).waitFor()
    await b(p,'Open existing file').click();await p.getByRole('heading',{name:'Open '+file+'?'}).and(p.locator(':focus')).waitFor();await measure(p,theme,'candidate')
    await b(p,'Open library').click();await saved(p);assert.equal(await disk.read(file),raw);assert.equal(disk.writes(file),0)
@@ -97,7 +99,7 @@ try {
  await d.reload();await d.getByRole('heading',{name:'This recovery copy can’t be opened'}).waitFor();await measure(d,'dark','damaged');await snap(d,'damaged-320-480-dark')
  const originalDownload=d.waitForEvent('download');await b(d,'Download original').click();assert.equal(await readFile(await(await originalDownload).path(),'utf8'),invalid)
  await b(d,'Recover previous copy').click();await d.getByRole('heading',{name:'Previous recovery copy'}).and(d.locator(':focus')).waitFor();await measure(d,'dark','previous');const previousDownload=d.waitForEvent('download');await b(d,'Download previous recovery JSON').click();assert.equal(await readFile(await(await previousDownload).path(),'utf8'),raw)
- await b(d,'Cancel').click();await d.getByRole('heading',{name:'This recovery copy can’t be opened'}).waitFor();await dctx.close()
+ await b(d,'Cancel').click();await b(d,'Recover previous copy').and(d.locator(':focus')).waitFor();await d.getByRole('heading',{name:'This recovery copy can’t be opened'}).waitFor();await dctx.close()
  const xctx=await browser.newContext({viewport:{width:320,height:480},colorScheme:'light',serviceWorkers:'block'});await xctx.addInitScript(()=>{window.indexedDB.open=()=>{throw new DOMException('Synthetic blocked recovery','SecurityError')}});const x=await xctx.newPage();observe(x);await x.goto(base);await x.getByRole('heading',{name:'Recovery storage unavailable'}).waitFor();await measure(x,'light','blocked');assert(await b(x,'Retry opening').isEnabled());assert(await b(x,'Try demo').isDisabled());assert.equal(await b(x,'Open existing file').count(),0);await xctx.close()
  assert.deepEqual(errors,[]);log(JSON.stringify(report,null,2));log(`PASS: ${report.length} actual welcome layout states, safe centering/scroll, fonts/roles/control geometry, keyboard focus, real file open/create/recovery/switch, damaged/previous/blocked and unsupported read-only; zero app errors.`)
 }finally{await browser.close();await server.close();await disk.dispose()}

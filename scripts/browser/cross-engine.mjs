@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 /* global window, document, indexedDB, getComputedStyle */
 // Actual native capability and visual smoke for each lockfile engine. A separate
 // synthetic picker context tests the UI with file-backed records even where the
@@ -19,9 +20,9 @@ const raw=JSON.stringify(sample,null,2)+' \n',file='cross-engine-'+ 'long-file-n
 const disk=await syntheticDisk();await disk.put(file,raw)
 const server=await preview({preview:{host:'127.0.0.1',port:0}}),base=server.resolvedUrls.local[0]
 const browser=await browserType.launch(launchOptions),errors=[],report=[]
-const b=(p,name)=>p.getByRole('button',{name,exact:true})
+const b=(p,name)=>p.getByRole('button',{name:buttonName(name),exact:true})
 const viewportSizes=[[1440,900],[1280,900],[1200,900],[1024,768],[960,768],[959,768],[768,768],[390,844],[320,480]]
-const nav=(p,name)=>p.getByRole('navigation',{name:'Main'}).getByRole('button',{name,exact:true}).click()
+const nav=(p,name)=>p.getByRole('navigation',{name:'Main'}).getByRole('button',{name:buttonName(name),exact:true}).click()
 const ready=p=>p.getByRole('heading',{name:'Your movie and series library'}).waitFor()
 const saved=p=>p.getByText('Saved to file',{exact:true}).waitFor()
 const near=(actual,want,label)=>assert(Math.abs(actual-want)<=1,`${label}: ${actual} versus ${want}`)

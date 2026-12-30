@@ -1,4 +1,5 @@
 import { NativeSelect } from './NativeSelect'
+import { ModalHeader, revealModalFocus } from './ModalHeader'
 import * as Dialog from '@radix-ui/react-dialog'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
@@ -13,6 +14,7 @@ type EditorProps = {
   onSave: (title: Title) => Promise<boolean>
   onDelete: (id: string) => Promise<boolean>
   onClose: () => void
+  restoreFocus: () => void
   saveNotice?: string
   savingDisabled?: boolean
   saving?: boolean
@@ -170,7 +172,7 @@ function TagEditor({
   </div>
 }
 
-export function TitleEditor({ doc, title, onSave, onDelete, onClose, saveNotice, savingDisabled, saving }: EditorProps) {
+export function TitleEditor({ doc, title, onSave, onDelete, onClose, restoreFocus, saveNotice, savingDisabled, saving }: EditorProps) {
   const vocabularySuggestions = suggestedVocabularies(doc)
   const [initial] = useState(() => initialDraft(title))
   const [draft, setDraft] = useState(initial)
@@ -395,19 +397,15 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose, saveNotice,
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault()
-          if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+          if (opener instanceof HTMLElement && opener.isConnected && !opener.matches(':disabled')) opener.focus()
+          else restoreFocus()
         }}>
         <form className="editor-form" ref={form} noValidate onSubmit={submit}>
-          <header className="editor-header title-editor-header">
-            <div>
-              <Dialog.Title>{title ? 'Edit title' : 'Add title'}</Dialog.Title>
-              <Dialog.Description>Title and media type are required.</Dialog.Description>
-            </div>
-            <button type="button" className="editor-close" aria-label="Close editor" disabled={saving} onClick={dismiss}>
+          <ModalHeader title={title ? 'Edit title' : 'Add title'} description="Title and media type are required."
+            action={<button type="button" className="editor-close" aria-label="Close editor" disabled={saving} onClick={dismiss}>
               <X size={16} strokeWidth={1.75} aria-hidden/>
-            </button>
-          </header>
-          <div className="editor-body" inert={saving}>
+            </button>}/>
+          <div className="editor-body" onFocusCapture={revealModalFocus} inert={saving}>
             {Object.keys(errors).length > 0 && <p className="editor-error editor-wide" ref={summary}
               role="alert" tabIndex={-1}>Check the highlighted fields.</p>}
             <Field name="title" label="Title" error={errors.title} wide>
@@ -501,14 +499,14 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose, saveNotice,
           </div>
           {saveNotice && <p role="alert" className="editor-error">{saveNotice} Your entered details remain here until you close this form.</p>}
             {actionError && !saveNotice && <p className="editor-error editor-action-error" role="alert">{actionError}</p>}
-          <footer className="editor-footer">
+          <div className="editor-footer">
             {title && <button type="button" className="editor-text-button editor-destructive"
               onClick={() => confirmDeletion(title)}>Delete title</button>}
             <div className="editor-actions">
               <button type="button" className="editor-secondary" onClick={dismiss}>Cancel</button>
               <button className="primary" type="submit" disabled={savingDisabled}>Save title</button>
             </div>
-          </footer>
+          </div>
         </form>
       </Dialog.Content>
     </Dialog.Portal>
@@ -525,11 +523,8 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose, saveNotice,
             event.preventDefault()
             if (previousFocus.current?.isConnected) previousFocus.current.focus()
           }}>
-          <header className="editor-header">
-            <Dialog.Title>{confirmation.heading}</Dialog.Title>
-            <Dialog.Description>{confirmation.message}</Dialog.Description>
-          </header>
-          <footer className="editor-footer">
+          <ModalHeader title={confirmation.heading} description={confirmation.message}/>
+          <div className="editor-footer">
             <div className="editor-actions">
               <Dialog.Close ref={confirmCancel} className="editor-secondary">Cancel</Dialog.Close>
               <button type="button"
@@ -539,7 +534,7 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose, saveNotice,
                   confirmation.accept()
                 }}>{confirmation.action}</button>
             </div>
-          </footer>
+          </div>
         </Dialog.Content>
       </Dialog.Portal>}
     </Dialog.Root>

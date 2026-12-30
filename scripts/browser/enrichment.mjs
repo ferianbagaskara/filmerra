@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 import { installFilePicker, selectFile, reconnect } from './native-file.mjs'
 import { switchTheme } from './theme.mjs'
 /* global document, window, DOMException, innerWidth, innerHeight, navigator */
@@ -28,11 +29,11 @@ try {
   page.on('request', request => {
     if (!request.url().startsWith(base) && !request.url().startsWith('blob:')) errors.push(request.url())
   })
-  const button = name => page.getByRole('button', {name, exact: true})
+  const button = name => page.getByRole('button', {name:buttonName(name), exact: true})
   const dialog = page.getByRole('dialog', {name: 'AI Sync'})
   const download = async (target, name) => {
     const event = target.waitForEvent('download')
-    await target.getByRole('button', {name, exact: true}).click()
+    await target.getByRole('button', {name:buttonName(name), exact: true}).click()
     return JSON.parse(await readFile(await (await event).path(), 'utf8'))
   }
   const saved = target => target.getByText('Saved to file', {exact:true}).waitFor()
@@ -182,7 +183,7 @@ try {
   const second = await context.newPage()
   await second.goto(base + '#library'); await reconnect(second)
   await saved(second)
-  await second.getByRole('button', {name:'Files', exact:true}).click()
+  await second.getByRole('button', {name:buttonName('Files'), exact:true}).click()
   assert.deepEqual(await download(second, 'Download backup JSON'), fixture)
   await second.close()
   // A failed journal write pauses editing. Reconnect unchanged file, resume the
@@ -238,7 +239,7 @@ try {
   await saved(writer)
   await button('Apply approved fills (1)').click()
   await dialog.getByRole('alert').getByText(/recovery copy changed in another tab/).waitFor()
-  await writer.getByRole('button', {name: 'Files', exact: true}).click()
+  await writer.getByRole('button', {name: buttonName('Files'), exact: true}).click()
   const durable = await download(writer, 'Download backup JSON')
   assert.equal(durable.revision, pending.revision + 1)
   assert.equal(durable.titles[0].myRating, 'B')

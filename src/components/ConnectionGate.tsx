@@ -8,7 +8,7 @@ export function ConnectionGate({ library, switching, onResume, headingRef, onTry
   onTryDemo: () => void; demoBlocked: boolean; demoError: boolean
 }) {
   const loading = !switching && library.phase === 'loading'
-  return <main className="wrap gate-wrap" aria-label={switching ? "Close or switch library" : "Filmerra welcome"}>
+  return <main id="main-content" tabIndex={-1} className="wrap gate-wrap" aria-label={switching ? "Close or switch library" : "Filmerra welcome"}>
     <div className="gate-card">
       <h1 ref={headingRef} tabIndex={-1} >{loading ? "Opening your library" : switching ? "Close or switch library" : "Your movie and series library"}</h1>
       <p className="gate-subtitle" role={loading ? "status" : undefined}>{loading ? "Checking for emergency recovery…" : switching ? "Your file remains unchanged when switching. Keep a backup before opening another library." : "Track movies and series, build your watchlist and record your viewing progress."}</p>

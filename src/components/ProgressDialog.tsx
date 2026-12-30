@@ -1,4 +1,5 @@
 import { NativeSelect } from './NativeSelect'
+import { ModalHeader, revealModalFocus } from './ModalHeader'
 import { useState, type FormEvent } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { episodeOptions, logEpisode, markWatched } from '../domain/overview'
@@ -34,12 +35,9 @@ export function ProgressDialog({ title, disabled, onSave, onClose, restoreFocus 
       <div className="editor-overlay" aria-hidden />
       <Dialog.Content className="editor-panel" onInteractOutside={event => event.preventDefault()}
         onCloseAutoFocus={event => { event.preventDefault(); restoreFocus() }}>
-        <header className="editor-header">
-          <Dialog.Title>{series ? 'Log episode' : 'Mark watched'}</Dialog.Title>
-          <Dialog.Description>{title.title}</Dialog.Description>
-        </header>
+        <ModalHeader title={series ? 'Log episode' : 'Mark watched'} description={title.title}/>
         <form className="editor-form" onSubmit={submit}>
-          <div className="editor-body">
+          <div className="editor-body" onFocusCapture={revealModalFocus}>
             {series && <div className="editor-field editor-wide">
               <label htmlFor="progress-episode">Episode watched</label>
               <NativeSelect id="progress-episode" disabled={saving} required value={season} onChange={event => setSeason(event.target.value)}>
@@ -52,14 +50,14 @@ export function ProgressDialog({ title, disabled, onSave, onClose, restoreFocus 
             {!series && <p className="text-ink-muted editor-wide">This will mark the movie as Completed.</p>}
           </div>
           {error && <p role="alert" className="editor-error editor-action-error">{error}</p>}
-          <footer className="editor-footer">
+          <div className="editor-footer">
             <div className="editor-actions">
               <Dialog.Close className="editor-secondary" disabled={saving} type="button">Cancel</Dialog.Close>
               <button className="primary" type="submit" disabled={disabled || saving || (series && !season)}>
                 {series ? 'Save episode' : 'Confirm watched'}
               </button>
             </div>
-          </footer>
+          </div>
         </form>
       </Dialog.Content>
     </Dialog.Portal>

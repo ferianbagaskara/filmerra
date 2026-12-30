@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 import { installFilePicker, selectFile, reconnect } from './native-file.mjs'
 import { switchTheme } from './theme.mjs'
 import assert from 'node:assert/strict'
@@ -66,7 +67,7 @@ await page.addInitScript(() => {
   document.addEventListener('securitypolicyviolation', event => window.recordPolicyViolation(event.violatedDirective))
 })
 
-const button = name => page.getByRole('button', {name, exact:true})
+const button = name => page.getByRole('button', {name:buttonName(name), exact:true})
 const field = name => page.getByRole('combobox', {name, exact:true})
 const search = page.getByRole('searchbox', {name:'Search titles', exact:true})
 const edits = page.getByRole('button', {name:/^Edit /})

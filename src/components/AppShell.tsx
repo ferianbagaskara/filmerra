@@ -10,10 +10,11 @@ import { ConnectionGate } from './ConnectionGate'
 import { SettingsMenu } from './SettingsMenu'
 import { TitleEditor } from './TitleEditor'
 import { readTheme, saveTheme, type Theme } from '../lib/startup/theme'
-import { BrandLockup, MainNavigation } from './BrandNavigation'
+import { ShellHeader } from './BrandNavigation'
 import { DemoPreview } from './DemoPreview'
 import { demoIsActive, setDemoActive } from '../lib/demoPreview'
 import { useView } from '../pages/useView'
+import type { ViewName } from '../pages/views'
 import { assertPendingEnrichment, openPendingEnrichment, type PendingEnrichment } from '../enrichment/pending'
 import { EnrichmentDialog } from './EnrichmentDialog'
 import type { FilmerraDocument } from '../domain/document'
@@ -63,6 +64,7 @@ function LiveShell({ previewActive, enterDemo }: {
   const syncTrigger = useRef<HTMLButtonElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const {view, navigate} = useView(!previewActive)
+  const [viewAnnouncement, setViewAnnouncement] = useState('')
   const catalog = view.name === 'Library' || view.name === 'Watchlist'
   const [theme, setTheme] = useState(() =>
     readTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
@@ -74,6 +76,7 @@ function LiveShell({ previewActive, enterDemo }: {
   const switchHeading = useRef<HTMLHeadingElement>(null)
   const returnFocus = useRef(false)
   const welcome = switching || !library.linked
+  const previousGate = useRef({ welcome, switching })
   const recovery = !!library.diskMessage || library.dirty || !!library.candidate || phase === 'blocked' || phase === 'damaged'
   const status = phase === 'stale' ? 'File disconnected' : phase === 'saving' ? 'Saving…' : phase === 'reading' ? 'Reading…' :
     library.dirty ? 'Unsaved changes' : phase === 'blocked' ? 'Storage unavailable' : phase === 'damaged' ? 'Copy unavailable' : library.fileStatus
@@ -96,17 +99,27 @@ function LiveShell({ previewActive, enterDemo }: {
   }, [theme])
   useEffect(() => { if (!previewActive) document.title = welcome ? 'Filmerra' : view.name + ' · Filmerra' }, [view, welcome, previewActive])
   useEffect(() => {
-    if (previewActive || !fileMenu || syncOpen || editor) return
+    if (previewActive || !fileMenu || syncBusy || syncOpen || editor) return
     function outside(event: PointerEvent) {
       if (event.target instanceof Node && !fileArea.current?.contains(event.target)) library.dismissFiles()
     }
     function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape') { library.dismissFiles(); fileTrigger.current?.focus() }
+      if (event.key === 'Escape' && event.target instanceof Node && fileArea.current?.contains(event.target)) { library.dismissFiles(); fileTrigger.current?.focus() }
+    }
+    function focusOutside(event: FocusEvent) {
+      if (event.target instanceof Node && !fileArea.current?.contains(event.target)) library.dismissFiles()
     }
     document.addEventListener('pointerdown', outside)
+    document.addEventListener('focusin', focusOutside)
     document.addEventListener('keydown', escape)
-    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape) }
-  }, [fileMenu, library, syncOpen, editor, previewActive])
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('focusin', focusOutside); document.removeEventListener('keydown', escape) }
+  }, [fileMenu, library, syncBusy, syncOpen, editor, previewActive])
+
+  useLayoutEffect(() => {
+    const previous = previousGate.current
+    previousGate.current = {welcome, switching}
+    if (previous.welcome && !welcome && !previous.switching && !previewActive) heading.current?.focus({preventScroll:true})
+  }, [welcome, switching, previewActive])
 
   useLayoutEffect(() => {
     if (switching) switchHeading.current?.focus()
@@ -134,6 +147,11 @@ function LiveShell({ previewActive, enterDemo }: {
   function resumeLibrary() {
     setSwitching(false)
     window.scrollTo(0, 0)
+  }
+
+  function selectView(name: ViewName) {
+    if (name !== view.name) setViewAnnouncement(name + ' page')
+    navigate(name)
   }
 
   function openLibrary() {
@@ -182,17 +200,13 @@ function LiveShell({ previewActive, enterDemo }: {
   if (previewActive) return null
 
   return <>
-    <header className="app-header">
-      <div className={welcome ? "wrap welcome-header" : "wrap shell-grid"}>
-        <BrandLockup/>
-        {!welcome && <MainNavigation view={view.name} navigate={navigate}/>}
-        <div className="header-utilities">
+    <ShellHeader navigation={welcome ? undefined : {view: view.name, navigate: selectView}}>
         {!welcome && <div className="relative" ref={fileArea}>
-          <button ref={fileTrigger} aria-label="Files" aria-describedby="file-status-text" className="file-status" disabled={library.busy || library.dirty || !!library.candidate}
+          <button ref={fileTrigger} aria-label={'Files: ' + status} aria-controls="file-actions-panel" className="file-status" disabled={library.busy || library.dirty || !!library.candidate}
             onClick={() => { setSettingsOpen(false); library.toggleFiles() }} aria-expanded={!!fileMenu}>
-            <span className="file-dot" data-tone={statusTone} aria-hidden/><span id="file-status-text" aria-live="polite">{status}</span><ChevronDown className="text-ink-muted shrink-0" size={16} strokeWidth={1.75} aria-hidden/>
+            <span className="file-dot" data-tone={statusTone} aria-hidden/><span id="file-status-text">{status}</span><ChevronDown className="text-ink-muted shrink-0" size={16} strokeWidth={1.75} aria-hidden/>
           </button>
-          {fileMenu && <div className="header-menu file-menu"><FileMenu library={library} onSync={openSync} onSwitch={startSwitch} syncPending={syncBusy || pendingSyncActivity > 0}/></div>}
+          <div id="file-actions-panel" className="header-menu file-menu" hidden={!fileMenu}>{fileMenu && <FileMenu library={library} onSync={openSync} onSwitch={startSwitch} syncPending={syncBusy || pendingSyncActivity > 0}/>}</div>
         </div>}
         <SettingsMenu theme={theme} open={settingsOpen} setOpen={open => {
           if (open) library.dismissFiles()
@@ -202,14 +216,14 @@ function LiveShell({ previewActive, enterDemo }: {
           disabled={!library.canEdit}
           onClick={() => library.setEditor('new')}><Plus size={16} strokeWidth={1.75} aria-hidden/>
           <span className="add-label">Add title</span></button>}
-        </div>
-      </div>
-    </header>
+    </ShellHeader>
+    <p role="status" aria-atomic="true" className="sr-only">{welcome ? '' : 'File status: ' + status}</p>
+    <p role="status" aria-atomic="true" className="sr-only">{welcome ? '' : viewAnnouncement}</p>
     {!saved && welcome && <p role="status" className="wrap">Theme changed for this page only. Browser storage is unavailable.</p>}
-    {welcome ? <ConnectionGate library={library} switching={switching} onResume={resumeLibrary} headingRef={switchHeading} onTryDemo={handleDemo} demoBlocked={demoBlocked} demoError={demoError}/> : <main className="wrap app-content">
+    {welcome ? <ConnectionGate library={library} switching={switching} onResume={resumeLibrary} headingRef={switchHeading} onTryDemo={handleDemo} demoBlocked={demoBlocked} demoError={demoError}/> : <main id="main-content" tabIndex={-1} className="wrap app-content">
       {!saved && <p role="status">Theme changed for this page only. Browser storage is unavailable.</p>}
       <div className="page-heading">
-        <h1 ref={heading} tabIndex={-1} aria-live="polite">{view.name}</h1>
+        <h1 ref={heading} tabIndex={-1}>{view.name}</h1>
         {library.sample && <p className="sample-label">Example library · synthetic records</p>}
       </div>
       {library.canEdit && receipt && receipt.doc === doc && <p role="status">
@@ -223,6 +237,7 @@ function LiveShell({ previewActive, enterDemo }: {
     </main>}
     {editor && doc && <TitleEditor doc={doc} title={editor === 'new' ? undefined : editor}
       saving={library.busy} saveNotice={library.diskMessage || library.message} savingDisabled={!library.canEdit}
+      restoreFocus={() => heading.current?.focus()}
       onClose={() => library.setEditor(null)} onSave={library.change} onDelete={library.change}/>}
     {syncBusy && !syncOpen && <p className="wrap" role="status">Preparing AI Sync…</p>}
     {syncError && !syncOpen && <p className="wrap" role="alert">{syncError}</p>}

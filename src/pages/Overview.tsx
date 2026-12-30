@@ -53,26 +53,21 @@ export function Overview({ library, onOpenLibrary }: { library: LibraryViewState
         {stats.active.map(title => {
           const season = title.type === 'Series' ? title.seasonProgress.at(-1) : undefined
           const action = title.type === 'Movie' ? 'Mark watched' : 'Log episode'
+          const meta = season
+            ? 'Season ' + season.seasonNumber + ' · ' + season.episodesWatched +
+              (season.episodeCount !== null ? ' of ' + season.episodeCount : '') + ' ' +
+              ((season.episodeCount ?? season.episodesWatched) === 1 ? 'episode' : 'episodes') + ' watched'
+            : title.type === 'Series' ? 'No episodes logged' : 'Movie' + (title.releaseYear !== null ? ' · ' + title.releaseYear : '')
           const canLog = title.type === 'Movie' || episodeOptions(title).length > 0
           return <li key={title.id} className="continue-card">
             <div className="min-w-0">
-              {library.setEditor ? <button aria-label={'Edit ' + title.title} aria-describedby={"continue-meta-" + title.id} className="continue-title"
+              {library.setEditor ? <button aria-label={'Edit ' + title.title + ' ' + meta} className="continue-title"
                 disabled={disabled} onClick={() => library.setEditor?.(title)}>
-                <span className="continue-name">{title.title}</span>
-                <span id={"continue-meta-" + title.id} className="continue-meta">
-                  {season ? <>Season {season.seasonNumber} · {season.episodesWatched}
-                    {season.episodeCount !== null && ' of ' + season.episodeCount}{' '}
-                    {(season.episodeCount ?? season.episodesWatched) === 1 ? 'episode' : 'episodes'} watched</> :
-                    title.type === 'Series' ? 'No episodes logged' : <>Movie{title.releaseYear !== null && ' · ' + title.releaseYear}</>}
-                </span>
+                <span className="continue-name">{title.title}</span>{' '}
+                <span className="continue-meta">{meta}</span>
               </button> : <div className="continue-title record-readonly">
-                <span className="continue-name">{title.title}</span>
-                <span className="continue-meta">
-                  {season ? <>Season {season.seasonNumber} · {season.episodesWatched}
-                    {season.episodeCount !== null && ' of ' + season.episodeCount}{' '}
-                    {(season.episodeCount ?? season.episodesWatched) === 1 ? 'episode' : 'episodes'} watched</> :
-                    title.type === 'Series' ? 'No episodes logged' : <>Movie{title.releaseYear !== null && ' · ' + title.releaseYear}</>}
-                </span>
+                <span className="continue-name">{title.title}</span>{' '}
+                <span className="continue-meta">{meta}</span>
               </div>}
               {season?.episodeCount != null && <meter className="episode-meter" aria-label="Season progress"
                 min={0} max={season.episodeCount} value={season.episodesWatched}/>}

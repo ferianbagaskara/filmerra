@@ -100,3 +100,29 @@ Before any approved move:
 4. After the owner confirms data and recovery on the destination, decide separately when to retire the old path. Keep the old backup and exact raw recovery until that decision.
 
 No DNS, domain, redirect or storage migration is performed by this maturity pass.
+
+## Accessibility and onboarding regression
+
+The required `verify:a11y` gate opens the actual production base path and
+covers both light/dark themes at desktop 1440×900 and narrow 320×480 CSS viewports, a real Chromium 20px
+browser default font preference, keyboard skip and navigation, clipped focus inside short modal scroll bodies, native file
+and appearance disclosures and ordinary Tab departure without focus theft, recovery-first action order, focus after opening/creating/cancelling, Library
+controls, progress/editor/confirmation and AI Sync modal keyboard loops,
+visible validation/error associations, approval diff descriptions, recovery
+and unsupported-browser guidance. It reads actual synthetic temporary JSON
+files and asserts that review/cancellation does not mutate them; fresh
+creation writes an empty verified document. The existing cross-device,
+file-only, large-library and prior-build gates remain required.
+
+An optional separately obtained external axe-core 4.14.1 audit, invoked by
+the pinned `AXE_CORE_PATH` listed in [CI.md](CI.md), checks the same production
+screens. It reports violations and incomplete checks without disabling rules.
+Dynamic modal focus/hidden-background relationships and contrast under
+overlapping surfaces need manual assessment even if the automated check has
+no violations; the actual keyboard loops and measured visible controls
+provide separate evidence, not screen-reader certification. These test
+viewports and font settings are reflow evidence, not a physical device,
+actual browser UI 200/400% zoom or assistive-technology audit. Exercise native
+picker, screen reader, browser zoom and device touch using synthetic data before
+a release; record results and any unresolved issue. No automatic sync,
+writable browser-copy fallback, storage/schema or AI approval change.

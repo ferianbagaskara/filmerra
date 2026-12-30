@@ -1,4 +1,5 @@
-/* global window, indexedDB, navigator, IDBObjectStore, DOMException, document */
+import { buttonName } from './accessible-name.mjs'
+/* global window, indexedDB, navigator, IDBObjectStore, DOMException, document, Node */
 import assert from 'node:assert/strict'
 import { log } from 'node:console'
 import { readFile, mkdir } from 'node:fs/promises'
@@ -16,11 +17,62 @@ const server=await preview({preview:{host:'127.0.0.1',port:0}})
 const base=server.resolvedUrls.local[0]
 const browser=await chromium.launch({executablePath:env.CHROMIUM_PATH,headless:true})
 const errors=[]
-const b=(p,name)=>p.getByRole('button',{name,exact:true})
+const b=(p,name)=>p.getByRole('button',{name:buttonName(name),exact:true})
 const ready=p=>p.getByRole('heading',{name:'Your movie and series library'}).waitFor()
 const saved=p=>p.getByText('Saved to file',{exact:true}).waitFor()
 const visibleActions=async p=>{
   for(const name of ['Open existing file','Create new file','Try demo'])assert(await b(p,name).isVisible(),`${name} is discoverable`)
+}
+// Recovery comes first, but both new-file entry actions must still fit at
+// the existing 320×640 target. Reserve one text gutter at that narrow size
+// so a one-line font metric difference cannot put Create below the fold.
+async function entryFits(p,label,margin=0){
+ await visibleActions(p)
+ await p.evaluate(()=>window.scrollTo(0,0))
+ await p.evaluate(()=>new Promise(resolve=>window.requestAnimationFrame(()=>window.requestAnimationFrame(resolve))))
+ const {width,height}=p.viewportSize()
+ assert.equal(await p.evaluate(()=>window.scrollY),0,label+' measured at top of page')
+ const boxes={}
+ for(const name of ['Open existing file','Create new file']){
+  const box=await b(p,name).boundingBox();boxes[name]=box
+  assert(box&&box.y>=0&&box.y+box.height<=height-margin,
+    `${label} ${name} visible before scrolling with ${margin}px reserve (box ${JSON.stringify(box)}, viewport ${width}×${height})`)
+  if(width<=390)assert(box.height>=44,label+' preserves 44px touch target')
+ }
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth))
+ assert(await p.getByRole('heading',{name:'Recovery copy available'}).evaluate(e=>!!(e.compareDocumentPosition(document.querySelector('.file-entry-actions'))&Node.DOCUMENT_POSITION_FOLLOWING)),label+' recovery precedes fresh actions')
+ for(const name of ['Download recovery JSON','Save recovery to new file']){
+  const box=await b(p,name).boundingBox()
+  assert(box&&box.y>=0&&box.y+box.height<=boxes['Open existing file'].y,label+' '+name+' remains before Open')
+  if(width<=390)assert(box.height>=44,label+' recovery touch target')
+ }
+ return boxes
+}
+async function checkFontLoading(p,theme){
+ await p.setViewportSize({width:320,height:640})
+ if(await p.locator('html').getAttribute('data-theme')!==theme)await switchTheme(p,theme)
+ // Defer the actual bundled local font requests until after measuring the
+ // fallback layout. This exercises the real font-display/loading path
+ // without mutating product CSS or intentionally creating network failures.
+ let release,requests=0
+ const fontGate=new Promise(resolve=>{release=resolve})
+ const fonts=/\.woff2(?:\?.*)?$/
+ const holdFont=async route=>{requests++;await fontGate;await route.continue()}
+ await p.route(fonts,holdFont)
+ let fallback
+ try{
+  await p.reload({waitUntil:'domcontentloaded'});await ready(p)
+  await p.waitForFunction(()=>document.fonts.status==='loading'&&!document.fonts.check('14px "Plus Jakarta Sans Variable"','Create new file'))
+  assert(requests>0,'real bundled font request is pending')
+  fallback=await entryFits(p,`320/${theme} font pending`,16)
+ }finally{
+  release()
+  await p.evaluate(async()=>{await document.fonts.ready})
+  await p.unroute(fonts,holdFont)
+ }
+ assert(await p.evaluate(()=>document.fonts.check('14px "Plus Jakarta Sans Variable"','Create new file')&&[...document.fonts].some(f=>f.family.replaceAll('"','')==='Plus Jakarta Sans Variable'&&f.status==='loaded')),'real local font has loaded')
+ const settled=await entryFits(p,`320/${theme} font settled`,16)
+ log(`PASS: 320/${theme} recovery entry fits while bundled font pending and settled (Create bottom ${fallback['Create new file'].y+fallback['Create new file'].height}px → ${settled['Create new file'].y+settled['Create new file'].height}px, 640px viewport)`)
 }
 const db=(p,k,value,write=false)=>p.evaluate(async ({k,value,write})=>{
   const d=await new Promise((res,rej)=>{const r=indexedDB.open('filmmi',1);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})
@@ -132,10 +184,12 @@ try{
   const ticket=await db(p,key);assert.ok(ticket);await p.reload();await ready(p)
   const prior=await snapshot(p);assert.deepEqual(prior,{active:legacy,previous:oldPrevious,ticket})
   await visibleActions(p);assert(await b(p,'Save recovery to new file').isVisible())
+  for(const theme of ['light','dark'])await checkFontLoading(p,theme)
+  assert.deepEqual(await snapshot(p),prior)
   for(const width of [1440,768,390,320])for(const theme of ['light','dark']){
     await p.setViewportSize({width,height:640});if(await p.locator('html').getAttribute('data-theme')!==theme)await switchTheme(p,theme)
-    await visibleActions(p);await p.evaluate(()=>window.scrollTo(0,0))
-    const createBox=await b(p,'Create new file').boundingBox();assert(createBox.y>=0&&createBox.y+createBox.height<=640,`${width}/${theme} Create visible before scrolling`)
+    await p.evaluate(async()=>{await document.fonts.ready})
+    await entryFits(p,`${width}/${theme}`,width===320?16:0)
     await p.screenshot({path:`.local/welcome-create-${width}-${theme}.png`})
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth))
     await createConfirm(p);assert(await b(p,'Create empty file').isEnabled());assert(await b(p,'Download recovery JSON').isEnabled());assert(await p.getByText(/Your recovery may contain changes not saved/).isVisible())

@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 import { installFilePicker, selectFile, reconnect } from './native-file.mjs'
 import { switchTheme } from './theme.mjs'
 import assert from 'node:assert/strict'
@@ -22,7 +23,7 @@ const profile = await chromium.launchPersistentContext('', { executablePath: env
 profile.setDefaultTimeout(8000)
 await installFilePicker(profile)
 const page = await profile.newPage()
-const button = name => page.getByRole('button', { name, exact: true })
+const button = name => page.getByRole('button', { name:buttonName(name), exact: true })
 const wordmark = name => page.locator('header').getByText(name, { exact: true })
 
 async function exportLibrary(legacy = false) {

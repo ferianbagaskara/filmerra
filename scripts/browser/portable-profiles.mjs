@@ -1,3 +1,4 @@
+import { buttonName } from './accessible-name.mjs'
 /* global window, indexedDB */
 import assert from 'node:assert/strict'
 import { log } from 'node:console'
@@ -19,7 +20,7 @@ const disk=await syntheticDisk();await disk.put('shared.json',original)
 const browser=await browserType.launch(launchOptions)
 const server=await preview({preview:{host:'127.0.0.1',port:0}})
 const base=server.resolvedUrls.local[0],errors=[]
-const b=(p,n)=>p.getByRole('button',{name:n,exact:true})
+const b=(p,n)=>p.getByRole('button',{name:buttonName(n),exact:true})
 const db=(p,key)=>p.evaluate(key=>new Promise((resolve,reject)=>{
   const req=indexedDB.open('filmmi',1);req.onerror=()=>reject(req.error);req.onsuccess=()=>{
     const conn=req.result,tx=conn.transaction('documents','readonly'),get=tx.objectStore('documents').get(key)
@@ -30,7 +31,7 @@ const snapshot=async p=>({active:await db(p,'active'),previous:await db(p,'previ
 const download=async(p,name)=>{const wait=p.waitForEvent('download');await b(p,name).click();return readFile(await(await wait).path(),'utf8')}
 const saved=p=>p.getByText('Saved to file',{exact:true}).waitFor()
 const open=async p=>{await b(p,'Open existing file').click();await b(p,'Open library').click();await saved(p)}
-const nav=(p,name)=>p.getByRole('navigation',{name:'Main'}).getByRole('button',{name,exact:true}).click()
+const nav=(p,name)=>p.getByRole('navigation',{name:'Main'}).getByRole('button',{name:buttonName(name),exact:true}).click()
 const menu=async p=>{if(await b(p,'Files').getAttribute('aria-expanded')!=='true')await b(p,'Files').click()}
 const ai=async p=>{await menu(p);await b(p,'AI Sync (Prompt & Merge)').click();await p.getByRole('dialog',{name:'AI Sync'}).waitFor()}
 const exportAI=async p=>JSON.parse(await download(p,'Download enrichment JSON'))
