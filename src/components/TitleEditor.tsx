@@ -1,3 +1,4 @@
+import { NativeSelect } from './NativeSelect'
 import * as Dialog from '@radix-ui/react-dialog'
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
@@ -414,24 +415,24 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose, saveNotice,
                 value={draft.title} onChange={(event) => change('title', event.target.value)} />}
             </Field>
             <Field name="type" label="Media type" error={errors.type}>
-              {(bindings) => <select {...bindings} value={draft.type} required
+              {(bindings) => <NativeSelect {...bindings} value={draft.type} required
                 onChange={(event) => selectMediaType(event.target.value as Title['type'])}>
                 <option>Movie</option>
                 <option>Series</option>
-              </select>}
+              </NativeSelect>}
             </Field>
             <Field name="watchStatus" label="Watch status" error={errors.watchStatus}>
-              {(bindings) => <select {...bindings} value={draft.watchStatus}
+              {(bindings) => <NativeSelect {...bindings} value={draft.watchStatus}
                 onChange={(event) => change('watchStatus', event.target.value as Title['watchStatus'])}>
                 {statuses.map((status) => <option key={status}>{status}</option>)}
-              </select>}
+              </NativeSelect>}
             </Field>
             <Field name="myRating" label="Personal rating" error={errors.myRating} help="Your enjoyment rating: S is best, D is lowest.">
-              {(bindings) => <select {...bindings} value={draft.myRating}
+              {(bindings) => <NativeSelect {...bindings} value={draft.myRating}
                 onChange={(event) => change('myRating', event.target.value as Draft['myRating'])}>
                 <option value="">Unrated</option>
                 {tiers.map((tier) => <option key={tier} value={tier}>{tier} — {ratingLabels[tier]}</option>)}
-              </select>}
+              </NativeSelect>}
             </Field>
             {draft.type === 'Series' && <section className="editor-seasons editor-wide" aria-label="Season progress">
               <div className="editor-season-header">
@@ -474,11 +475,11 @@ export function TitleEditor({ doc, title, onSave, onDelete, onClose, saveNotice,
               open={tagsOpen} setOpen={setTagsOpen}>
               <p className="editor-help editor-wide">Fill these yourself or use AI Sync later. AI suggests only blank fields; review and approve before saving.</p>
             <Field name="watchPriority" label="Watch priority" error={errors.watchPriority} help="P1 is highest, P5 is optional. Priority is what you want to watch, not your personal rating.">
-              {(bindings) => <select {...bindings} value={draft.watchPriority}
+              {(bindings) => <NativeSelect {...bindings} value={draft.watchPriority}
                 onChange={(event) => change('watchPriority', event.target.value as Draft['watchPriority'])}>
                 <option value="">Unassigned</option>
                 {priorities.map((tier) => <option key={tier} value={tier}>{tier} — {priorityLabels[tier]}</option>)}
-              </select>}
+              </NativeSelect>}
             </Field>
             {([
               { name: 'category', label: 'Category', vocabulary: vocabularySuggestions.categories },

@@ -13,7 +13,39 @@ Cross-profile shared-file access in the new test is a **sequential materialized-
 
 Portable backups retain the full library. Original imported raw bytes (including supported v1 whitespace and archived values) are retained on unchanged reconnect; a deliberate edit can use canonical compact journal JSON and pretty-printed disk JSON. Compare parsed data, identity and revision rather than expecting generated backups to use the same whitespace after mutation. Pending AI export metadata is **browser-profile local**. Reopen the unchanged file in the same profile to resume a pending export; on a different device/profile, start a fresh export. The test verifies that a different-profile response is rejected even when the transferred file contains the same dataset/revision, and that fresh approved blank-only enrichment saves correctly.
 
-The existing design gate exercises 320/390/768/1024/1440 (and intermediary) CSS widths in both light and dark themes, actual navigation/header/control geometry, keyboard/focus, dialogs, long content/bottom-dock clearance and no horizontal page overflow. Inline-library tests cover full option labels/arrow and Edit-cell fit across 20 viewport/theme combinations; welcome tests cover supported/unsupported creation and recovery at eight theme/viewport combinations. The additional welcome-layout contract checks real 320×480 and larger viewports, both themes, a 20px Chromium default font (including the rem breakpoint), coarse-pointer desktop targets, exact action/frame/typography geometry, natural scroll, focus and synthetic file open/create/recovery/switch; it also covers damaged/previous/blocked and unsupported states. The default upgrade test swaps two real asset graphs from one source tree. For an actual previous file-only production release use `FILMERRA_PREVIOUS_DIST=/absolute/path/to/prior/dist node scripts/upgrade.mjs` after building the current app; older historical fixture options remain in [DEVELOPMENT.md](DEVELOPMENT.md). Do not equate the same-source marker graph with a different historical source release.
+The existing design gate exercises 320/390/768/1024/1440 (and intermediary) CSS widths in both light and dark themes, actual navigation/header/control geometry, keyboard/focus, dialogs, long content/bottom-dock clearance and no horizontal page overflow. Inline-library tests cover full option labels/arrow and Edit-cell fit across 20 viewport/theme combinations; welcome tests cover supported/unsupported creation and recovery at eight theme/viewport combinations. The additional welcome-layout contract checks real 320×480 and larger viewports, both themes, a 20px Chromium default font (including the rem breakpoint), coarse-pointer desktop targets, exact action/frame/typography geometry, natural scroll, focus and synthetic file open/create/recovery/switch; it also covers damaged/previous/blocked and unsupported states. The default upgrade test swaps two real asset graphs from one source tree. For an actual previous file-only production release use `FILMERRA_PREVIOUS_DIST=/absolute/path/to/prior/dist node scripts/browser/upgrade.mjs` after building the current app; older historical fixture options remain in [DEVELOPMENT.md](DEVELOPMENT.md). Do not equate the same-source marker graph with a different historical source release.
+
+## Cross-engine release-candidate checks
+
+After building, run the optional gate for each lockfile-matched engine in addition to the required Chromium CI. Install the official Playwright browser binaries and normal host dependencies; no production library or runtime service is added.
+
+```sh
+npx --no-install playwright-core install --with-deps chromium firefox webkit
+npm run build
+FILMERRA_ENGINE=chromium npm run check:engine
+FILMERRA_ENGINE=firefox npm run check:engine
+FILMERRA_ENGINE=webkit npm run check:engine
+```
+
+On PowerShell, set `$env:FILMERRA_ENGINE = 'firefox'` (or another engine) before `npm run check:engine`. `CHROMIUM_PATH`, `FIREFOX_PATH` and `WEBKIT_PATH` can select exact installed executables; omit them for the lockfile browsers. Run from repository root. Missing runtimes or an engine failure must be reported, not silently counted as a pass. Normal `verify:ci` remains the full required Chromium gate; this optional command does not require two extra engine downloads for each PR.
+
+- `scripts/browser/cross-engine.mjs` observes actual native picker availability before installing any test adapter. Unsupported engines must keep Open/Create disabled with explanation, support exact retained recovery downloads, and offer a read-only demo. It verifies both themes and normal/short widths at 320, 390, 768, 959, 960, 1024, 1200, 1280 and 1440px. The second stage uses a test-only picker backed by actual temporary JSON to test the linked UI, meaningful borders and native select text/arrow fit, menus, editor/progress dialogs, keyboard focus, bottom-dock clearance, reload and unchanged file bytes. This does **not** establish native writable file-picker support on an unsupported engine.
+- The existing `portable-profiles.mjs` and `resumable-enrichment.mjs` journeys run through the selected engine, preserving exact synthetic file saves and raw recovery semantics, separate-profile transfer and stale-save refusal after new bytes materialize, same-profile browser restart and AI export identity/regeneration/approval guards. The damaged candidate-confirmation regression in the required Chromium gate verifies original raw download availability after permission, external-file and journal failures, and valid recovery after a post-replacement verification failure.
+- Strict console, page, CSP and unexpected outbound request assertions are not weakened. Playwright's WebKit screenshot utility itself was isolated to cause an inline stylesheet CSP violation even with caret masking disabled; ordinary app actions did not. Automated screenshots are therefore omitted only for WebKit in this gate while all actual geometry, keyboard, native capability and app CSP checks remain. Diagnostic visual captures are separate from verification; there is no change to the app CSP.
+
+### Observed maturity candidate evidence · 30 December 2026
+
+Pinned Node 22.24.0/npm 10.9.9 and Playwright 1.66.1 on the Linux cloud test host; actual production build at `/filmerra/`, prior public-main baseline `3bb45ce98fcc4845d5ba670c4e251a179d7914a5`. All three optional engine gates passed on the maturity candidate:
+
+| Actual headless engine | Native open/save picker APIs | Responsive and keyboard checks | Synthetic shared-file and AI restart |
+| --- | --- | --- | --- |
+| Chromium 161.0.8219.4 | Both available; no native dialog invoked | 36 configurations pass | Pass |
+| Firefox 162.0.1 | Neither available; disabled write actions, recovery/demo pass | 36 configurations pass | Pass |
+| WebKit 27.2 | Neither available; disabled write actions, recovery/demo pass | 36 configurations pass | Pass |
+
+All 108 configurations retained the Erra frame, visible full fixed status/sort/rating/priority option labels, real native interaction, editor/footer reachability, focus and final-row clearance. Long custom tag values remain fully described by visible active-filter summaries. WebKit's extra gray native select bevel was reproduced and removed without relaxing CSP or replacing the actual native `<select>`. Chromium/Firefox automated screenshots and separate WebKit diagnostic captures were visually reviewed. The required Chromium regression also reproduced and corrected the damaged-recovery candidate confirmation failure before/after journal replacement. All evidence is synthetic; no personal library, native OS picker UI or physical device/provider interaction was used.
+
+On real supported desktop browsers, verify the native picker and permission dialogs manually before claiming those OS/device combinations. Playwright Firefox and WebKit are browser engine coverage on a Linux test host, not a promise that physical Firefox, Safari, iOS or another OS exposes writable file pickers. Record exact engine version/capability, QA commit and limitations; never reinterpret synthetic picker success as supported native editing.
 
 ## Baseline performance (informational)
 
@@ -55,3 +87,16 @@ Use a disposable synthetic file. Keep both original and backup until the full ro
 5. Before a release, repeat on desktop/tablet and narrow mobile CSS widths (320, 390, 768, 1024, 1440), light/dark, welcome/open/create/switch, modal/cancel/discard, Library status/rating and filters, AI and error/recovery states. Check current file/revision, no clipped controls or hidden focus, and no unexpected network requests. If checking a real prior public version, preserve its exact build and exact recovery, not just a different build marker.
 
 Record device/browser version, file/storage method, exact tested release commit, pass/fail/not-run and any blocker. Keep physical-device, file-picker, cloud-sync, Safari/Firefox and assistive-technology evidence separate from local Chromium and hosted CI results. See [RELEASE.md](RELEASE.md) before an owner-approved release.
+
+## Future origin separation (owner-controlled, not implemented)
+
+The Erra apps currently share the `https://ferianbagaskara.github.io` origin under separate paths. Namespaced IndexedDB/localStorage keys reduce accidental collisions but are not a security boundary against another same-origin script. Distinct per-app HTTPS hostnames would provide separate browser origins. Do not change DNS, Pages custom domains, base paths or redirects until the owner approves and the new HTTPS endpoints are verified.
+
+Before any approved move:
+
+1. Reconnect the latest real JSON on the old origin and confirm **Saved to file** and actual readback. Download a separate full backup, plus the exact current/previous recovery or unreadable original if different. Record dataset ID, revision and a SHA-256 hash of each actual saved/backup file where possible; keep each version separately and close all editing sessions. Do not assume the file and recovery bytes match merely because one is newer.
+2. Keep the old origin available until every needed recovery is downloaded. A redirect alone cannot transfer browser storage and could strand recovery. Never delete all origin storage, caches or journal keys to force a migration.
+3. On the verified new HTTPS origin, explicitly open the intended latest JSON, compare dataset ID, revision, counts and known fields, then verify a deliberate synthetic save/reopen. Reopen your real file only after checking the backups. No programmatic cross-origin journal transfer or automatic file connection; select theme again and regenerate any pending AI Sync export from the unchanged file on the new origin. Do not reuse an old profile's AI ticket/response.
+4. After the owner confirms data and recovery on the destination, decide separately when to retire the old path. Keep the old backup and exact raw recovery until that decision.
+
+No DNS, domain, redirect or storage migration is performed by this maturity pass.

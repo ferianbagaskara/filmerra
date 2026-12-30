@@ -1,3 +1,4 @@
+import { NativeSelect } from './NativeSelect'
 import { useState, type FormEvent } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { episodeOptions, logEpisode, markWatched } from '../domain/overview'
@@ -41,12 +42,12 @@ export function ProgressDialog({ title, disabled, onSave, onClose, restoreFocus 
           <div className="editor-body">
             {series && <div className="editor-field editor-wide">
               <label htmlFor="progress-episode">Episode watched</label>
-              <select id="progress-episode" disabled={saving} required value={season} onChange={event => setSeason(event.target.value)}>
+              <NativeSelect id="progress-episode" disabled={saving} required value={season} onChange={event => setSeason(event.target.value)}>
                 {options.length > 1 && <option value="">Choose an episode</option>}
                 {options.map(option => <option key={option.season} value={option.season}>
                   Season {option.season}, episode {option.episode}
                 </option>)}
-              </select>
+              </NativeSelect>
             </div>}
             {!series && <p className="text-ink-muted editor-wide">This will mark the movie as Completed.</p>}
           </div>

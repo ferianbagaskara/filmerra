@@ -2,8 +2,7 @@
 import assert from 'node:assert/strict'
 import { log } from 'node:console'
 import { readFile } from 'node:fs/promises'
-import { env } from 'node:process'
-import { chromium } from 'playwright-core'
+import { browserType, engineName, launchOptions } from './engine.mjs'
 import { preview } from 'vite'
 import { syntheticDisk } from './synthetic-disk.mjs'
 
@@ -17,7 +16,7 @@ series.notes='Synthetic viewing notes · 日本語, café, newline\nKeep exactly
 movie.category.push('Experimental Cinema');fixture.vocabularies.categories.push('Experimental Cinema')
 const original=JSON.stringify(fixture,null,2)+' \n'
 const disk=await syntheticDisk();await disk.put('shared.json',original)
-const browser=await chromium.launch({executablePath:env.CHROMIUM_PATH})
+const browser=await browserType.launch(launchOptions)
 const server=await preview({preview:{host:'127.0.0.1',port:0}})
 const base=server.resolvedUrls.local[0],errors=[]
 const b=(p,n)=>p.getByRole('button',{name:n,exact:true})
@@ -124,5 +123,5 @@ try{
  assert.equal(await u.locator('.inline-title-select,.record-edit').count(),0);assert.equal(await b(u,'Add title').count(),0)
  assert.equal(await disk.read('transferred.json'),copied);assert.deepEqual(errors,[])
  await unsupported.close();await c.close();await bctx.close();await a.close()
- log('PASS: independent profiles with actual shared synthetic file bytes; stale and same-revision raw edits refused without overwrite, exact rescue/reconnect, profile-local AI export identity and fresh approved fill, actual downloaded backup transfer/edit/reload, unsupported browser read-only.')
+ log(engineName+': '+browser.version()+' — PASS: independent profiles with actual shared synthetic file bytes; stale and same-revision raw edits refused without overwrite, exact rescue/reconnect, profile-local AI export identity and fresh approved fill, actual downloaded backup transfer/edit/reload, unsupported browser read-only.')
 }finally{await browser.close();await server.httpServer.close();await disk.dispose()}
