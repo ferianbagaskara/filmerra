@@ -60,7 +60,7 @@ while developing, then run the complete gate before asking to merge.
 
 `npm run check:ux-daily` checks compact filter geometry and full native option
 text, result/active summary and reset, sort focus during both resize directions,
-20px browser-default-font reflow, direct Watchlist add/start/resume and Library
+20px browser-default-font reflow, true pending/settled bundled-font compact geometry with full status visibility and no text clipping, direct Watchlist add/start/resume and Library
 progress workflows, shared verified file writes and failure handling against
 actual temporary synthetic JSON files. It also complements, not replaces,
 the existing keyboard, file, legacy migration and AI gates.

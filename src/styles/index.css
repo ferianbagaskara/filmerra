@@ -267,7 +267,16 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
 @media (width < 32rem) {
   .catalog-bar .catalog-choice { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 6px; padding-block: 0; white-space: nowrap }
   .catalog-bar .catalog-check { grid-column: 1 / -1 }
-  #catalog-sort { flex: 1 1 100% }
+  /* Reserve a column for the disclosure, letting count/sort copy wrap inside
+     the other column rather than sending the whole button to a new row when
+     fallback-font or platform glyph metrics change by just a few pixels. */
+  .catalog-count { display: grid; grid-template-columns: minmax(0,1fr) fit-content(70%); align-items: center }
+  .catalog-count-copy { min-width: 0; margin-inline-end: 0; overflow-wrap: anywhere }
+  .catalog-count .catalog-more { justify-self: end; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere }
+  .catalog-count .catalog-more > span { min-width: 0 }
+  .catalog-count .catalog-clear { justify-self: end }
+  .catalog-count:has(.catalog-clear) .catalog-more { grid-column: 1 / -1 }
+  #catalog-sort { grid-column: 1 / -1 }
   #catalog-sort[data-expanded=false]:not(:focus-within) { display: none }
   .catalog-count:has(#catalog-sort[data-expanded=true],#catalog-sort:focus-within) .catalog-sort-summary { display: none }
   .catalog-more-wide { display: none }

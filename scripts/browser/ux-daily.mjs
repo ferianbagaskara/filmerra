@@ -21,7 +21,7 @@ const focus=(p,l)=>l.and(p.locator(':focus')).waitFor()
 const nav=(p,name)=>b(p.getByRole('navigation',{name:'Main'}),name).click()
 const region=(p,name)=>p.getByRole('region',{name,exact:true})
 const raw=data=>JSON.stringify(data)
-async function open(data,file,width,height,theme,font=16) {
+async function open(data,file,width,height,theme,font=16,holdFonts=false) {
   await disk.put(file,raw(data))
   const ctx=await browser.newContext({viewport:{width,height},colorScheme:theme,serviceWorkers:'block'})
   await disk.install(ctx,file)
@@ -32,11 +32,22 @@ async function open(data,file,width,height,theme,font=16) {
     const cdp=await ctx.newCDPSession(p)
     await cdp.send('Page.setFontSizes',{fontSizes:{standard:font,fixed:16}})
   }
-  await p.goto(base)
+  // Hold actual bundled font requests to exercise the production font-swap
+  // path; never change the CSS/fallback face or weaken the layout gate.
+  const fonts=/\.woff2(?:\?.*)?$/
+  let releaseFontGate=()=>{}, requests=0
+  const gate=new Promise(resolve=>{releaseFontGate=resolve})
+  const holdFont=async route=>{requests++;await gate;await route.continue()}
+  if(holdFonts)await p.route(fonts,holdFont)
+  await p.goto(base,{waitUntil:holdFonts?'domcontentloaded':'load'})
   await b(p,'Open existing file').click();await b(p,'Open library').click();await saved(p)
-  await p.evaluate(()=>document.fonts.ready)
+  if(!holdFonts)await p.evaluate(()=>document.fonts.ready)
   assert.equal(await p.locator('html').evaluate(e=>getComputedStyle(e).fontSize),font+'px')
-  return {p,ctx}
+  return {p,ctx,fontRequests:()=>requests,releaseFonts:async()=>{
+    releaseFontGate()
+    await p.evaluate(()=>document.fonts.ready)
+    await p.unroute(fonts,holdFont)
+  }}
 }
 const noOverflow=p=>p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth&&document.body.scrollWidth<=window.innerWidth)
 async function fits(p,loc,minimum) {
@@ -55,12 +66,58 @@ async function fits(p,loc,minimum) {
     assert(s.usable>=s.longest+1,s.label+' options must fit without clipping: '+JSON.stringify(s))
   }
 }
+async function compactGeometry(p,label){
+  await p.evaluate(()=>window.scrollTo(0,0))
+  const layout=await p.evaluate(()=>{
+    const rect=selector=>{
+      const e=document.querySelector(selector),r=e.getBoundingClientRect()
+      return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom,clientWidth:e.clientWidth,scrollWidth:e.scrollWidth}
+    }
+    return {fontState:document.fonts.status,
+      card:rect('.catalog-controls'),count:rect('.catalog-count'),copy:rect('.catalog-count-copy'),
+      button:rect('.catalog-more'),row:rect('.records tbody tr'),status:rect('.records tbody tr select[data-field="watchStatus"]'),
+      rating:rect('.records tbody tr select[data-field="myRating"]'),dock:rect('nav')}
+  })
+  // Emit meaningful geometry before any assertion, including on hosted CI.
+  log('Compact catalog '+label+': '+JSON.stringify(layout))
+  assert(layout.card.h<300,label+': default search/filter card must remain at least 120px shorter than the original 422px')
+  assert(layout.status.bottom<=layout.dock.y+1,label+': first status fully visible above dock')
+  assert(layout.status.y<layout.rating.y&&layout.rating.y<(await p.locator('.records tbody tr').first().locator('.cell-label').filter({hasText:'Category'}).boundingBox()).y,label+': mobile status and rating ahead of secondary tags')
+  assert(layout.button.h>=44&&layout.button.w>=44,label+': filter disclosure retains touch target')
+  assert(layout.copy.right<=layout.button.x+1&&layout.copy.y<layout.button.bottom&&layout.button.y<layout.copy.bottom,label+': result summary and disclosure share one non-overlapping row')
+  assert(layout.copy.scrollWidth<=layout.copy.clientWidth+1&&layout.button.scrollWidth<=layout.button.clientWidth+1,label+': count/sort and filter button text do not clip')
+  assert(layout.button.bottom<=layout.card.bottom&&layout.copy.bottom<=layout.card.bottom,label+': summary and disclosure remain inside card')
+  assert(await noOverflow(p),label+': no horizontal overflow')
+  await p.getByText('2 titles',{exact:true}).waitFor()
+  await p.getByText('Sort: Title A–Z',{exact:true}).waitFor()
+  return layout
+}
 try {
   await mkdir('.local/ux-daily',{recursive:true})
+  // Actual font swap can change intrinsic widths by a few CSS pixels. The
+  // hosted failure reproduced with pending bundled fonts on 320px: the
+  // former max-content flex row wrapped the entire filter button to a new line.
+  for(const width of [320,390])for(const theme of ['light','dark']){
+    const height=width===320?640:844,file='daily-font-'+width+'-'+theme+'.json'
+    const {p,ctx,fontRequests,releaseFonts}=await open(fixture,file,width,height,theme,16,true)
+    try{
+      await nav(p,'Library');await b(p,'Edit '+series.title).waitFor()
+      await p.waitForFunction(()=>document.fonts.status==='loading'&&!document.fonts.check('14px "Plus Jakarta Sans Variable"','Sort: Title A–Z'))
+      assert(fontRequests()>0,'real bundled font request is pending')
+      await compactGeometry(p,width+'/'+theme+'/font pending')
+      await fits(p,p.locator('.catalog-choice select:visible,.inline-title-select'),44)
+    }finally{await releaseFonts()}
+    assert(await p.evaluate(()=>document.fonts.check('14px "Plus Jakarta Sans Variable"','Sort: Title A–Z')&&[...document.fonts].some(f=>f.family.replaceAll('"','')==='Plus Jakarta Sans Variable'&&f.status==='loaded')),'real local font has loaded')
+    await compactGeometry(p,width+'/'+theme+'/font settled')
+    await fits(p,p.locator('.catalog-choice select:visible,.inline-title-select'),44)
+    assert.equal(await disk.read(file),raw(fixture));assert.equal(disk.writes(file),0)
+    await ctx.close()
+  }
   for(const [width,height,font] of [[320,640,16],[390,844,16],[1440,900,16],[320,480,20],[960,720,20]])for(const theme of ['light','dark']){
     const file='daily-'+width+'-'+font+'-'+theme+'.json'
     const {p,ctx}=await open(fixture,file,width,height,theme,font)
     await nav(p,'Library');await b(p,'Edit '+series.title).waitFor()
+    await p.evaluate(()=>document.fonts.ready)
     await p.evaluate(()=>window.scrollTo(0,0))
     const box=await p.locator('.catalog-controls').boundingBox()
     const row=p.locator('.records tbody tr').first()
@@ -71,11 +128,7 @@ try {
     assert.equal(await f(p,'Sort by').isVisible(),!hiddenSort)
     assert.deepEqual(await p.locator('.records thead th').allTextContents(),['Title','Status','Rating','Category','Watching experience','Actions'])
     assert(await noOverflow(p))
-    if(width<=390&&font===16){
-      assert(box.height<300,'default search/filter card must remain at least 120px shorter than the original 422px')
-      assert(firstStatus.y+firstStatus.height<=(await p.locator('nav').boundingBox()).y+1,'first status fully visible above dock')
-      assert(firstStatus.y<firstRating.y&&firstRating.y<(await row.locator('.cell-label').filter({hasText:'Category'}).boundingBox()).y,'mobile status and rating ahead of secondary tags')
-    }
+    if(width<=390&&font===16)await compactGeometry(p,width+'/'+theme+'/default')
     await fits(p,p.locator('.catalog-choice select:visible,.inline-title-select'),width<60*font?44:40)
     await p.screenshot({path:'.local/ux-daily/library-'+width+'-'+font+'-'+theme+'.png'})
     report.push({width,height,font,theme,filterHeight:box.height,firstRowY:first.y,firstStatusY:firstStatus.y,firstRatingY:firstRating.y,rowHeight:first.height})
@@ -214,6 +267,6 @@ try {
   }
   assert.deepEqual(errors,[])
   await writeFile('.local/ux-daily/layout.json',JSON.stringify(report,null,2))
-  log('PASS: '+report.length+' production Library responsive/default-font/theme states, full selected option fit, filter and keyboard focus, direct progress/add/start/resume exact file writes, quota failure, re-open, and file transfer guidance.')
+  log('PASS: '+report.length+' production Library responsive/default-font/theme states plus 8 real pending/settled font layouts, full selected option fit, filter and keyboard focus, direct progress/add/start/resume exact file writes, quota failure, re-open, and file transfer guidance.')
   for(const r of report)log(JSON.stringify(r))
 }finally{await browser.close();await server.close();await disk.dispose()}
