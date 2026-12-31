@@ -1,5 +1,5 @@
 import { NativeSelect } from './NativeSelect'
-import { useState, useMemo, useRef, type MouseEventHandler, type ReactNode } from 'react'
+import { useEffect, useState, useMemo, useRef, type MouseEventHandler, type ReactNode } from 'react'
 import { ChevronDown, ChevronUp, Search, SlidersHorizontal, Sparkles } from 'lucide-react'
 import { priorities, priorityLabels, statuses, tiers, type Title } from '../domain/document'
 import { defaults, needsEnrichment, tagOptions, type Filters } from '../domain/catalog'
@@ -28,6 +28,18 @@ function Choice({label, value, change, children}: {
 export function CatalogControls({titles, watchlist, filters, setFilters, count, onSync, syncDisabled}: Props) {
   const [expanded, setExpanded] = useState(false)
   const search = useRef<HTMLInputElement>(null)
+  const sortControl = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const compact = window.matchMedia('(width < 32rem)')
+    function preserveSortFocus() {
+      // The CSS focus-within guard keeps the focused native select visible
+      // during the breakpoint transition until the disclosure can expand.
+      if (compact.matches && sortControl.current?.contains(document.activeElement)) setExpanded(true)
+    }
+    compact.addEventListener('change', preserveSortFocus)
+    return () => compact.removeEventListener('change', preserveSortFocus)
+  }, [])
+
   const options = useMemo(() => ({
     category: tagOptions(titles, 'category'),
     experience: tagOptions(titles, 'watchingExperience'),
@@ -53,6 +65,7 @@ export function CatalogControls({titles, watchlist, filters, setFilters, count, 
   }
   const initial = defaults(watchlist)
   const changed = selected.length > 0 || filters.search !== "" || filters.sort !== initial.sort
+  const sortSummary = {title:'Title A–Z', added:'Recently added', updated:'Recently updated', rating:'Highest rating', priority:'Highest priority'}[filters.sort]
   return <div className="catalog-controls panel" role="search" aria-label="Find titles">
     <div className="catalog-bar">
       <label className="catalog-search">
@@ -73,20 +86,38 @@ export function CatalogControls({titles, watchlist, filters, setFilters, count, 
         <option value="">Any</option>
         {statuses.map(value => <option key={value}>{value}</option>)}
       </Choice>}
-      <Choice label="Sort by" value={filters.sort}
-        change={sort => update({sort:sort as Filters['sort']})}>
-        <option value="title">Title A–Z</option>
-        <option value="added">Recently added</option>
-        <option value="updated">Recently updated</option>
-        <option value="rating">Highest rating</option>
-        <option value="priority">Highest priority</option>
-      </Choice>
-      <button className="catalog-more" aria-label={advanced.length ? "More filters (" + advanced.length + ")" : "More filters"} aria-expanded={expanded}
-        aria-controls="extra-filters" onClick={() => setExpanded(!expanded)}>
-        <SlidersHorizontal size={16} aria-hidden/> More filters{advanced.length > 0 && ' (' + advanced.length + ')'}
+    </div>
+    <div className="catalog-count">
+      <div className="catalog-count-copy">
+        <span aria-live="polite" aria-atomic="true">{count} {count === 1 ? 'title' : 'titles'}</span>
+        <span className="catalog-sort-summary">Sort: {sortSummary}</span>
+      </div>
+      {changed && <button className="catalog-clear" onClick={() => {
+        setFilters(initial)
+        search.current?.focus()
+      }}>Clear filters</button>}
+      <button className="catalog-more" aria-expanded={expanded}
+        aria-controls="catalog-sort extra-filters" onClick={() => setExpanded(!expanded)}>
+        <SlidersHorizontal size={16} aria-hidden/>
+        <span><span className="catalog-more-wide">More filters</span><span className="catalog-more-narrow">Filters &amp; sort</span>
+          {advanced.length > 0 && ' (' + advanced.length + ')'}</span>
         {expanded ? <ChevronUp size={16} aria-hidden/> : <ChevronDown size={16} aria-hidden/>}
       </button>
+      <div ref={sortControl} id="catalog-sort" data-expanded={expanded}>
+        <Choice label="Sort by" value={filters.sort}
+          change={sort => update({sort:sort as Filters['sort']})}>
+          <option value="title">Title A–Z</option>
+          <option value="added">Recently added</option>
+          <option value="updated">Recently updated</option>
+          <option value="rating">Highest rating</option>
+          <option value="priority">Highest priority</option>
+        </Choice>
+      </div>
     </div>
+    {selected.length > 0 && <p className="catalog-active" aria-live="polite">
+      <strong>Active filters ({selected.length}):</strong>{' '}
+      {selected.map(label => <span className="catalog-chip" key={label}>{label}{' '}</span>)}
+    </p>}
     <div id="extra-filters" hidden={!expanded}>
       <div className="catalog-extra">
         {(['rating','priority'] as const).map(field =>
@@ -117,17 +148,6 @@ export function CatalogControls({titles, watchlist, filters, setFilters, count, 
           <Sparkles size={16} aria-hidden/> AI Sync
         </button>}
       </div>}
-    </div>
-    {selected.length > 0 && <p className="catalog-active" aria-live="polite"><strong>Active filters ({selected.length}):</strong> {selected.join(' · ')}</p>}
-    <div className="catalog-count">
-      <div>
-        <span aria-live="polite" aria-atomic="true">{count} {count === 1 ? 'title' : 'titles'}</span>
-        {!watchlist && options.missing > 0 && <p className="catalog-missing">{options.missing} {options.missing === 1 ? 'title has' : 'titles have'} missing priority or tags.</p>}
-      </div>
-      {changed && <button className="px-2 underline" onClick={() => {
-        setFilters(initial)
-        search.current?.focus()
-      }}>Clear filters</button>}
     </div>
   </div>
 }

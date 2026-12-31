@@ -33,7 +33,11 @@ try {
   await installFilePicker(profile)
   await page.goto(url)
   const click = name => page.getByRole('button',{name,exact:true}).click()
+  const savedLabel = fileOnlyBaseline ? 'Saved in browser' : previous && !inlineBaseline ? 'Local draft' : 'Saved to file'
   await click(previous && !inlineBaseline ? 'Create library' : 'Create new file')
+  // File creation is asynchronous; wait for its verified outcome before
+  // opening Settings, otherwise the welcome-to-app remount can close it.
+  await page.getByText(savedLabel,{exact:true}).waitFor()
   if (!previous) assert.equal(await page.locator('body').getAttribute('data-baseline'),'yes')
   await switchTheme(page, 'dark')
   await click('Add title')
@@ -42,7 +46,7 @@ try {
   await click('Edit Upgrade sample')
   await page.getByLabel('Title',{exact:true}).fill('Edited before upgrade')
   await click('Save title')
-  await page.getByText(fileOnlyBaseline ? 'Saved in browser' : previous && !inlineBaseline ? 'Local draft' : 'Saved to file',{exact:true}).waitFor()
+  await page.getByText(savedLabel,{exact:true}).waitFor()
   const rawCopy = () => page.evaluate(() => new Promise((resolve,reject)=>{
     const request=window.indexedDB.open('filmmi')
     request.onsuccess=()=>{

@@ -50,6 +50,11 @@ export function DemoPreview({ initialTheme, onExit }: {
     if (name !== view) setViewAnnouncement(name + ' page')
     navigate(name)
   }
+  function openWatchlist() {
+    navigate('Watchlist')
+    requestAnimationFrame(() => heading.current?.focus({preventScroll:true}))
+  }
+
   function openLibrary() {
     navigate('Library')
     requestAnimationFrame(() => heading.current?.focus({preventScroll:true}))
@@ -72,7 +77,7 @@ export function DemoPreview({ initialTheme, onExit }: {
       <div className="page-heading"><h1 ref={heading} tabIndex={-1}>{view}</h1></div>
       {view === 'Library' || view === 'Watchlist' ? <Library key={view} library={library}
         watchlist={view === 'Watchlist'} onOpenLibrary={openLibrary}/> :
-        view === 'Overview' ? <Overview library={library} onOpenLibrary={openLibrary}/> :
+        view === 'Overview' ? <Overview library={library} onOpenLibrary={openLibrary} onOpenWatchlist={openWatchlist}/> :
         <Insights titles={doc.titles} onOpenLibrary={openLibrary}/>}
     </main>
   </div>

@@ -6,12 +6,12 @@ import { ProgressDialog } from '../components/ProgressDialog'
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 
-export function Overview({ library, onOpenLibrary }: { library: LibraryViewState; onOpenLibrary: () => void }) {
+export function Overview({ library, onOpenLibrary, onOpenWatchlist }: { library: LibraryViewState; onOpenLibrary: () => void; onOpenWatchlist: () => void }) {
   const [progress, setProgress] = useState<Title | null>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const continueHeading = useRef<HTMLHeadingElement>(null)
   const { doc, phase, candidate } = library
-  const disabled = library.canEdit === false || phase !== 'ready' || !!candidate
+  const disabled = library.canEdit === false || phase !== 'ready' || !!candidate || !!library.editor || !!library.busy || !!library.dirty
 
   if (!doc && phase !== 'ready') return null
   if (!doc?.titles.length) return <section className="panel text-center py-16">
@@ -23,6 +23,7 @@ export function Overview({ library, onOpenLibrary }: { library: LibraryViewState
   </section>
 
   const stats = summarize(doc.titles)
+  const hasHeld = doc.titles.some(title => title.watchStatus === 'On Hold')
   const metrics = [
     ['Total titles', stats.total],
     ['Completed', stats.completed],
@@ -49,7 +50,13 @@ export function Overview({ library, onOpenLibrary }: { library: LibraryViewState
 
     <section className="panel" aria-labelledby="continue-heading">
       <h2 id="continue-heading" ref={continueHeading} tabIndex={-1} className="section-heading"><span className="semantic-dot" data-status="Watching" aria-hidden/>Continue watching</h2>
-      {stats.active.length === 0 ? <div><p>Nothing in progress. Mark a title as Watching from Library to track it here.</p><button className="editor-secondary mt-3" onClick={onOpenLibrary}>View library</button></div> : <ul className="continue-list">
+      {stats.active.length === 0 ? <div>
+        <p>{stats.watchlist > 0 ? 'Nothing in progress. Start a title from your Watchlist.' :
+          hasHeld ? 'Nothing in progress. Open Watchlist and include on-hold titles to resume one.' :
+          'Nothing in progress. Mark an existing title as Watching in Library.'}</p>
+        {stats.watchlist > 0 || hasHeld ? <button className="editor-secondary mt-3" onClick={onOpenWatchlist}>View watchlist</button> :
+          <button className="editor-secondary mt-3" onClick={onOpenLibrary}>View library</button>}
+      </div> : <ul className="continue-list">
         {stats.active.map(title => {
           const season = title.type === 'Series' ? title.seasonProgress.at(-1) : undefined
           const action = title.type === 'Movie' ? 'Mark watched' : 'Log episode'
@@ -113,7 +120,8 @@ export function Overview({ library, onOpenLibrary }: { library: LibraryViewState
       </section>
     </div>
 
-    {progress && library.change && <ProgressDialog title={progress} disabled={disabled} onSave={library.change}
+    {progress && library.change && <ProgressDialog title={progress} currentTitle={library.doc?.titles.find(t => t.id === progress.id)}
+      disabled={disabled} saveNotice={library.diskMessage || library.message} onSave={library.change}
       onClose={() => setProgress(null)} restoreFocus={() => {
         if (trigger.current?.isConnected && !trigger.current.disabled) trigger.current.focus()
         else continueHeading.current?.focus()

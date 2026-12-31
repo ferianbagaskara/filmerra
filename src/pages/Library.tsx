@@ -3,6 +3,8 @@ import { statuses, tiers, type Title } from '../domain/document'
 import { ChevronDown, Pencil, Plus } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type MouseEventHandler } from 'react'
 import { defaults, inWatchlist, inlineTitleChange, selectTitles, type InlineTitleField } from '../domain/catalog'
+import { episodeOptions } from '../domain/overview'
+import { ProgressDialog } from '../components/ProgressDialog'
 import { CatalogControls } from '../components/CatalogControls'
 import { StatusPill, TierBadge, Tags } from '../components/TitleBadges'
 
@@ -22,6 +24,8 @@ export function Library({library:l, watchlist=false, onSync, onOpenLibrary}: {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState(false)
+  const [progress, setProgress] = useState<Title | null>(null)
+  const progressTrigger = useRef<HTMLButtonElement>(null)
   const [failed, setFailed] = useState<{id: string; field: InlineTitleField; value: string; source: LibraryViewState['doc']} | null>(null)
   const saving = useRef(false)
   const latest = useRef(l)
@@ -41,8 +45,9 @@ export function Library({library:l, watchlist=false, onSync, onOpenLibrary}: {
   if (!records) return null
   const disabled = l.canEdit !== true || l.phase !== 'ready' || !!l.candidate || !!l.editor || !!l.busy || !!l.dirty || pending
   if (!records.length) return <section className="panel text-center py-16">
-    <h2>No titles yet</h2>
-    <p>Start with any movie or series you want to track. You only need its title and media type.</p>
+    <h2>{watchlist ? 'Your watchlist is empty' : 'No titles yet'}</h2>
+    <p>{watchlist ? 'Add a movie or series you want to watch. New titles start as Not Started.' :
+      'Start with any movie or series you want to track. You only need its title and media type.'}</p>
     {l.setEditor && <button className="primary mt-5 gap-2" disabled={disabled} onClick={() => l.setEditor?.('new')}>
       <Plus size={16} aria-hidden/>Add your first title
     </button>}
@@ -86,7 +91,9 @@ export function Library({library:l, watchlist=false, onSync, onOpenLibrary}: {
   function value(title: Title, field: InlineTitleField) {
     return disabled && failed?.id === title.id && failed.field === field ? failed.value : title[field] ?? ''
   }
-  const labels = ['Title','Category','Watching experience','Status',watchlist ? 'Priority' : 'Rating', ...(l.setEditor ? ['Actions'] : [])]
+  const labels = ['Title','Status',watchlist ? 'Priority' : 'Rating','Category','Watching experience', ...(l.setEditor ? ['Actions'] : [])]
+  const eligible = !watchlist || records.some(t => inWatchlist(t, filters.includeHeld))
+  const held = watchlist && !filters.includeHeld && records.some(t => t.watchStatus === 'On Hold')
   return <>
     <CatalogControls titles={records} watchlist={watchlist} filters={filters}
       setFilters={setFilters} count={titles.length} onSync={onSync} syncDisabled={disabled}/>
@@ -95,12 +102,18 @@ export function Library({library:l, watchlist=false, onSync, onOpenLibrary}: {
     <div ref={results} tabIndex={-1} role="region" className="catalog-results"
       aria-label={watchlist ? 'Watchlist results' : 'Library results'}>
     {!titles.length ? <section className="panel text-center py-16">
-      <h2>{watchlist && !records.some(t => inWatchlist(t, filters.includeHeld))
-        ? 'Your watchlist is empty' : 'No matching titles'}</h2>
-      {watchlist && !records.some(t => inWatchlist(t, filters.includeHeld))
-        ? <><p>{filters.includeHeld ? 'Add titles or change a title’s status in Library.' :
-          'Select Include On Hold to see paused titles too.'}</p>
-          <button type="button" className="editor-secondary mt-4" onClick={onOpenLibrary}>View library</button></>
+      <h2>{!eligible ? 'Your watchlist is empty' : 'No matching titles'}</h2>
+      {!eligible
+        ? <><p>{held ? 'You have on-hold titles. Show them to resume watching.' :
+          'Add something you want to watch, or mark an existing title Not Started in Library.'}</p>
+          <div className="empty-actions">
+            {held ? <button className="primary" onClick={() => {
+              setFilters({...filters, includeHeld:true})
+              results.current?.focus()
+            }}>Show on-hold titles</button> : l.setEditor && <button className="primary" disabled={disabled}
+              onClick={() => l.setEditor?.('new')}>Add title to watchlist</button>}
+            <button type="button" className="editor-secondary" onClick={onOpenLibrary}>View library</button>
+          </div></>
         : <><p>Adjust your search or filters to find a title.</p>
           <button className="editor-secondary mt-4" onClick={() => {
             setFilters(defaults(watchlist))
@@ -115,9 +128,7 @@ export function Library({library:l, watchlist=false, onSync, onOpenLibrary}: {
           <span className="record-title-name">{t.title}</span>
           <small id={'title-details-' + t.id}>{summary(t)}</small>
         </div></th>
-        <td><span className="cell-label" aria-hidden>Category</span><Tags tags={t.category}/></td>
-        <td><span className="cell-label" aria-hidden>Watching experience</span><Tags tags={t.watchingExperience}/></td>
-        <td><span className="cell-label" aria-hidden>Status</span><div className="row-status">
+        <td><span className="cell-label cell-label-primary" aria-hidden>Status</span><div className="row-status">
           {!watchlist && l.change ? <div className="inline-title-choice"><select className="inline-title-select" value={value(t, 'watchStatus')}
             aria-label={'Status for ' + t.title} disabled={disabled}
             data-title-id={t.id} data-field="watchStatus"
@@ -130,7 +141,7 @@ export function Library({library:l, watchlist=false, onSync, onOpenLibrary}: {
             {t.watchStatus === 'On Hold' ? 'Resume' : 'Start watching'}
           </button>}
         </div></td>
-        <td><span className="cell-label" aria-hidden>{watchlist ? 'Priority' : 'Rating'}</span>
+        <td><span className="cell-label cell-label-primary" aria-hidden>{watchlist ? 'Priority' : 'Rating'}</span>
           <div>{watchlist ? <TierBadge tier={t.watchPriority} priority/> : l.change ?
             <div className="inline-title-choice"><select className="inline-title-select" value={value(t, 'myRating')}
               aria-label={'Rating for ' + t.title} disabled={disabled}
@@ -140,12 +151,28 @@ export function Library({library:l, watchlist=false, onSync, onOpenLibrary}: {
               {tiers.map(rating => <option key={rating} value={rating}>{rating}</option>)}
             </select><ChevronDown aria-hidden className="inline-title-arrow" size={14}/></div> : <TierBadge tier={t.myRating}/>}</div>
         </td>
-        {l.setEditor && <td className="record-actions"><button className="record-edit" type="button"
-          disabled={disabled} aria-label={'Edit ' + t.title} aria-describedby={'title-details-' + t.id}
-          onClick={() => l.setEditor?.(t)}><Pencil size={16} aria-hidden/>Edit</button></td>}
+        <td><span className="cell-label" aria-hidden>Category</span><Tags tags={t.category}/></td>
+        <td><span className="cell-label" aria-hidden>Watching experience</span><Tags tags={t.watchingExperience}/></td>
+        {l.setEditor && <td className="record-actions"><div className="record-actions-content">
+          {!watchlist && l.change && t.watchStatus === 'Watching' &&
+            (t.type === 'Movie' || episodeOptions(t).length > 0) && <button className="record-progress start-title"
+              disabled={disabled} aria-label={(t.type === 'Movie' ? 'Mark watched · ' : 'Log episode · ') + t.title}
+              onClick={event => { progressTrigger.current = event.currentTarget; setProgress(t) }}>
+              {t.type === 'Movie' ? 'Mark watched' : 'Log episode'}
+            </button>}
+          <button className="record-edit" type="button"
+            disabled={disabled} aria-label={'Edit ' + t.title} aria-describedby={'title-details-' + t.id}
+            onClick={() => l.setEditor?.(t)}><Pencil size={16} aria-hidden/>Edit</button>
+        </div></td>}
       </tr>)}</tbody>
     </table>
   </div>}
   </div>
+  {progress && l.change && <ProgressDialog title={progress} currentTitle={l.doc?.titles.find(t => t.id === progress.id)}
+      disabled={disabled} saveNotice={l.diskMessage || l.message} onSave={l.change}
+    onClose={() => setProgress(null)} restoreFocus={() => {
+      if (progressTrigger.current?.isConnected && !progressTrigger.current.disabled) progressTrigger.current.focus()
+      else results.current?.focus()
+    }}/>}
   </>
 }

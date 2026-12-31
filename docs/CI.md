@@ -49,10 +49,21 @@ builds a deliberately different baseline under `.local`, not another deployment.
 | --- | --- |
 | Finerra | Typecheck; quality/security/CSP/anti-slop lint; unit tests; build; all `verify:browser` suites (original, UX, file-only) |
 | Gimerra | Typecheck; ESLint; unit tests; JSON fixture; anti-slop; build; all `test:browser` suites (original, AI resume, UX, file-only, inline Library) |
-| Filmerra | Offline `check:release` and `check:erra`; original `verify` (typecheck, ESLint, unit, JSON fixtures, anti-slop, build), then all 21 `check:shell` scripts including migration/upgrade, file safety, inline editing, border/welcome create and alignment, independent profiles and large-library correctness; native production accessibility `verify:a11y` |
+| Filmerra | Offline `check:release` and `check:erra`; original `verify` (typecheck, ESLint, unit, JSON fixtures, anti-slop, build), then all 21 `check:shell` scripts including migration/upgrade, file safety, inline editing, border/welcome create and alignment, independent profiles and large-library correctness; native production accessibility `verify:a11y`; production clarity regression `check:ux-clarity`; responsive daily workflow `check:ux-daily` |
 
 No existing test or safety assertion is removed. Run narrower existing commands
 while developing, then run the complete gate before asking to merge.
+
+### UX clarity verification
+
+`npm run check:ux-clarity` runs against the built production app. It checks complete, partial, unknown and untracked episode denominators at 320, 390, 960 and 1440px in both themes, visible coverage before the chart, 14px task guidance, optional AI sharing/review/error copy and exact unchanged temporary JSON files. It complements, not replaces, the existing welcome, keyboard, storage and AI safety gates.
+
+`npm run check:ux-daily` checks compact filter geometry and full native option
+text, result/active summary and reset, sort focus during both resize directions,
+20px browser-default-font reflow, direct Watchlist add/start/resume and Library
+progress workflows, shared verified file writes and failure handling against
+actual temporary synthetic JSON files. It also complements, not replaces,
+the existing keyboard, file, legacy migration and AI gates.
 
 ### Accessibility verification
 

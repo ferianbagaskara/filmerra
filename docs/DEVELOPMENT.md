@@ -28,7 +28,7 @@ The primary views are selected by accessible navigation buttons, not URL fragmen
 
 The static startup fallback runs independently of React and offers a user-initiated retry if the app or its assets fail to load. Preserve the fallback and the React error boundary. Recovery must preserve IndexedDB data and must never clear origin-wide storage, caches, or service workers.
 
-If a save fails or another tab changes the library, export unsaved edits from the affected tab before explicitly reopening the file. If the browser copy is unreadable, use **Download original** before replacing it. **Recover previous copy** previews the most recently replaced recovery bytes for download only; it never activates a browser editing session.
+If a save fails or another tab changes the library, export unsaved edits from the affected tab before explicitly reopening the file. If the browser copy is unreadable, use **Download original** before replacing it. **Check for previous copy** previews the most recently replaced recovery bytes for download only; it never activates a browser editing session.
 
 See the [product requirements](../PRD.md), [design system](../DESIGN.md), and [progress ledger](PROGRESS.md).
 
@@ -38,6 +38,7 @@ See the [product requirements](../PRD.md), [design system](../DESIGN.md), and [p
 
 Run `scripts/browser/resumable-enrichment.mjs` against the production build to cover dialog close/reopen, page refresh, a real browser restart with the same persistent profile, cross-tab regeneration between review/apply, unchanged data after rejection, fresh approval and ticket consumption. Metadata unit tests cover bounded/corrupt records, full-content divergence at the same revision, concurrent first open and storage failure. The ticket is a correlation/integrity guard, not encryption or a boundary against other same-origin scripts.
 
+- `npm run check:ux-daily` verifies the compact catalog, direct viewing actions, responsive sort focus, and exact file mutation or safe failure against synthetic JSON. Included in `npm run verify:ci`.
 - `npm run check:ux` targets the read-only demo, editor/filter disclosure, exact pending AI ticket and unchanged data, historical raw safety and responsive behavior on the production bundle. Included in `npm run check:shell`.
 
 ## Performance and file-only upgrade verification

@@ -154,6 +154,11 @@ function LiveShell({ previewActive, enterDemo }: {
     navigate(name)
   }
 
+  function openWatchlist() {
+    navigate('Watchlist')
+    requestAnimationFrame(() => heading.current?.focus({preventScroll:true}))
+  }
+
   function openLibrary() {
     navigate('Library')
     // The empty-state action disappears after navigating. Return keyboard focus
@@ -232,7 +237,7 @@ function LiveShell({ previewActive, enterDemo }: {
       {recovery && <Files library={library}/>}
       {catalog ? <Library key={view.name + doc?.datasetId} library={library}
         watchlist={view.name === 'Watchlist'} onSync={openSync} onOpenLibrary={openLibrary}/> :
-      view.name === 'Overview' ? <Overview key={doc?.datasetId} library={library} onOpenLibrary={openLibrary}/> :
+      view.name === 'Overview' ? <Overview key={doc?.datasetId} library={library} onOpenLibrary={openLibrary} onOpenWatchlist={openWatchlist}/> :
       (doc || phase === 'ready') && <Insights titles={doc?.titles} onOpenLibrary={openLibrary}/>}
     </main>}
     {editor && doc && <TitleEditor doc={doc} title={editor === 'new' ? undefined : editor}

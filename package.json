@@ -21,7 +21,9 @@
     "check:erra": "node scripts/checks/check-erra-tokens.mjs",
     "check:release": "node scripts/checks/check-release.mjs",
     "benchmark:local": "npm run build && node scripts/browser/large-library.mjs --benchmark",
-    "verify:ci": "npm run check:release && npm run check:erra && npm run verify && npm run check:shell && npm run verify:a11y"
+    "verify:ci": "npm run check:release && npm run check:erra && npm run verify && npm run check:shell && npm run verify:a11y && npm run check:ux-clarity && npm run check:ux-daily",
+    "check:ux-clarity": "node scripts/browser/ux-clarity.mjs",
+    "check:ux-daily": "node scripts/browser/ux-daily.mjs"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",

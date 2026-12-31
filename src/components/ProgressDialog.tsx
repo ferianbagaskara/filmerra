@@ -5,9 +5,11 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { episodeOptions, logEpisode, markWatched } from '../domain/overview'
 import type { Title } from '../domain/document'
 
-export function ProgressDialog({ title, disabled, onSave, onClose, restoreFocus }: {
+export function ProgressDialog({ title, currentTitle, disabled, saveNotice, onSave, onClose, restoreFocus }: {
   title: Title
+  currentTitle: Title | undefined
   disabled: boolean
+  saveNotice?: string
   onSave: (title: Title) => Promise<boolean>
   onClose: () => void
   restoreFocus: () => void
@@ -17,14 +19,17 @@ export function ProgressDialog({ title, disabled, onSave, onClose, restoreFocus 
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const series = title.type === 'Series'
+  // A form represents the reviewed version, not a replacement for edits that
+  // might finish after its trigger was pressed. Never submit a stale snapshot.
+  const changed = currentTitle !== title && JSON.stringify(currentTitle) !== JSON.stringify(title)
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (disabled || saving) return
+    if (disabled || saving || changed) return
     setSaving(true)
     try {
       if (await onSave(series ? logEpisode(title, Number(season)) : markWatched(title))) onClose()
-      else setError('Progress was not saved to the file. Your selection is still here. Close this dialog to reconnect or recover the file before trying again.')
+      else setError('File save was not confirmed. Your selection is still here.')
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Could not save progress.')
     } finally { setSaving(false) }
@@ -49,11 +54,15 @@ export function ProgressDialog({ title, disabled, onSave, onClose, restoreFocus 
             </div>}
             {!series && <p className="text-ink-muted editor-wide">This will mark the movie as Completed.</p>}
           </div>
-          {error && <p role="alert" className="editor-error editor-action-error">{error}</p>}
+          {error && <p role="alert" className="editor-error editor-action-error">{error}{' '}
+            {saveNotice || 'Close this dialog and follow any file recovery instructions before trying again.'}</p>}
+          {changed && !saving && !error && <p role="alert" className="editor-error editor-action-error">
+            This title has changed. Close and reopen the progress dialog before saving.
+          </p>}
           <div className="editor-footer">
             <div className="editor-actions">
               <Dialog.Close className="editor-secondary" disabled={saving} type="button">Cancel</Dialog.Close>
-              <button className="primary" type="submit" disabled={disabled || saving || (series && !season)}>
+              <button className="primary" type="submit" disabled={disabled || saving || changed || (series && !season)}>
                 {series ? 'Save episode' : 'Confirm watched'}
               </button>
             </div>

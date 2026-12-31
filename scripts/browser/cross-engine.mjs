@@ -67,7 +67,7 @@ try{
  if(!supported){
   await p.evaluate(raw=>new Promise((resolve,reject)=>{const r=indexedDB.open('filmmi',1);r.onerror=()=>reject(r.error);r.onsuccess=()=>{const db=r.result,t=db.transaction('documents','readwrite'),s=t.objectStore('documents');s.put(raw,'active');s.put(raw+' ','previous');t.oncomplete=()=>{db.close();resolve()};t.onabort=()=>{db.close();reject(t.error)}}}),raw)
   await p.reload();await p.getByRole('heading',{name:'Recovery copy available'}).waitFor();assert(await b(p,'Open existing file').isDisabled());assert(await b(p,'Create new file').isDisabled());assert.equal(await b(p,'Save recovery to new file').count(),0)
-  assert.equal(await download(p,'Download recovery JSON'),raw);await b(p,'Recover previous copy').click();assert.equal(await download(p,'Download previous recovery JSON'),raw+' ');await b(p,'Cancel').click();assert.deepEqual(await stored(p),[raw,raw+' ']);await shot(p,'native-recovery-320-dark',true)
+  assert.equal(await download(p,'Download recovery JSON'),raw);await b(p,'Check for previous copy').click();assert.equal(await download(p,'Download previous recovery JSON'),raw+' ');await b(p,'Cancel').click();assert.deepEqual(await stored(p),[raw,raw+' ']);await shot(p,'native-recovery-320-dark',true)
  }
  await b(p,'Try demo').click();await p.getByRole('heading',{name:'Read-only demo'}).waitFor();await nav(p,'Library');assert.equal(await p.locator('.inline-title-select,.record-edit').count(),0);assert.equal(await b(p,'Add title').count(),0);await b(p,'Exit demo').click();await ready(p);if(!supported)assert.deepEqual(await stored(p),[raw,raw+' ']);await native.close()
 

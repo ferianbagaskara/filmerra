@@ -54,6 +54,7 @@ export function Insights({ titles, onOpenLibrary }: { titles: readonly Title[] |
       </section>
       <section className="panel" aria-labelledby="insights-media">
         <h2 id="insights-media">Media types</h2>
+        <p>{stats.total} {stats.total === 1 ? 'title' : 'titles'} in your library</p>
         <CountBars rows={[{ label: 'Movies', count: stats.movies }, { label: 'Series', count: stats.series }]}
           max={stats.total} />
       </section>
@@ -75,14 +76,15 @@ export function Insights({ titles, onOpenLibrary }: { titles: readonly Title[] |
       <section className="panel" aria-labelledby="insights-series">
         <h2 id="insights-series">Series progress</h2>
         {stats.seriesProgress.rate === null ? <p>No tracked seasons with a known episode count. Enter a season total when you know it.</p> : <>
-          <p><strong className="insight-rate">{percent.format(stats.seriesProgress.rate)}</strong> watched ·{' '}
-            {number.format(stats.seriesProgress.watchedEpisodes)} of {number.format(stats.seriesProgress.totalEpisodes)} known episodes</p>
+          <p className="series-progress-summary"><strong className="insight-rate">{percent.format(stats.seriesProgress.rate)}</strong> of known episodes watched</p>
+          <p className="series-progress-coverage"><strong>{stats.seriesProgress.knownSeasons} of {stats.seriesProgress.knownSeasons + stats.seriesProgress.unknownSeasons} tracked seasons have episode totals.</strong>{' '}
+            {stats.seriesProgress.unknownSeasons > 0 ? 'Partial coverage, not whole-series completion.' : 'This measures recorded episodes, not whole-series completion.'}</p>
+          <p>{number.format(stats.seriesProgress.watchedEpisodes)} of {number.format(stats.seriesProgress.totalEpisodes)} known episodes watched</p>
           <CountBars rows={[{label: 'Watched', count: stats.seriesProgress.watchedEpisodes},
             {label: 'Remaining', count: stats.seriesProgress.totalEpisodes - stats.seriesProgress.watchedEpisodes}]}
             max={stats.seriesProgress.totalEpisodes}/>
         </>}
-        <p>{stats.seriesProgress.knownSeasons} of {stats.seriesProgress.knownSeasons + stats.seriesProgress.unknownSeasons} tracked seasons have known episode counts.
-          Seasons without a known count are excluded from the episode total.</p>
+        <p>{stats.seriesProgress.rate === null && <>{stats.seriesProgress.knownSeasons} of {stats.seriesProgress.knownSeasons + stats.seriesProgress.unknownSeasons} tracked seasons have episode totals. </>}Seasons without a known count are excluded from the episode total.</p>
         <p>{stats.seriesProgress.trackedSeries} of {stats.series} series have season records.</p>
       </section>
     </div>

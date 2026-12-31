@@ -212,7 +212,7 @@ try{
   await p.reload();await ready(p);await put(p,'fresh.json','');await choose(p,'fresh.json');await createEmpty(p);await saved(p)
   const made=await bytes(p,'fresh.json');freshDocument(made,legacy);assert.deepEqual(await snapshot(p),{active:made,previous:legacy,ticket:null})
   assert.equal(await bytes(p,'original.json'),legacy);assert.equal(await bytes(p,'recovery-copy.json'),legacy)
-  await p.reload();await ready(p);await visibleActions(p);await b(p,'Recover previous copy').click();assert.equal(await download(p,'Download previous recovery JSON'),legacy);await b(p,'Cancel').click()
+  await p.reload();await ready(p);await visibleActions(p);await b(p,'Check for previous copy').click();assert.equal(await download(p,'Download previous recovery JSON'),legacy);await b(p,'Cancel').click()
   await choose(p,'fresh.json');await open(p);assert.equal(await db(p,'active'),made);assert.equal(await bytes(p,'fresh.json'),made)
   // The old actual file remains independently reopenable.
   await b(p,'Files').click();await b(p,'Close / Switch file').click();await choose(p,'original.json');await open(p)
