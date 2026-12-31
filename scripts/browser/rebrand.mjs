@@ -89,7 +89,7 @@ try {
     await page.goto(newUrl + '#library')
   }
   await wordmark('Filmerra').waitFor()
-  await page.getByRole('heading',{name:'Recovery copy available'}).waitFor()
+  await page.getByRole('heading',{name:/Your movie and series library|Keep your previous copy/}).waitFor()
   await selectFile(page,backup.buffer.toString('utf8'),backup.name);await button('Open library').click()
   await page.waitForURL(newUrl)
   await page.getByRole('button',{name:'Library',exact:true}).click()

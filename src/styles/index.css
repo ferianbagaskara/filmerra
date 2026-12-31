@@ -392,10 +392,10 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
 .gate-card .panel p, .gate-access-help { color: var(--erra-color-muted); font-size: var(--erra-typography-body-size); line-height: 1.5 }
 .gate-card .actions { display: grid; gap: 8px; margin-top: 16px }
 .gate-card .file-entry-actions { margin-top: 0 }
-.gate-card .actions button, .gate-card .gate-demo > button, .gate-card .file-controls > .editor-secondary { width: 100%; min-width: 0; padding: 8px 16px; gap: 8px; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; text-align: center }
+.gate-card .actions button, .gate-card .file-controls > .editor-secondary { width: 100%; min-width: 0; padding: 8px 16px; gap: 8px; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; text-align: center }
 .gate-card button svg { flex-shrink: 0; width: 16px; height: 16px }
-.gate-card .actions button:not(.primary), .gate-card .gate-demo > button, .gate-card .file-controls > .editor-secondary { background: var(--erra-color-elevated); font-weight: var(--erra-typography-weight-medium) }
-.gate-card .actions button:not(.primary):not(:disabled):hover, .gate-card .gate-demo > button:not(:disabled):hover { background: var(--erra-color-subtle) }
+.gate-card .actions button:not(.primary), .gate-card .file-controls > .editor-secondary { background: var(--erra-color-elevated); font-weight: var(--erra-typography-weight-medium) }
+.gate-card .actions button:not(.primary):not(:disabled):hover { background: var(--erra-color-subtle) }
 .gate-card .gate-link { justify-self: start; margin: 0; min-width: 0; gap: 6px; text-align: start }
 .gate-privacy { display: flex; align-items: start; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--erra-color-border); font-size: var(--erra-typography-body-size); line-height: 1.5; color: var(--erra-color-muted) }
 .gate-privacy svg { flex: none; width: 16px; height: 16px; margin-top: 1px }
@@ -429,7 +429,6 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
   .catalog-search input, .catalog-choice select { font-size: var(--erra-typography-mobile-input-size) }
 }
 
-.gate-demo { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--erra-color-border) }
 .gate-demo-help { margin-top: 8px; color: var(--erra-color-muted); font-size: var(--erra-typography-body-size); line-height: 1.5 }
 .gate-example { @apply mt-3 text-xs font-medium text-ink-muted }
 .demo-notice { @apply flex flex-wrap items-start justify-between gap-3; }

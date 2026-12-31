@@ -1,3 +1,4 @@
+import { acknowledgeLegacy } from './welcome-contract.mjs'
 import { buttonName } from './accessible-name.mjs'
 /* global document, window */
 import assert from 'node:assert/strict'
@@ -56,7 +57,7 @@ async function one(index){
   try{
     await measure('welcomeMs',async()=>{await page.goto(base);await page.getByRole('heading',{name:'Your movie and series library'}).waitFor()})
     await measure('openAndOverviewMs',async()=>{
-      await b(page,'Open existing file').click();await page.getByText(/1000 titles · Revision 0/).waitFor()
+      await acknowledgeLegacy(page);await b(page,'Open existing file').click();await page.getByText(/1000 titles · Revision 0/).waitFor()
       await b(page,'Open library').click();await page.getByText('Saved to file',{exact:true}).waitFor();await page.getByRole('region',{name:'Viewing summary'}).waitFor()
     })
     assert.equal(await page.locator('.metric-card').first().locator('dd').first().textContent(),'1000')

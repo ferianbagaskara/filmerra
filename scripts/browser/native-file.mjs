@@ -1,3 +1,4 @@
+import { acknowledgeLegacy } from './welcome-contract.mjs'
 /* global window, Blob */
 // Test-only native File System Access adapter. App UI still calls the production
 // picker, validates bytes/permission, stages writes and verifies exact readback.
@@ -40,6 +41,7 @@ export async function installFilePicker(target) {
 }
 export async function selectFile(page, raw, name) {
   await page.evaluate(({raw,name})=>window.__nativeDisk('select',{raw,name}),{raw:typeof raw==='string'?raw:[...raw],name})
+  await acknowledgeLegacy(page)
   await page.getByRole('button',{name:'Open existing file',exact:true}).click()
 }
 export async function selectFixture(page,path='example-filmerra-data.json') { await selectFile(page,await readFile(path,'utf8')) }
@@ -49,6 +51,7 @@ export async function openFixture(page,path='example-filmerra-data.json') {
   await page.getByText('Saved to file',{exact:true}).waitFor()
 }
 export async function reconnect(page) {
+  await acknowledgeLegacy(page)
   await page.getByRole('button',{name:'Open existing file',exact:true}).click()
   await page.getByRole('button',{name:'Open library',exact:true}).click()
   await page.getByText('Saved to file',{exact:true}).waitFor()

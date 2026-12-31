@@ -13,7 +13,7 @@ const browser = await chromium.launch({ executablePath: env.CHROMIUM_PATH })
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const url = server.resolvedUrls.local[0]
 try {
-  assert(url.endsWith('/filmerra/'))
+  assert(new URL(url).pathname === '/')
   await verifyRecovery(browser, url)
   await mkdir('.local', {recursive: true})
   const page = await browser.newPage({ colorScheme: 'light' })

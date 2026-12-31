@@ -73,6 +73,9 @@ function openDatabase(): Promise<IDBDatabase> {
 
 type Update = { raw: string, expected: string | null, backup: boolean, pendingExport?: string | null }
 const pendingExportKey = 'ai-sync:pending:v1'
+const verifiedFileKey = 'verified-file:v1'
+const preservedCopiesPrefix = 'preserved-original:v1:'
+const previousReceiptKey = 'previous-verified-file:v1'
 
 export class PendingExportError extends Error {
   constructor() {
@@ -84,6 +87,11 @@ export class PendingExportError extends Error {
 // Keep the comparison and both writes in one readwrite transaction across tabs.
 // Never parse the stored value on read: even broken JSON must remain exportable.
 async function access(key: 'active' | 'previous', update?: Update): Promise<string | null> {
+  const previousRaw = update?.backup ? await access('previous') : null
+  const [currentHash, previousHash] = update?.backup ? await Promise.all([
+    update.expected === null ? null : digest(update.expected),
+    previousRaw === null ? null : digest(previousRaw),
+  ]) : [null, null]
   const db = await openDatabase()
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
@@ -110,11 +118,38 @@ async function access(key: 'active' | 'previous', update?: Update): Promise<stri
           if (!update) return
           if (current !== update.expected) throw new ConflictError()
           const commit = () => {
-            // The export guard and library update share one cross-tab transaction.
-            clearTimeout(timer)
-            if (update.backup && current !== null) store.put(current, 'previous')
-            store.put(update.raw, 'active')
-            store.delete(pendingExportKey)
+            const finish = () => {
+              clearTimeout(timer)
+              store.put(update.raw, 'active')
+              store.delete(verifiedFileKey)
+              store.delete(pendingExportKey)
+            }
+            if (!update.backup || current === null) { finish(); return }
+            // Preserve only unverified originals. Clean verified A/B/C switches
+            // still use a rolling previous slot, not an unbounded private history.
+            const previous = store.get('previous')
+            previous.onsuccess = () => {
+              if ((previous.result ?? null) !== previousRaw) { failure = new ConflictError(); tx.abort(); return }
+              const receipts = store.get(verifiedFileKey)
+              receipts.onsuccess = () => {
+                const currentReceipt: unknown = receipts.result
+                const oldReceipt = store.get(previousReceiptKey)
+                oldReceipt.onsuccess = () => {
+                  try {
+                    if (previousRaw !== null && previousHash !== null && !receiptMatches(oldReceipt.result, previousHash)) {
+                      store.put(previousRaw, preservedCopiesPrefix + previousHash)
+                    }
+                    if (currentHash !== null && !receiptMatches(currentReceipt, currentHash)) {
+                      store.put(current, preservedCopiesPrefix + currentHash)
+                    }
+                    store.put(current, 'previous')
+                    if (receiptMatches(currentReceipt, currentHash)) store.put(currentReceipt, previousReceiptKey)
+                    else store.delete(previousReceiptKey)
+                    finish()
+                  } catch (error) { failure = error; tx.abort() }
+                }
+              }
+            }
           }
           if (update.pendingExport === undefined) commit()
           else {
@@ -230,4 +265,118 @@ export function readPendingExport(expectedActive: string | null) {
 
 export function writePendingExport(expectedActive: string | null, expected: string | null, next: string) {
   return pendingAccess(expectedActive, {expected, next})
+}
+
+
+// A receipt is not a file handle and never resumes editing. It binds the exact
+// journal bytes to the exact disk bytes that the file adapter already read back.
+// JSON formatting can differ, but every parsed field must match. It contains no
+// raw library, filename, prompt or title. A new journal write deletes it atomically.
+async function digest(raw: string): Promise<string> {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw))
+  return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('')
+}
+
+async function receiptAccess(expected: string, receipt?: string): Promise<string | null> {
+  const db = await openDatabase()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await new Promise<string | null>((resolve, reject) => {
+      const tx = db.transaction(storeName, receipt === undefined ? 'readonly' : 'readwrite')
+      const store = tx.objectStore(storeName)
+      let result: string | null = null
+      let failure: unknown
+      timer = setTimeout(() => { reject(new Error('File receipt verification timed out.')); try { tx.abort() } catch { /* already closed */ } }, timeoutMs)
+      tx.onabort = () => reject(failure ?? tx.error ?? new Error('File receipt unavailable.'))
+      tx.oncomplete = () => resolve(result)
+      const active = store.get('active')
+      active.onsuccess = () => {
+        if (active.result !== expected) { failure = new BrowserCopyError('changed'); tx.abort(); return }
+        const stored = store.get(verifiedFileKey)
+        stored.onsuccess = () => {
+          result = typeof stored.result === 'string' ? stored.result : null
+          if (receipt !== undefined) {
+            try { store.put(receipt, verifiedFileKey); result = receipt }
+            catch (error) { failure = error; tx.abort() }
+          }
+        }
+      }
+    })
+  } finally { clearTimeout(timer); db.close() }
+}
+
+function receiptMatches(raw: unknown, journal: string | null): boolean {
+  if (typeof raw !== 'string' || journal === null) return false
+  try {
+    const receipt = JSON.parse(raw) as Record<string, unknown> | null
+    return !!receipt && receipt.version === 1 && receipt.journal === journal &&
+      typeof receipt.disk === 'string' && /^[a-f0-9]{64}$/.test(receipt.disk)
+  } catch { return false }
+}
+
+export async function hasVerifiedFile(expected: string): Promise<boolean> {
+  try { return receiptMatches(await receiptAccess(expected), await digest(expected)) }
+  catch { return false }
+}
+
+// Call only after verifyLinked/writeVerified completed. Hash before opening the
+// transaction, then compare active bytes inside it: a delayed receipt cannot
+// accidentally bless a newer or competing journal, including same-revision edits.
+export async function recordVerifiedFile(expected: string, verifiedDisk: string): Promise<void> {
+  if (JSON.stringify(parseDocument(expected)) !== JSON.stringify(parseDocument(verifiedDisk))) throw new BrowserCopyError('changed')
+  const [journal, disk] = await Promise.all([digest(expected), digest(verifiedDisk)])
+  await receiptAccess(expected, JSON.stringify({version: 1, journal, disk}))
+}
+
+async function preservedCopies(count: true): Promise<number>
+async function preservedCopies(count: false): Promise<string[]>
+async function preservedCopies(count: boolean): Promise<number | string[]> {
+  const db = await openDatabase()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readonly')
+      const range = IDBKeyRange.bound(preservedCopiesPrefix, preservedCopiesPrefix + '\uffff')
+      const store = tx.objectStore(storeName)
+      const request = count ? store.count(range) : store.getAll(range)
+      let result: number | string[] = count ? 0 : []
+      timer = setTimeout(() => { reject(new Error('Preserved originals unavailable.')); try { tx.abort() } catch { /* already closed */ } }, timeoutMs)
+      tx.onabort = () => reject(tx.error ?? new Error('Preserved originals unavailable.'))
+      request.onsuccess = () => {
+        const value: unknown = request.result
+        if (count ? typeof value !== 'number' : !Array.isArray(value) || !value.every(raw => typeof raw === 'string')) { tx.abort(); return }
+        result = value as number | string[]
+      }
+      tx.oncomplete = () => resolve(result)
+    })
+  } finally { clearTimeout(timer); db.close() }
+}
+
+async function unverifiedPrevious(): Promise<string | null> {
+  const db = await openDatabase()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let previous: unknown, receipt: unknown
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readonly'), store = tx.objectStore(storeName)
+      timer = setTimeout(() => { reject(new Error('Previous original unavailable.')); try { tx.abort() } catch { /* already closed */ } }, timeoutMs)
+      const raw = store.get('previous'), saved = store.get(previousReceiptKey)
+      raw.onsuccess = () => { previous = raw.result }
+      saved.onsuccess = () => { receipt = saved.result }
+      tx.oncomplete = () => resolve()
+      tx.onabort = () => reject(tx.error ?? new Error('Previous original unavailable.'))
+    })
+  } finally { clearTimeout(timer); db.close() }
+  if (previous === undefined) return null
+  if (typeof previous !== 'string') throw new Error('Previous original has an unsupported format.')
+  return receiptMatches(receipt, await digest(previous)) ? null : previous
+}
+
+export async function readPreservedCopies() {
+  const [originals, previous] = await Promise.all([preservedCopies(false), unverifiedPrevious()])
+  return previous !== null && !originals.includes(previous) ? [...originals, previous] : originals
+}
+export async function countPreservedCopies() {
+  const [count, previous] = await Promise.all([preservedCopies(true), unverifiedPrevious()])
+  return count + (previous === null ? 0 : 1)
 }

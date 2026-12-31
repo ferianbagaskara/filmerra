@@ -24,8 +24,8 @@ Filmerra tracks your own viewing. It does not stream titles, require a cover ima
 
 - **One real JSON file.** Edits require a verified writable file. Filmerra checks the current file and emergency journal before a save, verifies the written result, and stops editing when a file changes externally or cannot be verified.
 - **Know your save status.** **Saved to file** means the save was verified. **Saving…** is still in progress. **Unsaved changes** or **File disconnected** means stop and follow the recovery instructions. A failed pre-save check keeps entered editor or progress details; a failed file write retains the attempted change for recovery without claiming success.
-- **Keep backups.** Use **Files → Download backup JSON**. Existing browser recovery is downloadable through **Download recovery JSON** (or **Download original** for unreadable bytes). **Check for previous copy** previews a read-only prior copy for download. Never clear browser data before checking your actual saved file and backups.
-- **Switch or create safely.** **Files → Close / Switch file** opens another library. **Resume current library** returns to a still-connected verified file without writing. If recovery exists, creating a new empty library requires explicit confirmation and keeps the previous exact raw recovery. **Save recovery to new file** and **Save as new file** copy the existing library, rather than starting empty. New-file actions refuse every nonempty target, including whitespace-only files.
+- **Keep backups.** Use **Files → Download backup JSON**. An unverified older browser copy opens a separate export-only safety screen: **Download recovery JSON** (or **Download original** for unreadable bytes), then **Back to file choices** and explicitly open the exported file. Downloading alone is not a verified file save. Preserved older originals are also available through **Settings → Download preserved originals** when present; that archive contains original JSON strings and is not a library file. Never clear browser data before checking your actual saved file and backups.
+- **Switch or create safely.** **Files → Close / Switch file** opens another library. It shows the same three choices: **Open existing file**, **Create new file**, and **Try demo**. Reopen a file explicitly; there is no Continue/Resume shortcut. If recovery exists, creating a new empty library requires explicit confirmation and keeps the previous exact raw recovery. Export-only legacy recovery is separate from ordinary welcome. In-session failed file saves still offer emergency export/retry/save-as without enabling browser-only editing. New-file actions refuse every nonempty target, including whitespace-only files.
 - **No automatic sync.** To use another device, transfer the latest saved JSON or a full backup, or reopen the same cloud-synced file after your sync service finishes. Avoid simultaneous or offline edits on multiple devices. Filesystem and browser-journal transactions are separate; Filmerra cannot guarantee safe concurrent external writes.
 
 Filmerra has no account, analytics or automatic upload. The emergency journal stays in the current browser profile and is only a safety net. Reopening unchanged data preserves original recovery bytes, including legacy data and a valid pending AI export. Namespaced browser storage on shared GitHub Pages paths is not an independent security boundary. See [reliability and device checks](docs/RELIABILITY.md) for transfer, recovery and planned origin-isolation precautions.
@@ -72,7 +72,7 @@ For the production release gate, install the lockfile Chromium as described in [
 npm run verify:ci
 ```
 
-This checks release metadata, the pinned Erra tokens, typechecking, lint, unit tests, JSON fixtures, anti-slop, production build and all required Chromium browser gates. `npm run build` builds for `/filmerra/`; `npm run check:shell` runs browser-only verification after build. For optional lockfile Firefox/WebKit/Chromium checks, use `npm run check:engine` after building as described in [reliability](docs/RELIABILITY.md). `npm run benchmark:local` measures a synthetic 1,000-title library without timing-based CI failures.
+This checks release metadata, the pinned Erra tokens, typechecking, lint, unit tests, JSON fixtures, anti-slop, production build and all required Chromium browser gates. `npm run build` produces one portable build using relative `./` assets, tested at both `/` and `/filmerra/`; `npm run check:shell` runs browser-only verification after build. For optional lockfile Firefox/WebKit/Chromium checks, use `npm run check:engine` after building as described in [reliability](docs/RELIABILITY.md). `npm run benchmark:local` measures a synthetic 1,000-title library without timing-based CI failures.
 
 ### Project documentation
 
@@ -89,3 +89,9 @@ This checks release metadata, the pinned Erra tokens, typechecking, lint, unit t
 ## License
 
 No explicit project license file is present in this repository.
+
+### Portable deployment and returning users
+
+The same `dist/` can be hosted at a root or trailing-slash project path. No custom domain, DNS, GitHub Pages setting or live URL is changed by the build. Filmerra has no PWA, service worker, install manifest or app-managed offline cache; it never unregisters sibling apps’ workers or clears shared-origin storage.
+
+After a verified file save, refresh returns to the simple three-action welcome. No file permission prompt, automatic reopen or disk write happens on startup. An older client’s journal may already be saved, but without a matching verified-file receipt the app cannot know; it offers a separate nonediting export screen rather than silently losing those bytes. Back leaves the original intact, and a later refresh checks it again. The app does not sync your file between devices.

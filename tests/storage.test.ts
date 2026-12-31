@@ -1,9 +1,9 @@
-import { IDBFactory, IDBObjectStore, IDBOpenDBRequest } from 'fake-indexeddb'
+import { IDBKeyRange, IDBFactory, IDBObjectStore, IDBOpenDBRequest } from 'fake-indexeddb'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import v1 from './fixtures/legacy-v1.json'
 import fixture from '../example-filmerra-data.json'
 import {
-  ConflictError, MAX_BYTES, parseDocument, readCopy, readPrevious, replaceCopy, writeCopy,
+  hasVerifiedFile, recordVerifiedFile, readPreservedCopies, ConflictError, MAX_BYTES, parseDocument, readCopy, readPrevious, replaceCopy, writeCopy,
 } from '../src/storage/workingCopy'
 
 const initial = JSON.stringify(fixture)
@@ -12,6 +12,7 @@ const replacement = JSON.stringify({ ...fixture, datasetId: '00000000-0000-4000-
 
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory())
+  vi.stubGlobal('IDBKeyRange', IDBKeyRange)
 })
 
 afterEach(() => {
@@ -225,4 +226,79 @@ test('explicit raw replacement preserves legacy bytes, backs up previous and fai
   await expect(replaceCopy('{bad', legacy)).rejects.toThrow()
   expect(await readCopy()).toBe(legacy)
   expect(await readPrevious()).toBe(initial)
+})
+
+test('verified receipt binds exact journal and verified full-document disk content', async () => {
+  await writeCopy(initial, null, false)
+  expect(await hasVerifiedFile(initial)).toBe(false)
+  await recordVerifiedFile(initial, JSON.stringify(fixture, null, 2) + '\n')
+  expect(await hasVerifiedFile(initial)).toBe(true)
+  expect(await readCopy()).toBe(initial)
+  await expect(recordVerifiedFile(initial, replacement)).rejects.toThrow()
+  await writeCopy(edit, initial, false)
+  expect(await hasVerifiedFile(edit)).toBe(false)
+  await expect(recordVerifiedFile(initial, initial)).rejects.toThrow()
+  expect(await hasVerifiedFile(edit)).toBe(false)
+})
+
+test('a crash after journal commit but before verified disk readback cannot retain the old receipt', async () => {
+  await writeCopy(initial, null, false)
+  await recordVerifiedFile(initial, initial)
+  await writeCopy(edit, initial, false)
+  expect(await hasVerifiedFile(edit)).toBe(false)
+  expect(await readCopy()).toBe(edit)
+})
+
+test('a delayed receipt hash cannot certify a competing same-revision replacement', async () => {
+  await writeCopy(initial, null, false)
+  const original = crypto.subtle.digest.bind(crypto.subtle)
+  let release!: () => void
+  const paused = new Promise<void>(resolve => { release = resolve })
+  let calls = 0
+  vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (...args) => { if (++calls <= 2) await paused; return original(...args) })
+  const pending = recordVerifiedFile(initial, initial)
+  await replaceCopy(initial + '\n', initial)
+  release()
+  await expect(pending).rejects.toThrow()
+  expect(await hasVerifiedFile(initial + '\n')).toBe(false)
+})
+
+test('corrupt and unavailable receipts never hide a legacy original', async () => {
+  await seed('filmmi', initial)
+  expect(await hasVerifiedFile(initial)).toBe(false)
+  vi.spyOn(indexedDB, 'open').mockImplementationOnce(() => { throw new Error('Unavailable') })
+  expect(await hasVerifiedFile(initial)).toBe(false)
+  expect(await readCopy()).toBe(initial)
+})
+
+test('successive explicit replacements preserve previous raw originals without normalizing them', async () => {
+  const broken = '{original broken\n'
+  await seed('filmmi', broken)
+  await replaceCopy(initial, broken)
+  await replaceCopy(replacement, initial)
+  expect(new Set(await readPreservedCopies())).toEqual(new Set([broken, initial]))
+  await replaceCopy(edit, replacement)
+  expect(await readPreservedCopies()).toEqual(expect.arrayContaining([broken, initial, replacement]))
+  expect(await readPrevious()).toBe(replacement)
+})
+
+
+test('verified A/B/C/D file switches do not accumulate private recovery archives', async () => {
+  let last: string | null = null
+  for (const id of ['a', 'b', 'c', 'd', 'a']) {
+    const raw = JSON.stringify({...fixture, datasetId: '00000000-0000-4000-8000-' + id.padStart(12, '0')})
+    await replaceCopy(raw, last)
+    await recordVerifiedFile(raw, raw)
+    last = raw
+  }
+  expect(await readPreservedCopies()).toEqual([])
+})
+
+
+test('an unverified previous original remains exportable after an exact active-file reconnect', async () => {
+  await writeCopy(initial, null, false)
+  await replaceCopy(replacement, initial)
+  await recordVerifiedFile(replacement, replacement)
+  expect(await readPreservedCopies()).toContain(initial)
+  expect(await hasVerifiedFile(replacement)).toBe(true)
 })

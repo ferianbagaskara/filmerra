@@ -1,5 +1,7 @@
+import { simulateLegacyJournal } from './welcome-contract.mjs'
+import { acknowledgeLegacy } from './welcome-contract.mjs'
 import { buttonName } from './accessible-name.mjs'
-/* global window, indexedDB, navigator, IDBObjectStore, DOMException, document, Node */
+/* global window, indexedDB, navigator, IDBObjectStore, DOMException, document */
 import assert from 'node:assert/strict'
 import { log } from 'node:console'
 import { readFile, mkdir } from 'node:fs/promises'
@@ -18,14 +20,14 @@ const base=server.resolvedUrls.local[0]
 const browser=await chromium.launch({executablePath:env.CHROMIUM_PATH,headless:true})
 const errors=[]
 const b=(p,name)=>p.getByRole('button',{name:buttonName(name),exact:true})
-const ready=p=>p.getByRole('heading',{name:'Your movie and series library'}).waitFor()
+const ready=acknowledgeLegacy
 const saved=p=>p.getByText('Saved to file',{exact:true}).waitFor()
 const visibleActions=async p=>{
   for(const name of ['Open existing file','Create new file','Try demo'])assert(await b(p,name).isVisible(),`${name} is discoverable`)
 }
-// Recovery comes first, but both new-file entry actions must still fit at
-// the existing 320×640 target. Reserve one text gutter at that narrow size
-// so a one-line font metric difference cannot put Create below the fold.
+// Normal file-entry actions must fit at the existing 320×640 target.
+// Reserve one text gutter so font metric changes cannot hide Create.
+// Export-only legacy rescue is tested separately from this normal screen.
 async function entryFits(p,label,margin=0){
  await visibleActions(p)
  await p.evaluate(()=>window.scrollTo(0,0))
@@ -40,12 +42,8 @@ async function entryFits(p,label,margin=0){
   if(width<=390)assert(box.height>=44,label+' preserves 44px touch target')
  }
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth))
- assert(await p.getByRole('heading',{name:'Recovery copy available'}).evaluate(e=>!!(e.compareDocumentPosition(document.querySelector('.file-entry-actions'))&Node.DOCUMENT_POSITION_FOLLOWING)),label+' recovery precedes fresh actions')
- for(const name of ['Download recovery JSON','Save recovery to new file']){
-  const box=await b(p,name).boundingBox()
-  assert(box&&box.y>=0&&box.y+box.height<=boxes['Open existing file'].y,label+' '+name+' remains before Open')
-  if(width<=390)assert(box.height>=44,label+' recovery touch target')
- }
+ assert.equal(await b(p,'Check for previous copy').count(),0,label+' normal welcome has no recovery action')
+ assert.equal(await b(p,'Resume current library').count(),0)
  return boxes
 }
 async function checkFontLoading(p,theme){
@@ -85,7 +83,7 @@ const choose=(p,name)=>p.evaluate(name=>{window.__which=name;window.__reads=0},n
 const snapshot=async p=>({active:await db(p,'active'),previous:await db(p,'previous'),ticket:await db(p,key)})
 const createConfirm=async p=>{await b(p,'Create new file').click();await p.getByRole('heading',{name:'Create a new empty library?'}).waitFor()}
 const createEmpty=async p=>{await createConfirm(p);await b(p,'Create empty file').click()}
-const open=async p=>{await b(p,'Open existing file').click();await b(p,'Open library').click();await saved(p)}
+const open=async p=>{await acknowledgeLegacy(p);await b(p,'Open existing file').click();await b(p,'Open library').click();await saved(p)}
 const noEdit=async p=>assert(!(await b(p,'Add title').count())||await b(p,'Add title').isDisabled())
 const freshDocument=(raw,prior)=>{const doc=JSON.parse(raw);assert.equal(doc.schemaVersion,2);assert.equal(doc.revision,0);assert.deepEqual(doc.titles,[]);if(prior)assert.notEqual(doc.datasetId,JSON.parse(prior).datasetId);return doc}
 function observe(p){p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});p.on('request',r=>{if(!r.url().startsWith(base)&&!r.url().startsWith('blob:'))errors.push(r.url())})}
@@ -136,7 +134,7 @@ try{
  // recovery and retains the exact damaged bytes in the previous slot.
  for(const fault of ['permission','external','quota','post-replace']){
   const [ctx,p]=await retained(damaged);await db(p,key,'synthetic previous export ticket',true);const prior=await snapshot(p)
-  await put(p,'fresh.json',modern);await choose(p,'fresh.json');await b(p,'Open existing file').click()
+  await put(p,'fresh.json',modern);await choose(p,'fresh.json');await acknowledgeLegacy(p);await b(p,'Open existing file').click()
   await p.getByRole('heading',{name:'Open fresh.json?'}).waitFor()
   if(fault==='permission')await p.evaluate(()=>{window.__denied=true})
   if(fault==='external')await put(p,'fresh.json',modern+' \n')
@@ -146,11 +144,11 @@ try{
   assert.equal(await p.getByText('Saved to file',{exact:true}).count(),0)
   await b(p,'Cancel').click()
   if(fault==='post-replace'){
-   await p.getByRole('heading',{name:'Recovery copy available'}).waitFor()
+   await p.getByRole('heading',{name:/Your movie and series library|Keep your previous copy/}).waitFor()
    assert.equal(await download(p,'Download recovery JSON'),modern)
    assert.deepEqual(await snapshot(p),{active:modern,previous:damaged,ticket:null})
   }else{
-   await p.getByRole('heading',{name:'This recovery copy can’t be opened'}).waitFor()
+   await p.getByRole('heading',{name:'Keep your previous copy'}).waitFor()
    assert.equal(await download(p,'Download original'),damaged)
    assert.deepEqual(await snapshot(p),prior)
   }
@@ -176,14 +174,14 @@ try{
  }
  // Existing legacy recovery: visible creation, actual AI ticket, confirm/cancel
  // and native cancellation preserve every slot and original file. Distinguish
- // Save recovery to new file from create-new empty dataset.
+ // Export/reopen from create-new empty dataset.
  {
   const [ctx,p]=await retained();await choose(p,'original.json');await open(p)
   await b(p,'Files').click();await b(p,'AI Sync (Prompt & Merge)').click();await p.getByRole('dialog').waitFor()
   await download(p,'Download enrichment JSON');await p.getByRole('dialog').getByRole('button',{name:'Cancel',exact:true}).click()
   const ticket=await db(p,key);assert.ok(ticket);await p.reload();await ready(p)
   const prior=await snapshot(p);assert.deepEqual(prior,{active:legacy,previous:oldPrevious,ticket})
-  await visibleActions(p);assert(await b(p,'Save recovery to new file').isVisible())
+  await visibleActions(p);assert.equal(await b(p,'Save recovery to new file').count(),0)
   for(const theme of ['light','dark'])await checkFontLoading(p,theme)
   assert.deepEqual(await snapshot(p),prior)
   for(const width of [1440,768,390,320])for(const theme of ['light','dark']){
@@ -192,7 +190,7 @@ try{
     await entryFits(p,`${width}/${theme}`,width===320?16:0)
     await p.screenshot({path:`.local/welcome-create-${width}-${theme}.png`})
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth))
-    await createConfirm(p);assert(await b(p,'Create empty file').isEnabled());assert(await b(p,'Download recovery JSON').isEnabled());assert(await p.getByText(/Your recovery may contain changes not saved/).isVisible())
+    await createConfirm(p);assert(await b(p,'Create empty file').isEnabled());assert(await b(p,'Download recovery JSON').isEnabled());assert.equal(await p.getByText(/Your recovery may contain changes not saved/).count(),0)
     assert(await p.getByRole('heading',{name:'Create a new empty library?'}).evaluate(h=>h===document.activeElement))
     await b(p,'Create empty file').scrollIntoViewIfNeeded();await p.screenshot({path:`.local/welcome-create-confirm-${width}-${theme}.png`})
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth))
@@ -206,13 +204,14 @@ try{
   assert.equal(await bytes(p,'original.json'),legacy);assert.equal(await p.evaluate(()=>window.__writes),0);assert.deepEqual(await snapshot(p),prior)
   await put(p,'fresh.json',' \n');await choose(p,'fresh.json');await createEmpty(p);await p.getByText(/Choose a new empty file/).waitFor()
   assert.equal(await bytes(p,'fresh.json'),' \n');assert.deepEqual(await snapshot(p),prior)
-  // Existing Save recovery behavior keeps the exact legacy file and pending export.
-  await choose(p,'recovery-copy.json');await b(p,'Save recovery to new file').click();await saved(p)
+  // Explicit raw export followed by file reopen keeps legacy bytes and pending export.
+  await simulateLegacyJournal(p);const exported=await download(p,'Download recovery JSON');assert.equal(exported,legacy)
+  await put(p,'recovery-copy.json',exported);await choose(p,'recovery-copy.json');await open(p)
   assert.equal(await bytes(p,'recovery-copy.json'),legacy);assert.deepEqual(await snapshot(p),prior)
   await p.reload();await ready(p);await put(p,'fresh.json','');await choose(p,'fresh.json');await createEmpty(p);await saved(p)
   const made=await bytes(p,'fresh.json');freshDocument(made,legacy);assert.deepEqual(await snapshot(p),{active:made,previous:legacy,ticket:null})
   assert.equal(await bytes(p,'original.json'),legacy);assert.equal(await bytes(p,'recovery-copy.json'),legacy)
-  await p.reload();await ready(p);await visibleActions(p);await b(p,'Check for previous copy').click();assert.equal(await download(p,'Download previous recovery JSON'),legacy);await b(p,'Cancel').click()
+  await p.reload();await ready(p);await visibleActions(p);await simulateLegacyJournal(p);await b(p,'Check for previous copy').click();assert.equal(await download(p,'Download previous recovery JSON'),legacy);await b(p,'Cancel').click()
   await choose(p,'fresh.json');await open(p);assert.equal(await db(p,'active'),made);assert.equal(await bytes(p,'fresh.json'),made)
   // The old actual file remains independently reopenable.
   await b(p,'Files').click();await b(p,'Close / Switch file').click();await choose(p,'original.json');await open(p)
@@ -222,18 +221,18 @@ try{
  {
   const [ctx,p]=await retained(modern);await choose(p,'original.json');await open(p)
   await b(p,'Files').click();await b(p,'Close / Switch file').click();await visibleActions(p)
-  await createConfirm(p);await p.getByText(/Save as new file/).waitFor();await b(p,'Cancel').click()
+  await createConfirm(p);await p.getByText(/download recovery JSON and open that file/).waitFor();await b(p,'Cancel').click()
   const beforeCancel=await snapshot(p);await p.evaluate(()=>{window.__cancel=true});await createEmpty(p)
-  await b(p,'Create new file').and(p.locator(':focus')).waitFor();assert(await b(p,'Resume current library').isEnabled());assert.deepEqual(await snapshot(p),beforeCancel)
-  await p.evaluate(()=>{window.__cancel=false});await b(p,'Resume current library').click();await saved(p)
+  await b(p,'Create new file').and(p.locator(':focus')).waitFor();assert.equal(await b(p,'Resume current library').count(),0);assert.deepEqual(await snapshot(p),beforeCancel)
+  await p.evaluate(()=>{window.__cancel=false});await acknowledgeLegacy(p);await b(p,'Open existing file').click();await b(p,'Open library').click();await saved(p)
   await b(p,'Files').click();await b(p,'Close / Switch file').click();await choose(p,'fresh.json');await createEmpty(p);await saved(p)
-  assert.equal(await p.getByRole('heading',{name:'Close or switch library'}).count(),0);assert(await b(p,'Add title').isEnabled())
+  assert.equal(await p.getByRole('heading',{name:'Your movie and series library'}).count(),0);assert(await b(p,'Add title').isEnabled())
   freshDocument(await bytes(p,'fresh.json'),modern);assert.equal(await bytes(p,'original.json'),modern);assert.equal(await db(p,'previous'),modern);await ctx.close()
  }
  // Damaged raw recovery is explicitly downloadable and retained byte-for-byte
  // rather than parsed, normalized or silently discarded by fresh creation.
  {
-  const [ctx,p]=await retained(damaged);await p.getByRole('heading',{name:'This recovery copy can’t be opened'}).waitFor()
+  const [ctx,p]=await retained(damaged);assert.equal(await db(p,'active'),damaged)
   await createConfirm(p);assert.equal(await download(p,'Download original'),damaged);await b(p,'Cancel').click();assert.equal(await db(p,'active'),damaged)
   await createEmpty(p);await saved(p);assert(await b(p,'Add title').isEnabled());const made=await bytes(p,'fresh.json');freshDocument(made)
   assert.deepEqual(await snapshot(p),{active:made,previous:damaged,ticket:null});assert.equal(await bytes(p,'original.json'),damaged);await ctx.close()
@@ -255,7 +254,7 @@ try{
   const target=await bytes(p,'fresh.json')
   if(fault==='permission'||fault==='write')assert.equal(target,'')
   else freshDocument(target,modern)
-  if(fault==='post-replace'||fault==='damaged-post-replace'){assert.deepEqual(await snapshot(p),{active:target,previous:priorRaw,ticket:null});await p.getByRole('heading',{name:'Recovery copy available'}).waitFor()}
+  if(fault==='post-replace'||fault==='damaged-post-replace'){assert.deepEqual(await snapshot(p),{active:target,previous:priorRaw,ticket:null});await p.getByRole('heading',{name:/Your movie and series library|Keep your previous copy/}).waitFor()}
   else assert.deepEqual(await snapshot(p),prior)
   await ctx.close()
  }
@@ -282,11 +281,11 @@ try{
    await p.getByText(/This browser cannot save directly/).waitFor();assert.equal(await p.locator('input[type=file]').count(),0)
    if(missing==='both'){
      await db(p,'active',legacy,true);await p.reload();await ready(p);await visibleActions(p)
-     assert(await b(p,'Create new file').isDisabled());assert.equal(await download(p,'Download recovery JSON'),legacy)
+     assert(await b(p,'Create new file').isDisabled());await simulateLegacyJournal(p);assert.equal(await download(p,'Download recovery JSON'),legacy);await acknowledgeLegacy(p)
    }
    await b(p,'Try demo').click();await p.getByRole('heading',{name:'Read-only demo'}).waitFor();await noEdit(p)
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));await p.close()
  }
  assert.deepEqual(errors,[])
- log('PASS: native capability, disabled unsupported/partial picker, 8 responsive themes, true empty creation, explicit confirmation/cancel, legacy exact recovery/save-as, damaged raw, linked switch, nonempty protection, permission/write/readback/quota/post-CAS failures, cross-tab stale write/activation and reload/reconnect.')
+ log('PASS: native capability, disabled unsupported/partial picker, 8 responsive themes, true empty creation, explicit confirmation/cancel, legacy exact export/reopen, damaged raw, linked switch, nonempty protection, permission/write/readback/quota/post-CAS failures, cross-tab stale write/activation and reload/reconnect.')
 }finally{await browser.close();await server.httpServer.close()}

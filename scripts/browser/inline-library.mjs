@@ -1,3 +1,4 @@
+import { acknowledgeLegacy } from './welcome-contract.mjs'
 /* global window, indexedDB, navigator, DOMException, Event, IDBObjectStore, document, innerWidth */
 // Exercise the actual Library entry point and production save pipeline against
 // Chromium-backed OPFS bytes. Only the OS picker boundary is substituted.
@@ -53,7 +54,7 @@ async function start() {
   p.on('request',r=>{if(!r.url().startsWith(base)&&!r.url().startsWith('blob:'))errors.push(r.url())})
   await p.goto(base);await b(p,'Open existing file').waitFor()
   await p.evaluate(raw=>window.__put(raw),original)
-  await b(p,'Open existing file').click();await b(p,'Open library').click();await b(p,'Library').click()
+  await acknowledgeLegacy(p);await b(p,'Open existing file').click();await b(p,'Open library').click();await b(p,'Library').click()
   await select(p,'Status').waitFor()
   return [context,p]
 }
@@ -180,7 +181,7 @@ try {
       // Reconnect the original file after a pre-commit fault; the unsaved
       // selection must never masquerade as an editable saved value.
       await p.evaluate(()=>{window.__denied=false;window.__quota=false})
-      p.once('dialog',d=>d.accept());await p.reload();await b(p,'Open existing file').click();await b(p,'Open library').click()
+      p.once('dialog',d=>d.accept());await p.reload();await acknowledgeLegacy(p);await b(p,'Open existing file').click();await b(p,'Open library').click()
       await select(p,'Rating').waitFor()
       assert.equal(await select(p,'Rating').inputValue(),series.myRating??'')
       assert(await select(p,'Rating').isEnabled())

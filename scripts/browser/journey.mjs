@@ -1,3 +1,4 @@
+import { simulateLegacyJournal } from './welcome-contract.mjs'
 import { buttonName } from './accessible-name.mjs'
 import { installFilePicker, selectFile, selectFixture, reconnect } from './native-file.mjs'
 import { switchTheme } from './theme.mjs'
@@ -93,7 +94,7 @@ try {
   await page.screenshot({path:'.local/library-desktop.png'})
   await button('Files').click()
   await button('Close / Switch file').click()
-  await button('Check for previous copy').click()
+  await simulateLegacyJournal(page);await button('Check for previous copy').click()
   assert.deepEqual(JSON.parse(await download('Download previous recovery JSON')),doc)
   await button('Cancel').click()
   await selectFile(page,JSON.stringify(doc))
@@ -105,7 +106,8 @@ try {
   const upload = json => selectFile(page,json)
   await upload(JSON.stringify({...doc,schemaVersion:3}))
   await page.getByText(/Invalid or unsupported/).waitFor()
-  assert.deepEqual(JSON.parse(await download('Download backup JSON')),doc)
+  await simulateLegacyJournal(page)
+  assert.deepEqual(JSON.parse(await download('Download recovery JSON')),doc)
   await upload(raw)
   await button('Open library').click()
   await saved()
@@ -173,7 +175,7 @@ try {
   }))
   await page.reload()
   assert.equal(await download('Download original'),'{broken')
-  await button('Check for previous copy').click()
+  await simulateLegacyJournal(page);await button('Check for previous copy').click()
   assert(await download('Download previous recovery JSON'))
   await button('Cancel').click()
   await reconnect(page)

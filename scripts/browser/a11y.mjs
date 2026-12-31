@@ -1,4 +1,7 @@
-/* global document, window, getComputedStyle, Node */
+import { URL } from 'node:url'
+import { simulateLegacyJournal } from './welcome-contract.mjs'
+import { acknowledgeLegacy } from './welcome-contract.mjs'
+/* global document, window, getComputedStyle */
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { log } from 'node:console'
@@ -150,7 +153,7 @@ async function tabContent(p,initial){
   assert(seen.size>=3,'Expected multiple content controls in actual keyboard sequence')
 }
 try{
-  assert(base.endsWith('/filmerra/'))
+  assert(new URL(base).pathname === '/')
   for(const [width,height,theme] of [[1440,900,'light'],[320,480,'dark'],[1440,900,'dark'],[320,480,'light']]){
     const file='a11y-'+width+'-'+theme+'.json';await disk.put(file,raw)
     const c=await browser.newContext({viewport:{width,height},colorScheme:theme,serviceWorkers:'block'})
@@ -179,11 +182,11 @@ try{
       assert.equal(await b(p,'Add title').count(),0)
     }
     await b(p,'Exit demo').click();await focus(p,b(p,'Try demo'))
-    await b(p,'Open existing file').click()
+    await acknowledgeLegacy(p);await b(p,'Open existing file').click()
     const candidate=h(p,'Open '+file+'?');await focus(p,candidate);await inspect(p,'file candidate')
     await b(p,'Cancel').click();await focus(p,b(p,'Open existing file'))
     assert.equal(await disk.read(file),raw)
-    await b(p,'Open existing file').click();await b(p,'Open library').click();await saved(p);await focus(p,h(p,'Overview'))
+    await acknowledgeLegacy(p);await b(p,'Open existing file').click();await b(p,'Open library').click();await saved(p);await focus(p,h(p,'Overview'))
     await landmarks(p);assert.equal(await p.locator('#file-status-text').textContent(),'Saved to file')
     assert.equal(await p.getByRole('status').filter({hasText:'File status: Saved to file'}).count(),1)
     const edit=p.getByRole('button',{name:'Edit Cloudline Station Season 2 · 3 episodes watched',exact:true})
@@ -254,8 +257,9 @@ try{
     await trap(p,dialog)
     await b(p,'Cancel').click()
     await focus(p,b(p,'AI Sync (Prompt & Merge)'));await p.keyboard.press('Escape');await focus(p,files);assert.equal(await disk.read(file),raw);assert.equal(disk.writes(file),0)
-    await p.reload();await h(p,'Recovery copy available').waitFor();await inspect(p,'recovery')
-    assert(await h(p,'Recovery copy available').evaluate(e=>(e.compareDocumentPosition(document.querySelector('.file-entry-actions'))&Node.DOCUMENT_POSITION_FOLLOWING)!==0),'Recovery precedes fresh actions')
+    await p.reload();await h(p,'Your movie and series library').waitFor();await inspect(p,'recovery')
+    assert.equal(await b(p,'Check for previous copy').count(),0)
+    await simulateLegacyJournal(p);await inspect(p,'legacy export gate');await acknowledgeLegacy(p)
     await b(p,'Create new file').scrollIntoViewIfNeeded();assert(await b(p,'Create new file').isVisible())
     await b(p,'Create new file').click();await focus(p,h(p,'Create a new empty library?'));await inspect(p,'create confirmation')
     await b(p,'Cancel').click();await focus(p,b(p,'Create new file'))
@@ -265,7 +269,7 @@ try{
     await p.setViewportSize({width:320,height:480})
     assert.equal(await p.locator('html').evaluate(e=>getComputedStyle(e).fontSize),'20px')
     await inspect(p,'enlarged-font recovery')
-    await b(p,'Open existing file').click();await b(p,'Open library').click();await saved(p)
+    await acknowledgeLegacy(p);await b(p,'Open existing file').click();await b(p,'Open library').click();await saved(p)
     await nav(p,'Library');await inspect(p,'enlarged-font Library')
     await c.close()
   }

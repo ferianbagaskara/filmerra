@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createDocument, deleteTitle, upsertTitle, type FilmerraDocument, type Title } from '../domain/document'
-import { assertCurrentCopy, BrowserCopyError, ConflictError, MigrationSizeError, MAX_BYTES, parseDocument, PendingExportError, readCopy, readPrevious, replaceCopy, writeCopy } from '../storage/workingCopy'
+import { assertCurrentCopy, hasVerifiedFile, recordVerifiedFile, readPreservedCopies, countPreservedCopies, BrowserCopyError, ConflictError, MigrationSizeError, MAX_BYTES, parseDocument, PendingExportError, readCopy, readPrevious, replaceCopy, writeCopy } from '../storage/workingCopy'
 import { applyProposal, type Approvals, type EnrichmentSession } from '../enrichment/proposal'
 import { downloadJSON } from '../lib/downloadJSON'
 import { JsonInputError } from '../lib/strictJSON'
@@ -21,6 +21,10 @@ export function useLibrary() {
   const [editor, setEditor] = useState<Title | 'new' | null>(null)
   const [fileLink, setFileLink] = useState<FileLink | null>(null)
   const [diskMessage, setDiskMessage] = useState('')
+  const [needsRescue, setNeedsRescue] = useState(false)
+  const [preservedCount, setPreservedCount] = useState(0)
+  const [preservedNotice, setPreservedNotice] = useState('')
+  const [acknowledgedRescue, setAcknowledgedRescue] = useState<string | null>(null)
   const operation = useRef(false)
   const busy = ['loading','reading','saving'].includes(phase)
   const dirty = ['failed','conflict','stale'].includes(phase) || !!diskMessage
@@ -36,9 +40,13 @@ export function useLibrary() {
     setDiskMessage('')
     setFiles(false)
     setCandidate(null)
+    setAcknowledgedRescue(null)
+    setNeedsRescue(false)
     try {
       const raw = await readCopy()
       setBase(raw)
+      setPreservedCount(await countPreservedCopies().catch(() => -1))
+      setNeedsRescue(raw !== null && !await hasVerifiedFile(raw))
       try {
         setDoc(raw === null ? null : parseDocument(raw))
         setPhase('ready')
@@ -70,6 +78,8 @@ export function useLibrary() {
       const link = await operation()
       verified = true
       await assertCurrentCopy(expected)
+      await recordVerifiedFile(expected, link.baseline)
+      setNeedsRescue(false)
       setFileLink(link)
       setDiskMessage('')
       setPhase('ready')
@@ -81,7 +91,7 @@ export function useLibrary() {
       }
       try { await assertCurrentCopy(expected) }
       catch (checkError) { browserConflict(checkError, 'The file could not be verified.'); return false }
-      setDiskMessage('Changes are kept for emergency recovery, but were not saved or verified in your file. Editing is paused. Retry, download recovery JSON, or save recovery to a new file.')
+      setDiskMessage(verified ? 'The file write was verified, but its recovery receipt could not be confirmed. Editing is paused. Reopen the file and keep a backup.' : 'Changes are kept for emergency recovery, but were not saved or verified in your file. Editing is paused. Retry, download recovery JSON, or save recovery to a new file.')
       setPhase('ready')
       return false
     }
@@ -104,6 +114,7 @@ export function useLibrary() {
       committed = true
       setDoc(next)
       setBase(raw)
+      setNeedsRescue(true)
       setFiles(false)
       setEditor(null)
       if (!await finishDisk(raw, () => saveLinked(link, next, () => assertCurrentCopy(raw)))) {
@@ -185,14 +196,21 @@ export function useLibrary() {
       await replaceCopy(raw, base)
       onRecoveryReplaced?.()
       setBase(raw)
+      setNeedsRescue(true)
+      setAcknowledgedRescue(null)
       setDoc(next)
       // A successful journal replacement is a state transition even when the
       // following disk check fails. Never leave the old file paired with it.
       setFileLink(null)
       setDiskMessage('The selected file has not been verified. Your recovery copy is retained; reopen the file before editing.')
+      setPreservedCount(await countPreservedCopies().catch(() => -1))
     }
     await assertCurrentCopy(doc && JSON.stringify(next) === JSON.stringify(doc) ? base : raw)
     await verifyLinked(link)
+    const expected = doc && JSON.stringify(next) === JSON.stringify(doc) ? base : raw
+    if (expected !== null) await recordVerifiedFile(expected, link.baseline)
+    setNeedsRescue(false)
+    setAcknowledgedRescue(null)
     setDoc(next); setFileLink(link); setDiskMessage(''); setMessage(''); setCandidate(null); setFiles(false)
   }
 
@@ -225,6 +243,8 @@ export function useLibrary() {
       const nonempty = error instanceof Error && error.message.includes('already contains data')
       if (!nonempty) {
         setFileLink(null)
+        setNeedsRescue(true)
+        setAcknowledgedRescue(null)
         setDiskMessage('File connection could not be verified. Reopen a file before editing; keep recovery until the saved result is checked.')
       }
       setMessage(nonempty ? 'Choose a new empty file; the selected file was not changed.'
@@ -257,6 +277,8 @@ export function useLibrary() {
       return true
     } catch (error) {
       setFileLink(null)
+      setNeedsRescue(true)
+      setAcknowledgedRescue(null)
       setDiskMessage('File connection could not be verified. Editing is paused; reopen the file or download recovery JSON.')
       setMessage(error instanceof BrowserCopyError || error instanceof ConflictError ? error.message + ' Cancel and reopen. Your recovery bytes are retained.' : 'The selected file changed or cannot be verified. Cancel and reopen it. Your recovery copy is retained.')
       return false
@@ -265,6 +287,16 @@ export function useLibrary() {
 
   return {
     doc, base, phase, busy, dirty, canEdit, candidate, message, files, editor,
+    needsRescue, preservedCount, preservedNotice, rescueVisible: needsRescue && acknowledgedRescue !== base && !fileLink,
+    acknowledgeRescue() { setAcknowledgedRescue(base) },
+    async exportPreserved() {
+      setPreservedNotice('')
+      try {
+        const originals = await readPreservedCopies()
+        if (!originals.length) { setPreservedNotice('There are no older preserved copies.'); return }
+        downloadJSON(JSON.stringify({format: 'filmerra-preserved-originals-v1', originals}, null, 2), 'filmerra-preserved-originals.json')
+      } catch { setPreservedNotice('Preserved copies could not be read. No data was changed. Retry before clearing browser storage.') }
+    },
     setEditor(value: Title | 'new' | null) { if (!operation.current && (value === null || canEdit)) setEditor(value) },
     change, enrich, preview,
     fileStatus: phase === 'saving' ? 'Saving…' : ['stale','conflict','failed'].includes(phase) ? 'File disconnected' : fileLink ? (diskMessage ? 'Unsaved changes' : 'Saved to file') : doc ? 'Recovery copy' : 'File disconnected',

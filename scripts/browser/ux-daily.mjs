@@ -1,3 +1,4 @@
+import { acknowledgeLegacy } from './welcome-contract.mjs'
 /* global document, window, getComputedStyle, structuredClone, DOMException */
 import assert from 'node:assert/strict'
 import { log } from 'node:console'
@@ -40,7 +41,7 @@ async function open(data,file,width,height,theme,font=16,holdFonts=false) {
   const holdFont=async route=>{requests++;await gate;await route.continue()}
   if(holdFonts)await p.route(fonts,holdFont)
   await p.goto(base,{waitUntil:holdFonts?'domcontentloaded':'load'})
-  await b(p,'Open existing file').click();await b(p,'Open library').click();await saved(p)
+  await acknowledgeLegacy(p);await b(p,'Open existing file').click();await b(p,'Open library').click();await saved(p)
   if(!holdFonts)await p.evaluate(()=>document.fonts.ready)
   assert.equal(await p.locator('html').evaluate(e=>getComputedStyle(e).fontSize),font+'px')
   return {p,ctx,fontRequests:()=>requests,releaseFonts:async()=>{
@@ -209,7 +210,7 @@ try {
     actual=JSON.parse(await disk.read(file))
     assert.deepEqual(actual.titles[0],{...data.titles[0],watchStatus:'Completed',updatedAt:actual.updatedAt})
     assert.deepEqual(actual.titles[1],expected);assert.equal(actual.revision,data.revision+2);assert.equal(disk.writes(file),2)
-    await p.reload();await b(p,'Open existing file').click();await b(p,'Open library').click();await saved(p)
+    await p.reload();await acknowledgeLegacy(p);await b(p,'Open existing file').click();await b(p,'Open library').click();await saved(p)
     assert.equal(await f(p,'Status for '+movie.title).inputValue(),'Completed')
     await ctx.close()
   }

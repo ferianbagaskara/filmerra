@@ -5,7 +5,7 @@ import tailwind from '@tailwindcss/vite'
 const policy = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'"
 
 export default defineConfig({
-  base: '/filmerra/',
+  base: './',
   build: { assetsInlineLimit: 0 },
   plugins: [react(), tailwind(), {
     name: 'production-policy',

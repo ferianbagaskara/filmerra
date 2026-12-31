@@ -213,7 +213,7 @@ function LiveShell({ previewActive, enterDemo }: {
           </button>
           <div id="file-actions-panel" className="header-menu file-menu" hidden={!fileMenu}>{fileMenu && <FileMenu library={library} onSync={openSync} onSwitch={startSwitch} syncPending={syncBusy || pendingSyncActivity > 0}/>}</div>
         </div>}
-        <SettingsMenu theme={theme} open={settingsOpen} setOpen={open => {
+        <SettingsMenu theme={theme} preservedNotice={library.preservedNotice} exportPreserved={library.preservedCount !== 0 ? () => void library.exportPreserved() : undefined} open={settingsOpen} setOpen={open => {
           if (open) library.dismissFiles()
           setSettingsOpen(open)
         }} choose={(next: Theme) => { setTheme(next); setSaved(saveTheme(next)) }}/>
