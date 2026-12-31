@@ -1,3 +1,4 @@
+import { URL } from 'node:url'
 /* global window, document, localStorage, Storage */
 import assert from 'node:assert/strict'
 import { log } from 'node:console'
@@ -27,7 +28,7 @@ const measure=(locator)=>locator.evaluate(element=>{
     radius:s.borderRadius,padding:s.paddingLeft,font:s.fontSize,family:s.fontFamily,weight:s.fontWeight,width:b.width,height:b.height,scheme:s.colorScheme}
 })
 try {
-  assert(base.endsWith('/filmerra/'))
+  assert(new URL(base).pathname === '/')
   // Hold the application module to observe the real static fallback after
   // theme-init and CSS load, before React can apply a theme on mount.
   for(const [os,explicit,blocked] of [['light',null,false],['dark',null,false],['light','dark',false],['dark','light',false],['dark',null,true]]){
@@ -94,7 +95,7 @@ try {
     }
   }
   // Explicit theme remains across reload and does not become a demo preference.
-  await page.reload();await page.getByRole('heading',{name:'Recovery copy available'}).waitFor()
+  await page.reload();await page.getByRole('heading',{name:/Your movie and series library|Keep your previous copy/}).waitFor()
   assert.equal(await page.locator('html').getAttribute('data-theme'),'dark')
   await context.close()
   assert.deepEqual(errors,[])

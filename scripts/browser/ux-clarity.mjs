@@ -1,3 +1,4 @@
+import { acknowledgeLegacy } from './welcome-contract.mjs'
 /* global document, window, getComputedStyle, structuredClone */
 import assert from 'node:assert/strict'
 import { log } from 'node:console'
@@ -45,9 +46,8 @@ try{
     p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
     p.on('request',r=>{if(!r.url().startsWith(base)&&!r.url().startsWith('blob:'))errors.push(r.url())})
     await p.goto(base)
-    await b(p,'Check for previous copy').click()
-    await p.getByText('There is no previous recovery copy.',{exact:true}).waitFor()
-    await b(p,'Open existing file').click();await b(p,'Open library').click();await b(p,'Files: Saved to file').waitFor()
+    assert.equal(await b(p,'Check for previous copy').count(),0)
+    await acknowledgeLegacy(p);await b(p,'Open existing file').click();await b(p,'Open library').click();await b(p,'Files: Saved to file').waitFor()
     await b(p,'Insights').click()
     const progress=p.getByRole('region',{name:'Series progress'})
     await progress.getByText(sample.coverage,{exact:!!sample.summary}).waitFor()

@@ -1,3 +1,4 @@
+import { acknowledgeLegacy } from './welcome-contract.mjs'
 import { buttonName } from './accessible-name.mjs'
 import { installFilePicker, openFixture, reconnect } from './native-file.mjs'
 /* global window, document, indexedDB, sessionStorage, localStorage, IDBFactory, IDBObjectStore, KeyboardEvent, innerWidth, innerHeight, Blob, DOMException, Event, SubtleCrypto, Storage */
@@ -73,7 +74,7 @@ async function menu(p) {
 async function gate(p) {
   await menu(p)
   await button(p,'Close / Switch file').click()
-  await heading(p,'Close or switch library').waitFor()
+  await heading(p,'Your movie and series library').waitFor()
 }
 async function load(p) {
   await openFixture(p)
@@ -203,7 +204,7 @@ try {
       Object.defineProperty(window,'showOpenFilePicker',{value:async()=>{window.uxDisk.opens++;return [handle]}})
       Object.defineProperty(window,'showSaveFilePicker',{value:async()=>handle})
     }}})
-    await button(p,'Open existing file').click()
+    await acknowledgeLegacy(p);await button(p,'Open existing file').click()
     await heading(p,'Open synthetic-movies.json?').waitFor()
     assert.equal(await button(p,'Try demo').count(),0)
     await button(p,'Open library').click()
@@ -215,10 +216,11 @@ try {
     assert.deepEqual(await io(p),before)
     assert.deepEqual(await p.evaluate(()=>window.uxDisk),disk)
     await button(p,'Exit demo').click()
-    await button(p,'Resume current library').click()
+    await acknowledgeLegacy(p);await button(p,'Open existing file').click();await button(p,'Open library').click()
     await p.getByText('Saved to file',{exact:true}).waitFor()
     assert.deepEqual(await records(p),savedRecords)
-    assert.deepEqual(await p.evaluate(()=>window.uxDisk),disk)
+    const reopened=await p.evaluate(()=>window.uxDisk)
+    assert.equal(reopened.raw,disk.raw);assert.equal(reopened.writes,disk.writes);assert.equal(reopened.opens,disk.opens+1);assert(reopened.reads>disk.reads)
     await p.evaluate(()=>{window.uxDisk.raw += ' '})
     await nav(p,'Library').click()
     await button(p,'Edit Paper Observatory').click()
@@ -272,7 +274,7 @@ try {
       Object.defineProperty(window,'showOpenFilePicker',{value:()=>new Promise(resolve=>{window.finishPicker=()=>resolve([])})})
       Object.defineProperty(window,'showSaveFilePicker',{value:async()=>{throw new DOMException('cancelled','AbortError')}})
     }}})
-    await button(p,'Open existing file').click()
+    await acknowledgeLegacy(p);await button(p,'Open existing file').click()
     assert.equal(await button(p,'Try demo').isDisabled(),true)
     await p.evaluate(()=>window.finishPicker())
     await p.waitForFunction(()=>!document.getElementById('try-demo').disabled)
@@ -340,14 +342,14 @@ try {
       }
       req.onerror=()=>reject(req.error)
     }),raw)
-    await p.reload();await heading(p,'Recovery copy available').waitFor()
+    await p.reload();await p.getByRole('heading',{name:/Your movie and series library|Keep your previous copy/}).waitFor()
     const before=await records(p)
     assert.equal(before.active,raw);assert.equal(before.previous,raw)
-    await button(p,'Try demo').click();await checkDemo(p)
+    await acknowledgeLegacy(p);await button(p,'Try demo').click();await checkDemo(p)
     assert.deepEqual(await records(p),before)
     await p.reload();await checkDemo(p)
     assert.deepEqual(await io(p),{opens:0,writes:0})
-    await button(p,'Exit demo').click();await heading(p,'Recovery copy available').waitFor()
+    await button(p,'Exit demo').click();await p.getByRole('heading',{name:/Your movie and series library|Keep your previous copy/}).waitFor()
     assert.deepEqual(await records(p),before)
     await ctx.close()
     done('legacy v1 raw active and recovery bytes remain unchanged through preview and hydration')

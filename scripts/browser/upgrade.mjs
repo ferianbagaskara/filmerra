@@ -71,7 +71,7 @@ try {
   await server.close()
   server = await preview({preview:{host,port,strictPort:true}})
   await page.reload()
-  await page.getByRole('heading',{name:'Recovery copy available'}).waitFor()
+  await page.getByRole('heading',{name:/Your movie and series library|Keep your previous copy/}).waitFor()
   assert.equal(await rawCopy(),raw)
   assert.equal(await page.getByRole('button',{name:'Add title'}).count(),0)
   await selectFile(page,raw); await click('Open library')

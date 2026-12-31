@@ -1,9 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { FileDown, FilePlus, FolderOpen, History, RefreshCw } from 'lucide-react'
 import type { LibraryState } from '../store/useLibrary'
 
-export function Files({library:l, welcome=false, switching=false, onResume}: {
-  library: LibraryState; welcome?: boolean; switching?: boolean; onResume?: () => void
+export function Files({library:l, welcome=false, switching=false, onResume, demoAction}: {
+  library: LibraryState; welcome?: boolean; switching?: boolean; onResume?: () => void; demoAction?: ReactNode
 }) {
   const {doc, candidate, phase} = l
   const candidateHeading = useRef<HTMLHeadingElement>(null)
@@ -52,7 +52,7 @@ export function Files({library:l, welcome=false, switching=false, onResume}: {
     <h2 id="file-candidate-heading" ref={candidateHeading} tabIndex={-1}>{candidate.link ? 'Open ' + candidate.source + '?' : 'Previous recovery copy'}</h2>
     <p>{candidate.doc.titles.length} titles · Revision {candidate.doc.revision} · ID {candidate.doc.datasetId}</p>
     {candidate.link ? <>
-      {(doc || phase === 'damaged') && <p>Opening different content replaces the active recovery copy. Only the most recent replaced copy is retained. Download recovery JSON first if needed.</p>}
+      {(doc || phase === 'damaged') && <p>Opening different content replaces the active recovery copy. The previous copy and older originals stay retained for emergency export. Download recovery JSON first if needed.</p>}
       {doc && candidate.doc.datasetId === doc.datasetId && candidate.doc.revision < doc.revision && <p role="alert"><strong>Older revision.</strong> Revision {candidate.doc.revision} is older than recovery revision {doc.revision}. Opening it intentionally uses that older file; it does not merge your recovery changes.</p>}
       {doc && candidate.doc.datasetId === doc.datasetId && candidate.doc.revision === doc.revision && JSON.stringify(candidate.doc) !== JSON.stringify(doc) && <p role="alert"><strong>Different content at the same revision.</strong> Download recovery JSON first to keep both versions.</p>}
     </> : <p>Recovery is read-only. Download this original JSON, then open it as a file to edit. The current library remains unchanged.</p>}
@@ -66,17 +66,30 @@ export function Files({library:l, welcome=false, switching=false, onResume}: {
   </section>
   if (confirmFresh && freshRequest) return <section className="panel" aria-labelledby="fresh-create-heading">
     <h2 id="fresh-create-heading" ref={candidateHeading} tabIndex={-1}>Create a new empty library?</h2>
-    <p>This starts a separate empty library. Your existing JSON files will not be changed. Once the new file is saved and verified, the current recovery copy becomes the previous recovery copy. Only the most recent previous copy is retained.</p>
-    {(l.diskMessage || !l.linked) && <p role={l.diskMessage ? 'alert' : undefined}>Your recovery may contain changes not saved to a file. Download a copy before switching if you need those changes.</p>}
-    <p>{phase === 'damaged' ? 'Cancel and choose Download original to keep the unreadable recovery bytes.' : <>If you meant to copy your existing titles instead, cancel and choose {l.linked ? 'Save as new file' : 'Save recovery to new file'}.</>}</p>
+    <p>This starts a separate empty library. Your existing JSON files will not be changed. Once the new file is saved and verified, the current recovery copy becomes the previous recovery copy. Older original copies remain preserved for emergency export.</p>
+    {(l.diskMessage || l.needsRescue) && <p role={l.diskMessage ? 'alert' : undefined}>Your recovery may contain changes not saved to a file. Download a copy before switching if you need those changes.</p>}
+    <p>{phase === 'damaged' ? 'Cancel and choose Download original to keep the unreadable recovery bytes.' : 'To keep your existing titles, download recovery JSON and open that file instead.'}</p>
     <div className="actions">
       <button className="primary gap-2" disabled={l.busy || !!l.editor} onClick={() => finishFresh(freshRequest.base)}><FilePlus size={16} aria-hidden/>Create empty file</button>
       <button onClick={() => { restoreFocus.current = 'fresh'; setFreshRequest(null) }}>Cancel</button>
       <button onClick={l.exportJSON}>{phase === 'damaged' ? 'Download original' : 'Download recovery JSON'}</button>
     </div>
   </section>
-  const entryFirst = welcome && !switching && phase === 'ready' && !l.diskMessage && !doc && l.base === null
-  const firstVisit = entryFirst && l.directSupported
+  if (welcome && l.rescueVisible) return <section className="file-controls gate-recovery" aria-label="Previous browser copy">
+    <p>{phase === 'damaged' ? 'This browser copy cannot be opened. Keep its original bytes before choosing another file.' : 'This browser has a previous copy. It may already be saved, but Filmerra cannot confirm that. Export it if you need it; it cannot be edited here.'}</p>
+    <div className="actions">
+      <button className="primary gap-2" onClick={l.exportJSON}><FileDown size={16} aria-hidden/>{phase === 'damaged' ? 'Download original' : 'Download recovery JSON'}</button>
+      <button ref={previousTrigger} onClick={() => void l.preview()} disabled={l.busy || l.dirty}><History size={16} aria-hidden/>Check for previous copy</button>
+      {l.preservedCount !== 0 && <button onClick={() => void l.exportPreserved()}>Download older preserved copies</button>}
+      <button onClick={l.acknowledgeRescue}>Back to file choices</button>
+    </div>
+    {l.preservedNotice && <p role="status">{l.preservedNotice}</p>}
+    <p>Downloading is not a verified save. Back keeps the original here. To edit it, choose Open existing file and select your exported JSON.</p>
+    {l.message && <p role="alert">{l.message}</p>}
+    {l.downloadPrevious && <button onClick={l.downloadPrevious}>Download unreadable previous copy</button>}
+  </section>
+  const entryFirst = welcome && !l.rescueVisible && !l.diskMessage && ['ready', 'damaged'].includes(phase)
+  const firstVisit = entryFirst && l.directSupported && l.base === null
   const entryHelp = !l.directSupported ? 'file-access-help' : firstVisit ? 'file-start-help' : undefined
   const entryActions = <>
     <div className="actions file-entry-actions">
@@ -84,28 +97,17 @@ export function Files({library:l, welcome=false, switching=false, onResume}: {
         aria-describedby={entryHelp} onClick={l.openLinked}><FolderOpen size={16} aria-hidden/>Open existing file</button>
       {(welcome || !doc) && <button ref={freshTrigger} className="gap-2" disabled={!l.directSupported || l.busy || !!l.editor}
         aria-describedby={entryHelp} onClick={startFresh}><FilePlus size={16} aria-hidden/>Create new file</button>}
+      {demoAction}
     </div>
-    {firstVisit && <p id="file-start-help" className="gate-start-help">New here? Create new file and choose where to save it. Returning? Open your latest JSON file.</p>}
     {!l.directSupported && <p id="file-access-help" role="status" className={welcome ? "gate-access-help" : "mt-3"}>This browser cannot save directly to a local file. Use a supported desktop Chrome or Edge browser to save changes. Here, you can try the read-only demo and download any recovery copy.</p>}
   </>
   return <section className={welcome ? 'file-controls' : 'panel'} aria-label={switching ? 'Switch library actions' : undefined}>
     {entryFirst && entryActions}
-    {phase === 'damaged' ? <div role="alert" className={welcome ? 'panel' : undefined}>
-      <h2>This recovery copy can’t be opened</h2><p>It may be damaged or from a newer version. Download the original before opening another file.</p>
-      <div className="actions"><button className="primary" onClick={l.exportJSON}>Download original</button></div>
-    </div> : doc && !l.linked ? <div className={welcome ? 'panel gate-recovery' : 'mb-3'}>
-      <h2>Recovery copy available</h2><p>{doc.titles.length} titles · Revision {doc.revision}. Open your JSON file to edit. Recovery is local, not synced.</p>
-      <div className="actions"><button onClick={l.exportJSON}><FileDown size={16} aria-hidden/>Download recovery JSON</button>
-      {l.directSupported && <button disabled={l.busy} onClick={l.createLinked}><FilePlus size={16} aria-hidden/>Save recovery to new file</button>}</div>
-    </div> : null}
     {l.diskMessage && l.linked && <div role="alert" className={welcome ? "panel" : undefined}><h2>File save needs attention</h2><p>{l.diskMessage}</p>
       <div className="actions"><button onClick={l.exportJSON}>Download recovery JSON</button><button disabled={l.busy || !!l.editor} onClick={l.retryDisk}><RefreshCw size={16} aria-hidden/>Retry file save</button>
         {l.directSupported && <button disabled={l.busy || !!l.editor} onClick={l.createLinked}>Save recovery to new file</button>}</div></div>}
-    {switching && doc && l.linked && <div className="panel switch-current"><h2>{l.fileName}</h2><p>{l.fileStatus} · {doc.titles.length} titles</p>
-      <div className="actions"><button className="primary" disabled={!l.canEdit} onClick={onResume}>Resume current library</button>
-        <button onClick={l.exportJSON}>Download backup JSON</button><button disabled={l.busy} onClick={l.createLinked}>Save as new file</button></div></div>}
     {!entryFirst && entryActions}
-    <button ref={previousTrigger} className="gate-link gap-1 mt-2" disabled={l.busy || l.dirty || !!l.editor} onClick={() => void l.preview()}><History size={16} aria-hidden/>Check for previous copy</button>
+    {!welcome && <button ref={previousTrigger} className="gate-link gap-1 mt-2" disabled={l.busy || l.dirty || !!l.editor} onClick={() => void l.preview()}><History size={16} aria-hidden/>Check for previous copy</button>}
     {l.message && <p role="alert">{l.message}</p>}
     {l.downloadPrevious && <button className={welcome ? "editor-secondary" : undefined} onClick={l.downloadPrevious}>Download unreadable previous copy</button>}
     {!welcome && <p className="mt-3 text-sm text-ink-muted">Changes must be saved to your linked JSON file. After refresh, reopen the file to continue editing. Recovery copies are only a safety net.</p>}

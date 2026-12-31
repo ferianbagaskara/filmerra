@@ -1,3 +1,5 @@
+import { simulateLegacyJournal } from './welcome-contract.mjs'
+import { acknowledgeLegacy } from './welcome-contract.mjs'
 import { buttonName } from './accessible-name.mjs'
 /* global window, document, Blob, DOMException, innerWidth */
 import assert from 'node:assert/strict'
@@ -40,7 +42,7 @@ const seed = (page,key,raw) => page.evaluate(({key,raw})=>new Promise((resolve,r
 }),{key,raw})
 const upload = async (page,raw) => {
   await page.evaluate(raw=>{window.securityDisk.incoming=raw;window.securityDisk.selected='incoming'},typeof raw==='string'?raw:{base64:raw.toString('base64')})
-  await button(page,'Open existing file').click()
+  await acknowledgeLegacy(page);await button(page,'Open existing file').click()
 }
 const diskState = page => page.evaluate(()=>({
   raw:window.securityDisk.raw,writes:window.securityDisk.writes,opens:window.securityDisk.opens,aborts:window.securityDisk.aborts,
@@ -48,7 +50,7 @@ const diskState = page => page.evaluate(()=>({
 async function switchFile(page) {
   await button(page,'Files').click()
   await button(page,'Close / Switch file').click()
-  await page.getByRole('heading',{name:'Close or switch library'}).waitFor()
+  await page.getByRole('heading',{name:'Your movie and series library'}).waitFor()
 }
 async function edit(page,notes) {
   await button(page,'Library').click()
@@ -98,7 +100,7 @@ async function fresh(page) {
     window.securityDisk=disk
   },original)
   await page.goto(base+'#library')
-  await button(page,'Open existing file').waitFor()
+  await acknowledgeLegacy(page)
 }
 async function scenario(run) {
   const context=await browser.newContext({viewport:{width:1440,height:900}})
@@ -108,7 +110,7 @@ async function scenario(run) {
 async function linked(context) {
   const page=await context.newPage()
   await fresh(page)
-  await button(page,'Open existing file').click()
+  await acknowledgeLegacy(page);await button(page,'Open existing file').click()
   await button(page,'Open library').click()
   await status(page,'Saved to file').waitFor()
   return page
@@ -126,7 +128,7 @@ async function newerTab(context,notes) {
   await fresh(page)
   const existing=(await stored(page)).active
   await page.evaluate(raw=>{window.securityDisk.raw=raw},existing)
-  await button(page,'Open existing file').click();await button(page,'Open library').click()
+  await acknowledgeLegacy(page);await button(page,'Open existing file').click();await button(page,'Open library').click()
   await status(page,'Saved to file').waitFor()
   await edit(page,notes)
   await status(page,'Saved to file').waitFor()
@@ -173,8 +175,6 @@ try {
     assert.deepEqual(await stored(b),newer)
     await button(b,'Cancel').click()
     assert.deepEqual(await stored(b),newer)
-    await button(b,'Resume current library').click()
-    await switchFile(b)
     await upload(b,original)
     await b.getByText(/Older revision/).waitFor()
     await button(b,'Open library').click()
@@ -183,7 +183,7 @@ try {
     assert.equal(replaced.previous,newer.active)
     assert.deepEqual(JSON.parse(replaced.active),fixture)
     await switchFile(b)
-    await button(b,'Check for previous copy').click()
+    await simulateLegacyJournal(b);await button(b,'Check for previous copy').click()
     assert.equal(await backup(b,'Download previous recovery JSON'),newer.active)
     assert.deepEqual(await stored(b),replaced)
     await button(b,'Cancel').click()
@@ -239,7 +239,7 @@ try {
     assert.deepEqual(JSON.parse((await diskState(a)).raw),JSON.parse(old.active))
     assert.deepEqual(await stored(a),old)
     await switchFile(a)
-    await button(a,'Open existing file').click()
+    await acknowledgeLegacy(a);await button(a,'Open existing file').click()
     await a.getByRole('heading',{name:'Open security-synthetic.json?'}).waitFor()
     await a.evaluate(()=>{window.securityDisk.raw+=' '})
     await button(a,'Open library').click()
@@ -248,7 +248,7 @@ try {
     assert.equal((await diskState(a)).writes,1)
     await button(a,'Cancel').click()
     await a.evaluate(()=>{window.securityDisk.raw=window.securityDisk.raw.trim()})
-    await button(a,'Open existing file').click();await button(a,'Open library').click()
+    await acknowledgeLegacy(a);await button(a,'Open existing file').click();await button(a,'Open library').click()
     // A separate explicit replacement preview cannot overwrite new browser data.
     await switchFile(a)
     await upload(a,original)
@@ -270,7 +270,7 @@ try {
     await seed(page,'active',ambiguous)
     await seed(page,'previous',original)
     await page.reload()
-    await page.getByRole('heading',{name:'This recovery copy can’t be opened'}).waitFor()
+    await page.getByRole('heading',{name:'Keep your previous copy'}).waitFor()
     assert.equal(await backup(page,'Download original'),ambiguous)
     assert.deepEqual(await stored(page),{active:ambiguous,previous:original})
     await upload(page,original)
@@ -278,7 +278,7 @@ try {
     await status(page,'Saved to file').waitFor()
     assert.equal((await stored(page)).previous,ambiguous)
     await switchFile(page)
-    await button(page,'Check for previous copy').click()
+    await simulateLegacyJournal(page);await button(page,'Check for previous copy').click()
     await page.getByRole('alert').getByText(/original bytes are available/).waitFor()
     assert.equal(await backup(page,'Download unreadable previous copy'),ambiguous)
     assert.equal((await stored(page)).previous,ambiguous)

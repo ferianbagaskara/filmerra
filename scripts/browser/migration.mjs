@@ -1,3 +1,4 @@
+import { simulateLegacyJournal } from './welcome-contract.mjs'
 import { buttonName } from './accessible-name.mjs'
 import { installFilePicker, selectFile, reconnect } from './native-file.mjs'
 /* global window */
@@ -77,7 +78,7 @@ try {
     server=await preview({preview:{host,port,strictPort:true}})
   }
   await page.reload();
-  await page.getByRole('heading',{name:'Recovery copy available'}).waitFor()
+  await page.getByRole('heading',{name:/Your movie and series library|Keep your previous copy/}).waitFor()
   assert.deepEqual(await stored(),{active:originalRaw,previous:priorRaw})
   await selectFile(page,originalRaw);await button('Open library').click()
   await button('Edit Paper Observatory').waitFor();await saved()
@@ -103,7 +104,7 @@ try {
   assert.equal((await stored()).previous,priorRaw)
   await page.reload();await reconnect(page);await button('Edit Cloudline Station').waitFor()
   assert.deepEqual(await backup(),edited)
-  await button('Files').click();await button('Close / Switch file').click();await button('Check for previous copy').click()
+  await button('Files').click();await button('Close / Switch file').click();await simulateLegacyJournal(page);await button('Check for previous copy').click()
   const recovering=page.waitForEvent('download')
   await button('Download previous recovery JSON').click()
   assert.equal(await readFile(await(await recovering).path(),'utf8'),priorRaw)

@@ -1,3 +1,5 @@
+import { URL } from 'node:url'
+import { acknowledgeLegacy } from './welcome-contract.mjs'
 import { buttonName } from './accessible-name.mjs'
 /* global window, indexedDB */
 import assert from 'node:assert/strict'
@@ -30,7 +32,7 @@ const db=(p,key)=>p.evaluate(key=>new Promise((resolve,reject)=>{
 const snapshot=async p=>({active:await db(p,'active'),previous:await db(p,'previous'),ticket:await db(p,'ai-sync:pending:v1')})
 const download=async(p,name)=>{const wait=p.waitForEvent('download');await b(p,name).click();return readFile(await(await wait).path(),'utf8')}
 const saved=p=>p.getByText('Saved to file',{exact:true}).waitFor()
-const open=async p=>{await b(p,'Open existing file').click();await b(p,'Open library').click();await saved(p)}
+const open=async p=>{await acknowledgeLegacy(p);await b(p,'Open existing file').click();await b(p,'Open library').click();await saved(p)}
 const nav=(p,name)=>p.getByRole('navigation',{name:'Main'}).getByRole('button',{name:buttonName(name),exact:true}).click()
 const menu=async p=>{if(await b(p,'Files').getAttribute('aria-expanded')!=='true')await b(p,'Files').click()}
 const ai=async p=>{await menu(p);await b(p,'AI Sync (Prompt & Merge)').click();await p.getByRole('dialog',{name:'AI Sync'}).waitFor()}
@@ -42,7 +44,7 @@ const response=(payload,priority='P1')=>{
 const review=async(p,raw)=>{await b(p,'Continue to import').click();await p.getByLabel('Paste response JSON').fill(raw);await b(p,'Review pasted JSON').click()}
 const reopenRecovery=async p=>{
  p.once('dialog',d=>d.accept());await b(p,'Reopen recovery').click()
- await p.getByRole('heading',{name:'Recovery copy available'}).waitFor()
+ await p.getByRole('heading',{name:/Your movie and series library|Keep your previous copy/}).waitFor()
  assert.equal(await b(p,'Add title').count(),0)
 }
 function observe(p){p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});p.on('request',r=>{if(!r.url().startsWith(base)&&!r.url().startsWith('blob:'))errors.push(r.url())})}
@@ -54,7 +56,7 @@ async function start(file,width,colorScheme){
  await open(p);return [context,p]
 }
 try{
- assert(base.endsWith('/filmerra/'))
+ assert(new URL(base).pathname === '/')
  const [a,p]=await start('shared.json',1440,'light')
  const [bctx,q]=await start('shared.json',390,'dark')
  assert.equal(await db(p,'active'),original);assert.equal(await db(q,'active'),original);assert.equal(disk.writes('shared.json'),0)
@@ -96,7 +98,7 @@ try{
  await p.getByRole('alert').filter({hasText:/requested C.*File save was not confirmed/}).waitFor()
  assert.equal(await disk.read('shared.json'),externalRaw);assert.equal(disk.writes('shared.json'),2)
  assert.equal(await db(p,'active'),bRaw);assert.equal(await download(p,'Download recovery JSON'),bRaw)
- await reopenRecovery(p);await b(p,'Open existing file').click();await p.getByText('Different content at the same revision.').waitFor()
+ await reopenRecovery(p);await acknowledgeLegacy(p);await b(p,'Open existing file').click();await p.getByText('Different content at the same revision.').waitFor()
  const beforeCancel=await snapshot(p);await b(p,'Cancel').click();assert.deepEqual(await snapshot(p),beforeCancel)
  await open(p);assert.equal(await db(p,'active'),externalRaw);assert.equal(await db(p,'previous'),bRaw)
  await menu(p);const transfer=await download(p,'Download backup JSON');assert.equal(transfer,externalRaw)
@@ -112,7 +114,7 @@ try{
  // The backup is the corresponding full canonical document, not necessarily equal whitespace.
  const copiedJournal=await db(r,'active');assert.deepEqual(JSON.parse(copiedJournal),copiedDoc)
  await menu(r);const copiedBackup=await download(r,'Download backup JSON');assert.equal(copiedBackup,copiedJournal);assert.deepEqual(JSON.parse(copiedBackup),copiedDoc)
- await r.reload();await r.getByRole('heading',{name:'Recovery copy available'}).waitFor();assert.equal(await b(r,'Add title').count(),0)
+ await r.reload();await r.getByRole('heading',{name:/Your movie and series library|Keep your previous copy/}).waitFor();assert.equal(await b(r,'Add title').count(),0)
  await open(r);assert.equal(await db(r,'active'),copiedJournal);assert.equal(await disk.read('transferred.json'),copied);assert.equal(disk.writes('transferred.json'),1)
  // A browser lacking direct writable-file APIs cannot pretend to edit this
  // portable file. It can still explore isolated read-only demo screens.

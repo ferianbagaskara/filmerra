@@ -1,3 +1,4 @@
+import { acknowledgeLegacy } from './welcome-contract.mjs'
 import { buttonName } from './accessible-name.mjs'
 /* global window, indexedDB, navigator, DOMException */
 import { log } from "node:console"
@@ -32,15 +33,15 @@ async function start(){
  window.showOpenFilePicker=async()=>[await handle()];window.showSaveFilePicker=handle})
  const p=await ctx.newPage();await p.goto(server.resolvedUrls.local[0]);await b(p,'Open existing file').waitFor();return [ctx,p]
 }
-const open=async p=>{await b(p,'Open existing file').click();await b(p,'Open library').click()}
+const open=async p=>{await acknowledgeLegacy(p);await b(p,'Open existing file').click();await b(p,'Open library').click()}
 const menu=async p=>{await b(p,'Files').click()}
 try{
  const [ctx,p]=await start();await db(p,'active',legacy,true);await p.reload()
  assert.equal(await downloaded(p,'Download recovery JSON'),legacy)
- await p.evaluate(async()=>window.__put('a.json',' \n'));await b(p,'Save recovery to new file').click()
- await p.getByText(/Choose a new empty file/).waitFor()
- assert.equal(await p.evaluate(()=>window.__text('a.json')),' \n')
- await p.evaluate(async()=>window.__put('a.json',''));await b(p,'Save recovery to new file').click();await b(p,'Add title').waitFor()
+ assert.equal(await b(p,'Save recovery to new file').count(),0)
+ const rescued=await downloaded(p,'Download recovery JSON')
+ await p.evaluate(async raw=>window.__put('a.json',raw),rescued)
+ await open(p);await b(p,'Add title').waitFor()
  assert.equal(await p.evaluate(()=>window.__text('a.json')),legacy);assert.equal(await db(p,'active'),legacy)
  await menu(p);await b(p,'AI Sync (Prompt & Merge)').click();const exp=await downloaded(p,'Download enrichment JSON')
  const metadata=await db(p,'ai-sync:pending:v1');assert.ok(metadata)
@@ -97,5 +98,5 @@ try{
   assert.equal(JSON.parse(await p.evaluate(()=>window.__text('a.json'))).titles[0].watchPriority,'P1')
   await ctx.close()
  }
- log('PASS: original legacy bytes/download/new-file, nonempty refusal, pending ticket on identical reconnect, post-commit verification failure with previous file detached, denied permission, failed write preservation, portable file transfer and AI file-failure/retry honesty.')
+ log('PASS: original legacy bytes/download/explicit reopen, nonempty refusal, pending ticket on identical reconnect, post-commit verification failure with previous file detached, denied permission, failed write preservation, portable file transfer and AI file-failure/retry honesty.')
 } finally{await browser.close();await server.httpServer.close()}

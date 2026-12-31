@@ -1,3 +1,4 @@
+import { acknowledgeLegacy } from './welcome-contract.mjs'
 import { buttonName } from './accessible-name.mjs'
 import { installFilePicker, openFixture, reconnect } from './native-file.mjs'
 /* global window, document */
@@ -74,8 +75,8 @@ try{
   await b(page,'Watchlist').click()
   await selected(page,'Watchlist',url)
   await b(page,'Files').click();await b(page,'Close / Switch file').click()
-  await b(page,'Open existing file').click();
-  await b(page,'Cancel').click();await b(page,'Resume current library').click()
+  await acknowledgeLegacy(page);await b(page,'Open existing file').click();
+  await b(page,'Cancel').click();await acknowledgeLegacy(page);await b(page,'Open existing file').click();await b(page,'Open library').click()
   await selected(page,'Watchlist',url)
   assert.deepEqual(await stored(page),raw)
   await page.reload();await reconnect(page)

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 import { Moon, Settings, Sun } from 'lucide-react'
 import type { Theme } from '../lib/startup/theme'
 
-export function SettingsMenu({theme, choose, open, setOpen}: {theme:Theme; choose:(theme:Theme)=>void; open:boolean; setOpen:(open:boolean)=>void}) {
+export function SettingsMenu({theme, choose, open, setOpen, exportPreserved, preservedNotice}: {theme:Theme; choose:(theme:Theme)=>void; open:boolean; setOpen:(open:boolean)=>void; exportPreserved?:()=>void; preservedNotice?:string}) {
   const panelId = useId()
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -37,6 +37,11 @@ export function SettingsMenu({theme, choose, open, setOpen}: {theme:Theme; choos
           </button>
         })}
       </div>
+      {exportPreserved && <div className="mt-3">
+        <button className="w-full" onClick={exportPreserved}>Download preserved originals</button>
+        <p className="mt-2 text-sm text-ink-muted">Emergency archive of original JSON strings, not a library file. Exporting does not remove them.</p>
+        {preservedNotice && <p role="status" className="mt-2 text-sm">{preservedNotice}</p>}
+      </div>}
     </>}</section>
   </div>
 }

@@ -95,7 +95,7 @@ async function run(width,theme){
     await role(b('Open existing file'),'welcome primary','borderless')
     await role(b('Create new file'),'welcome create','control')
     await role(b('Try demo'),'welcome secondary','control')
-    await role(b('Check for previous copy'),'welcome text link','borderless')
+    assert.equal(await b('Check for previous copy').count(),0)
     await hover(b('Try demo'),'welcome secondary','control')
     await role(b('Settings'),'welcome settings','control')
     await hover(b('Settings'),'settings utility','control')

@@ -1,3 +1,5 @@
+import { URL } from 'node:url'
+import { acknowledgeLegacy } from './welcome-contract.mjs'
 import { buttonName } from './accessible-name.mjs'
 /* global window, document, indexedDB, getComputedStyle */
 // Actual native capability and visual smoke for each lockfile engine. A separate
@@ -46,7 +48,7 @@ async function ordinaryFits(locator,kind){
 }
 try{
  await mkdir('.local/engine-qa',{recursive:true})
- assert(base.endsWith('/filmerra/'))
+ assert(new URL(base).pathname === '/')
  // Unmodified real browser APIs. Do not invoke native picker dialogs.
  const native=await browser.newContext({colorScheme:'light',viewport:{width:1440,height:900},serviceWorkers:'block'}),p=await native.newPage();native.setDefaultTimeout(10000);await observe(p);await p.goto(base);await ready(p)
  const capability=await p.evaluate(()=>({open:typeof window.showOpenFilePicker==='function',save:typeof window.showSaveFilePicker==='function'})),supported=capability.open&&capability.save
@@ -66,14 +68,14 @@ try{
  // Recover on the actual unsupported engine without claiming it can write.
  if(!supported){
   await p.evaluate(raw=>new Promise((resolve,reject)=>{const r=indexedDB.open('filmmi',1);r.onerror=()=>reject(r.error);r.onsuccess=()=>{const db=r.result,t=db.transaction('documents','readwrite'),s=t.objectStore('documents');s.put(raw,'active');s.put(raw+' ','previous');t.oncomplete=()=>{db.close();resolve()};t.onabort=()=>{db.close();reject(t.error)}}}),raw)
-  await p.reload();await p.getByRole('heading',{name:'Recovery copy available'}).waitFor();assert(await b(p,'Open existing file').isDisabled());assert(await b(p,'Create new file').isDisabled());assert.equal(await b(p,'Save recovery to new file').count(),0)
+  await p.reload();await p.getByRole('heading',{name:/Your movie and series library|Keep your previous copy/}).waitFor();assert(await b(p,'Open existing file').isDisabled());assert(await b(p,'Create new file').isDisabled());assert.equal(await b(p,'Save recovery to new file').count(),0)
   assert.equal(await download(p,'Download recovery JSON'),raw);await b(p,'Check for previous copy').click();assert.equal(await download(p,'Download previous recovery JSON'),raw+' ');await b(p,'Cancel').click();assert.deepEqual(await stored(p),[raw,raw+' ']);await shot(p,'native-recovery-320-dark',true)
  }
  await b(p,'Try demo').click();await p.getByRole('heading',{name:'Read-only demo'}).waitFor();await nav(p,'Library');assert.equal(await p.locator('.inline-title-select,.record-edit').count(),0);assert.equal(await b(p,'Add title').count(),0);await b(p,'Exit demo').click();await ready(p);if(!supported)assert.deepEqual(await stored(p),[raw,raw+' ']);await native.close()
 
  // Explicit test-only picker and actual temporary JSON file bytes. This is
  // not evidence of native file-picker support on Firefox/WebKit.
- const ctx=await browser.newContext({colorScheme:'light',viewport:{width:1440,height:900},serviceWorkers:'block'});ctx.setDefaultTimeout(10000);await disk.install(ctx,file);const q=await ctx.newPage();await observe(q);await q.goto(base);await ready(q);await b(q,'Open existing file').click();await b(q,'Open library').click();await saved(q);await nav(q,'Library')
+ const ctx=await browser.newContext({colorScheme:'light',viewport:{width:1440,height:900},serviceWorkers:'block'});ctx.setDefaultTimeout(10000);await disk.install(ctx,file);const q=await ctx.newPage();await observe(q);await q.goto(base);await ready(q);await acknowledgeLegacy(q);await b(q,'Open existing file').click();await b(q,'Open library').click();await saved(q);await nav(q,'Library')
  assert.equal(await disk.read(file),raw);assert.equal(disk.writes(file),0)
  for(const theme of ['light','dark']){
   if(await q.locator('html').getAttribute('data-theme')!==theme)await switchTheme(q,theme)
@@ -94,6 +96,6 @@ try{
  }
  await q.setViewportSize({width:390,height:844});await nav(q,'Overview');await b(q,'Log episode · '+series.title).click();const progress=q.getByRole('dialog',{name:'Log episode'});await progress.waitFor();await ordinaryFits(progress.locator('.editor-field select:visible'),'editor');await b(q,'Cancel').click();await progress.waitFor({state:'hidden'})
  // Reload must hide editing until explicit reconnect even in mocked-picker mode.
- await q.reload();await q.getByRole('heading',{name:'Recovery copy available'}).waitFor();assert.equal(await b(q,'Add title').count(),0);assert.equal(await download(q,'Download recovery JSON'),raw);await b(q,'Open existing file').click();await b(q,'Open library').click();await saved(q);assert.equal(await disk.read(file),raw);assert.equal(disk.writes(file),0);await ctx.close()
+ await q.reload();await q.getByRole('heading',{name:/Your movie and series library|Keep your previous copy/}).waitFor();assert.equal(await b(q,'Add title').count(),0);assert.equal(await download(q,'Download recovery JSON'),raw);await acknowledgeLegacy(q);await b(q,'Open existing file').click();await b(q,'Open library').click();await saved(q);assert.equal(await disk.read(file),raw);assert.equal(disk.writes(file),0);await ctx.close()
  assert.deepEqual(errors,[]);log(JSON.stringify({engine:engineName,version:browser.version(),nativePickers:capability,layouts:report},null,2));log(`PASS ${title}: actual native capability/fallback, ${report.length} welcome/linked layouts, menu/editor/focus/select fit, read-only/demo/recovery and exact unchanged synthetic file; no app console/page/outbound errors.`)
 }finally{await browser.close();await server.close();await disk.dispose()}
