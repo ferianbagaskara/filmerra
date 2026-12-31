@@ -24,8 +24,8 @@ export function ConnectionGate({ library, switching, onResume, headingRef, onTry
       </section>}
       <div className="gate-privacy"><HardDrive size={16} aria-hidden/>
         <div className="gate-privacy-copy">
-          <p>Your data stays in your JSON file. No account or automatic sync.</p>
-          <p>To continue on another device, transfer the latest file or wait for cloud sync to finish. Browser storage is for recovery only. After refresh, reopen your file to edit.</p>
+          <p>Your JSON file is yours. No account or automatic sync.</p>
+          <p>After refresh, reopen your file to edit. On another device, open the latest saved file after transfer or cloud sync finishes. Browser storage is only for emergency recovery.</p>
         </div>
       </div>
     </div>

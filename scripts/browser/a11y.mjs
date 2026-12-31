@@ -275,7 +275,7 @@ try{
   for(const name of ['Open existing file','Create new file']){
     assert(await b(p,name).isDisabled());assert.equal(await b(p,name).getAttribute('aria-describedby'),'file-access-help')
   }
-  assert.match(await p.locator('#file-access-help').textContent(),/If a recovery copy exists, you can download it/);await inspect(p,'unsupported');await b(p,'Try demo').click();await h(p,'Read-only demo').waitFor();await c.close()
+  assert.match(await p.locator('#file-access-help').textContent(),/try the read-only demo and download any recovery copy/);await inspect(p,'unsupported');await b(p,'Try demo').click();await h(p,'Read-only demo').waitFor();await c.close()
   // First creation must actually save a new empty JSON and move focus to the
   // destination. No browser-only editable mode or data mutation by a11y QA.
   await disk.put('a11y-empty.json','')

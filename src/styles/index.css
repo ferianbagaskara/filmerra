@@ -123,7 +123,7 @@ nav button[aria-current] { @apply bg-pill-active text-pill-ink }
 .metric-card { @apply flex min-w-0 flex-col items-start rounded-2xl border border-hairline bg-surface; padding: var(--card-padding); min-height: 138px; overflow-wrap: anywhere }
 .metric-card dt { @apply text-xs font-medium text-ink-muted; display: flex; align-items: center; min-height: 18px; line-height: 18px }
 .metric-card > dd:not(.metric-detail) { @apply font-bold tracking-tight; margin-top: 9px; font-size: var(--erra-typography-kpi-mobile-size); line-height: 1.2 }
-.metric-card .metric-detail { @apply w-full text-ink-muted; margin-top: 9px; font-size: 11px; line-height: 16px }
+.metric-card .metric-detail { @apply w-full text-ink-muted; margin-top: 9px; font-size: var(--erra-typography-body-size); line-height: 1.5 }
 .metric-detail meter { @apply block w-full; height: 6px; margin-bottom: 6px }
 .section-heading { @apply flex items-center gap-2 }
 .continue-list { @apply mt-4 grid gap-4 md:grid-cols-2 }
@@ -131,7 +131,7 @@ nav button[aria-current] { @apply bg-pill-active text-pill-ink }
 .continue-card > div { @apply w-full min-w-0 }
 .continue-title { @apply flex w-full flex-col items-start justify-center text-start rounded-lg; gap: 3px; overflow-wrap: anywhere }
 .continue-name { @apply text-sm font-semibold; letter-spacing: -.01em }
-.continue-meta { @apply text-xs font-normal text-ink-muted; line-height: 18px }
+.continue-meta { @apply text-sm font-normal text-ink-muted; line-height: 1.5 }
 .continue-footer { @apply flex justify-end border-t border-hairline pt-3 }
 .episode-meter { @apply block w-full mt-3; height: 6px }
 @media (width >= 60rem) {
@@ -140,7 +140,6 @@ nav button[aria-current] { @apply bg-pill-active text-pill-ink }
   .metric-card { @apply rounded-3xl; min-height: var(--erra-layout-kpi-min-height-desktop) }
   .metric-card dt { min-height: 24px }
   .metric-card > dd:not(.metric-detail) { font-size: var(--erra-typography-kpi-desktop-size) }
-  .metric-card .metric-detail { font-size: var(--erra-typography-meta-size); line-height: 18px }
   .continue-list { @apply gap-4 }
 }
 
@@ -178,16 +177,16 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
 .records thead { @apply bg-subtle text-xs text-muted-on-subtle }
 .records thead th { @apply font-semibold py-3 }
 .records th:first-child { width: 24% }
-.records th:nth-child(4) { width: 19% }
-.records th:nth-child(5) { width: 14% }
-.records th:last-child { width: 11% }
+.records thead th:nth-child(2) { width: 19% }
+.records thead th:nth-child(3) { width: 14% }
+.records thead th:nth-child(6) { width: 11% }
 .records tbody tr { @apply border-t border-hairline }
 .records button { @apply text-left rounded-lg justify-start w-full; overflow-wrap: anywhere }
 .records button:not(:disabled):hover { @apply underline }
 .records .record-title { @apply flex-col items-start justify-center; gap: 2px }
 .record-title-name { @apply text-sm font-semibold; line-height: 20px }
 .records small { @apply block font-medium text-xs text-ink-muted }
-.records .start-title { @apply text-xs font-semibold underline underline-offset-4 }
+.records .start-title { @apply text-sm font-semibold underline underline-offset-4; min-height: var(--erra-control-height-touch) }
 .cell-label { display: none }
 .row-status { @apply flex flex-col items-start }
 .catalog-controls { padding: var(--card-padding) }
@@ -198,7 +197,7 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
   gap: .625rem;
   align-items: center;
 }
-.catalog-search, .catalog-type, .catalog-more, .catalog-sync { grid-column: 1 / -1 }
+.catalog-search, .catalog-type, .catalog-sync { grid-column: 1 / -1 }
 .catalog-search, .catalog-choice, .catalog-more {
   @apply flex min-w-0 items-center rounded-xl border border-control-border bg-elevated px-3 gap-2; min-height: var(--control-size);
 }
@@ -216,7 +215,7 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
 .catalog-type button { @apply flex-1 px-3 text-sm font-medium text-muted-on-subtle whitespace-nowrap; flex-basis: auto }
 .catalog-type button[aria-pressed=true] { @apply bg-pill-active text-pill-ink }
 .catalog-type button[aria-pressed=false]:hover { @apply bg-surface }
-.catalog-choice { @apply text-xs font-medium text-ink-muted flex-col items-stretch gap-0 pt-2 }
+.catalog-choice { @apply text-sm font-medium text-ink-muted flex-col items-stretch gap-0 pt-2 }
 .catalog-choice select { @apply text-sm cursor-pointer }
 .native-select-wrap { position: relative; display: block; width: 100%; min-width: 0; flex: 1 1 auto }
 .native-select-wrap > select { appearance: none; width: 100%; min-width: 0; padding-inline-end: 28px; cursor: pointer }
@@ -227,25 +226,33 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
 .catalog-choice .native-select-arrow { inset-inline-end: 4px }
 .catalog-choice option { @apply bg-surface }
 .catalog-more { @apply justify-center text-sm }
-.catalog-check { @apply flex min-h-11 items-center gap-2 text-xs font-medium cursor-pointer; min-width: 0 }
+.catalog-check { @apply flex min-h-11 items-center gap-2 text-sm font-medium cursor-pointer; min-width: 0 }
 .catalog-check input { @apply size-4 accent-pill-active shrink-0 }
 .catalog-sync { @apply flex flex-wrap items-center justify-between gap-x-3 }
 .catalog-sync-action { @apply gap-1.5 border border-control-border bg-elevated px-3 text-sm whitespace-nowrap }
 .catalog-extra { @apply mt-3 }
 #extra-filters[hidden] { display: none }
-.catalog-count { @apply flex min-h-11 items-center justify-between text-xs text-ink-muted mt-3 pt-1 border-t border-hairline }
-.catalog-count button { @apply px-2 underline underline-offset-2 text-ink-primary }
+.catalog-count { @apply flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted mt-3 }
+.catalog-count-copy { @apply mr-auto font-medium }
+.catalog-sort-summary, .catalog-more-narrow { display: none }
+#catalog-sort { flex: 0 1 17rem; min-width: 0 }
+#catalog-sort .catalog-choice { @apply flex-row items-center gap-2 pt-0 whitespace-nowrap }
+
+.catalog-count .catalog-clear { @apply px-2 underline underline-offset-2 text-ink-primary }
+.catalog-count .catalog-more { @apply text-ink-primary text-sm font-semibold gap-2 whitespace-nowrap }
+.empty-actions { @apply flex flex-wrap gap-2 justify-center mt-4 }
+
 @media (width >= 48rem) {
   .catalog-bar { grid-template-columns: repeat(3, minmax(0, 1fr)) }
   .catalog-search { grid-column: span 2 }
-  .catalog-type, .catalog-more { grid-column: auto }
+  .catalog-type { grid-column: auto }
   .catalog-extra { grid-template-columns: repeat(4, minmax(0, 1fr)) }
   .records th, .records td { @apply px-3 }
 }
 @media (width >= 60rem) {
   .records th, .records td { @apply px-4 }
-  .catalog-bar { grid-template-columns: minmax(0,1fr) minmax(12rem,.9fr) minmax(9rem,.8fr) minmax(11rem,.95fr) auto }
-  .catalog-search, .catalog-type, .catalog-more { grid-column: auto }
+  .catalog-bar { grid-template-columns: minmax(0,1.35fr) minmax(12rem,1fr) minmax(10rem,.9fr) }
+  .catalog-search, .catalog-type { grid-column: auto }
   .catalog-type { min-width: 0 }
   .catalog-type button { padding-inline: .5rem }
   .catalog-bar .catalog-choice { @apply flex-row items-center gap-2 pt-0 whitespace-nowrap }
@@ -258,7 +265,25 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
   .catalog-extra { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
 @media (width < 32rem) {
-  .catalog-bar .catalog-choice { grid-column: 1 / -1 }
+  .catalog-bar .catalog-choice { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 6px; padding-block: 0; white-space: nowrap }
+  .catalog-bar .catalog-check { grid-column: 1 / -1 }
+  /* Reserve a column for the disclosure, letting count/sort copy wrap inside
+     the other column rather than sending the whole button to a new row when
+     fallback-font or platform glyph metrics change by just a few pixels. */
+  .catalog-count { display: grid; grid-template-columns: minmax(0,1fr) fit-content(70%); align-items: center }
+  .catalog-count-copy { min-width: 0; margin-inline-end: 0; overflow-wrap: anywhere }
+  .catalog-count .catalog-more { justify-self: end; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere }
+  .catalog-count .catalog-more > span { min-width: 0 }
+  .catalog-count .catalog-clear { justify-self: end }
+  .catalog-count:has(.catalog-clear) .catalog-more { grid-column: 1 / -1 }
+  #catalog-sort { grid-column: 1 / -1 }
+  #catalog-sort[data-expanded=false]:not(:focus-within) { display: none }
+  .catalog-count:has(#catalog-sort[data-expanded=true],#catalog-sort:focus-within) .catalog-sort-summary { display: none }
+  .catalog-more-wide { display: none }
+  .catalog-more-narrow { display: inline }
+  .catalog-sort-summary { display: block; font-size: var(--erra-typography-body-size); font-weight: var(--erra-typography-weight-regular) }
+  :is(.catalog-bar,#catalog-sort) .catalog-choice .native-select-wrap > select { padding-inline-end: 20px }
+  :is(.catalog-bar,#catalog-sort) .catalog-choice .native-select-arrow { inset-inline-end: 0 }
   .catalog-extra { grid-template-columns: minmax(0, 1fr) }
 }
 @media (60rem <= width < 80rem) {
@@ -273,6 +298,7 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
   .records th:first-child { @apply block w-full p-0 pb-3 }
   .records td { @apply grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-2 text-[13px] p-0 py-1 }
   .cell-label { @apply block text-ink-muted text-xs }
+  .cell-label-primary { @apply text-sm }
 }
 @media (48rem <= width < 60rem) {
   .records tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--section-gap); align-items: start }
@@ -303,7 +329,7 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
 .tier-empty { @apply text-ink-muted }
 .title-tags { @apply flex flex-wrap gap-1; min-width: 0 }
 .title-tags span { @apply rounded-lg bg-subtle text-muted-on-subtle px-2 py-1 text-xs; max-width: 100%; overflow-wrap: anywhere }
-.insight-rate { @apply text-2xl font-bold text-ink-primary tracking-tight }
+.insight-rate { @apply text-2xl font-bold text-ink-primary tracking-tight; margin-inline-end: .25rem }
 /* Shared app-family chrome and first-run connection gate. */
 .app-header { @apply bg-canvas relative z-10; padding-top: env(safe-area-inset-top) }
 .welcome-header { @apply flex items-center justify-between; min-height: var(--header-height) }
@@ -328,7 +354,7 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
 .appearance-segments button[aria-pressed=true] { @apply bg-pill-active text-pill-ink }
 .appearance-segments button[aria-pressed=false]:hover { @apply bg-elevated text-ink-primary }
 .file-menu h2 { @apply text-sm font-semibold; overflow-wrap: anywhere }
-.file-menu p { @apply text-xs text-ink-muted leading-relaxed mt-1; overflow-wrap: anywhere; }
+.file-menu p { @apply text-sm text-ink-muted leading-relaxed mt-1; overflow-wrap: anywhere; }
 .file-menu .file-menu-detail { @apply flex items-center gap-2; }
 .file-menu .actions { @apply grid gap-0 mt-3 pt-1 border-t border-hairline; }
 .file-menu .actions button { @apply w-full justify-start rounded-xl border-0 px-2 gap-2 text-sm text-start; }
@@ -371,7 +397,7 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
 .gate-card .actions button:not(.primary), .gate-card .gate-demo > button, .gate-card .file-controls > .editor-secondary { background: var(--erra-color-elevated); font-weight: var(--erra-typography-weight-medium) }
 .gate-card .actions button:not(.primary):not(:disabled):hover, .gate-card .gate-demo > button:not(:disabled):hover { background: var(--erra-color-subtle) }
 .gate-card .gate-link { justify-self: start; margin: 0; min-width: 0; gap: 6px; text-align: start }
-.gate-privacy { display: flex; align-items: start; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--erra-color-border); font-size: var(--erra-typography-meta-size); line-height: 1.5; color: var(--erra-color-muted) }
+.gate-privacy { display: flex; align-items: start; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--erra-color-border); font-size: var(--erra-typography-body-size); line-height: 1.5; color: var(--erra-color-muted) }
 .gate-privacy svg { flex: none; width: 16px; height: 16px; margin-top: 1px }
 .gate-privacy-copy { display: grid; gap: 4px; min-width: 0 }
 @media (width < 60rem) {
@@ -404,16 +430,16 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
 }
 
 .gate-demo { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--erra-color-border) }
-.gate-demo-help { margin-top: 8px; color: var(--erra-color-muted); font-size: var(--erra-typography-meta-size); line-height: 1.5 }
+.gate-demo-help { margin-top: 8px; color: var(--erra-color-muted); font-size: var(--erra-typography-body-size); line-height: 1.5 }
 .gate-example { @apply mt-3 text-xs font-medium text-ink-muted }
 .demo-notice { @apply flex flex-wrap items-start justify-between gap-3; }
 .demo-notice > div { flex: 1 1 10rem; }
-.demo-notice p { @apply text-xs mt-1 }
+.demo-notice p { @apply text-sm mt-1 }
 .record-readonly { display: flex; flex-direction: column; align-items: start; gap: 2px; }
 
-.catalog-active { @apply text-xs mt-3 break-words }
+.catalog-active { @apply text-sm mt-2 break-words }
 .catalog-active strong { @apply font-semibold text-ink-primary }
-.catalog-missing { @apply text-xs mt-1 }
+.catalog-chip { @apply inline-block rounded-lg bg-subtle text-muted-on-subtle px-2 py-1 m-0.5 align-middle; max-width: calc(100% - .25rem); overflow-wrap: anywhere }
 #extra-filters > .catalog-sync { @apply mt-2; }
 .catalog-more { @apply justify-between }
 .catalog-more svg { flex-shrink: 0 }
@@ -430,6 +456,9 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
 .records .record-edit:not(:disabled):hover { background: var(--erra-color-subtle) }
 .records .record-edit:disabled { opacity: .65 }
 .records .record-actions { text-align: right }
+.record-actions-content { @apply flex flex-col items-end gap-1 }
+.records .record-progress { width: auto; justify-content: flex-end; text-align: right; padding-inline: 2px; }
+
 .record-readonly { padding-block: 8px }
 /* A real native select with a deterministic, non-intercepting chevron.
    Reserve the entire arrow area so its widest option remains fully readable. */
@@ -446,6 +475,14 @@ meter::-moz-meter-bar { background: var(--bar-color); border-radius: var(--erra-
 @media (width < 60rem) {
   .records .record-actions { display: flex; justify-content: flex-end; margin-top: 8px; border-top: 1px solid var(--color-hairline); padding-top: 8px }
   .records td { align-items: center }
+  .records td:has(.row-status .start-title) .cell-label { align-self: start; padding-block-start: 6px }
+  .record-actions-content { flex: 1; flex-direction: row; align-items: center; justify-content: flex-end; gap: .5rem }
+  .record-actions-content:has(.record-progress) { justify-content: space-between }
 }
 
-.gate-start-help { color: var(--erra-color-muted); font-size: var(--erra-typography-meta-size); line-height: 1.5 }
+
+.gate-start-help { color: var(--erra-color-muted); font-size: var(--erra-typography-body-size); line-height: 1.5 }
+
+/* Never let a percentage hide the scope of the episode data behind it. */
+.series-progress-coverage { padding: .75rem; border: 1px solid var(--erra-color-border); border-radius: var(--erra-control-input-radius); background: var(--erra-color-subtle); }
+.series-progress-coverage strong { color: var(--erra-color-ink); font-weight: var(--erra-typography-weight-medium); }

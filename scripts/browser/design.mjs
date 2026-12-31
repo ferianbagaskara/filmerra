@@ -75,8 +75,9 @@ try {
   assert.deepEqual(await priorities.locator('dt').allTextContents(),['P1','P2','P3','P4','P5','Unassigned'])
   assert.deepEqual(await priorities.locator('dd').allTextContents(),['1','1','0','0','0','9'])
   const seasonProgress=page.getByRole('region',{name:'Series progress'})
-  await seasonProgress.getByText(/87.2% watched · 34 of 39 known episodes/).waitFor()
-  await seasonProgress.getByText(/4 of 4 tracked seasons have known episode counts/).waitFor()
+  await seasonProgress.getByText(/87.2% of known episodes watched/).waitFor()
+  await seasonProgress.getByText(/4 of 4 tracked seasons have episode totals/).waitFor()
+  await seasonProgress.getByText('34 of 39 known episodes watched',{exact:true}).waitFor()
   await nav('Overview').click()
   await metrics.waitFor()
   for (const width of [1440,1200,1120,1024,960,768,390,320]) {

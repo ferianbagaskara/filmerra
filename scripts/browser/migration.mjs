@@ -103,7 +103,7 @@ try {
   assert.equal((await stored()).previous,priorRaw)
   await page.reload();await reconnect(page);await button('Edit Cloudline Station').waitFor()
   assert.deepEqual(await backup(),edited)
-  await button('Files').click();await button('Close / Switch file').click();await button('Recover previous copy').click()
+  await button('Files').click();await button('Close / Switch file').click();await button('Check for previous copy').click()
   const recovering=page.waitForEvent('download')
   await button('Download previous recovery JSON').click()
   assert.equal(await readFile(await(await recovering).path(),'utf8'),priorRaw)

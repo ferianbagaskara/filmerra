@@ -9,7 +9,7 @@ A local-first movie and series tracker. Keep your watchlist, track what you're w
 - **Overview** — Viewing activity, recently added titles and quick access to what you're watching.
 - **Library** — Search, filter and edit your movies and series, including status, ratings, priority and tags.
 - **Watchlist** — Titles you have not started, sorted by watch priority. Include titles on hold when you want to resume them.
-- **Insights** — Your library by status, media type, rating, tags, watch priority and series progress where episode totals are known.
+- **Insights** — Your library by status, media type, rating, tags, watch priority and series progress where episode totals are known. Episode progress shows its season coverage; 100% of known episodes is not a claim that the whole series is complete.
 
 Filmerra tracks your own viewing. It does not stream titles, require a cover image or fetch movie metadata from another service.
 
@@ -24,7 +24,7 @@ Filmerra tracks your own viewing. It does not stream titles, require a cover ima
 
 - **One real JSON file.** Edits require a verified writable file. Filmerra checks the current file and emergency journal before a save, verifies the written result, and stops editing when a file changes externally or cannot be verified.
 - **Know your save status.** **Saved to file** means the save was verified. **Saving…** is still in progress. **Unsaved changes** or **File disconnected** means stop and follow the recovery instructions. A failed pre-save check keeps entered editor or progress details; a failed file write retains the attempted change for recovery without claiming success.
-- **Keep backups.** Use **Files → Download backup JSON**. Existing browser recovery is downloadable through **Download recovery JSON** (or **Download original** for unreadable bytes). **Recover previous copy** previews a read-only prior copy for download. Never clear browser data before checking your actual saved file and backups.
+- **Keep backups.** Use **Files → Download backup JSON**. Existing browser recovery is downloadable through **Download recovery JSON** (or **Download original** for unreadable bytes). **Check for previous copy** previews a read-only prior copy for download. Never clear browser data before checking your actual saved file and backups.
 - **Switch or create safely.** **Files → Close / Switch file** opens another library. **Resume current library** returns to a still-connected verified file without writing. If recovery exists, creating a new empty library requires explicit confirmation and keeps the previous exact raw recovery. **Save recovery to new file** and **Save as new file** copy the existing library, rather than starting empty. New-file actions refuse every nonempty target, including whitespace-only files.
 - **No automatic sync.** To use another device, transfer the latest saved JSON or a full backup, or reopen the same cloud-synced file after your sync service finishes. Avoid simultaneous or offline edits on multiple devices. Filesystem and browser-journal transactions are separate; Filmerra cannot guarantee safe concurrent external writes.
 
@@ -37,17 +37,18 @@ Library and AI JSON reads are limited to 10 MiB UTF-8, with strict schema and de
 ### Quick edits and viewing progress
 
 - Change **Status** or **Rating** directly in Library rows and mobile cards. Status changes keep seasons, watched episodes, notes and ratings. Choose **Unrated** to clear a rating; use **Edit** for other details. If an edit fails, its requested value and recovery instructions remain visible until you reconnect or recover.
-- In **Watchlist**, choose **Start watching** or **Resume**. In **Overview → Continue watching**, use **Log episode → Save episode** for series or **Mark watched → Confirm watched** for movies.
+- In **Watchlist**, choose **Start watching** or **Resume**. For a title you are watching, use **Log episode → Save episode** for series or **Mark watched → Confirm watched** for movies in **Overview → Continue watching** or the title’s **Library** row.
 - Watch priority is separate from personal rating: **P1 Must Watch**, **P2 High**, **P3 Medium**, **P4 Low**, **P5 Optional**. Rating S–D reflects your enjoyment. Choose starter categories and watching experiences or use custom tags. Existing tags remain intact.
-- Search and filter by status and media type; expand **More filters** for rating, priority, category and watching experience. Selected filters stay visible when collapsed. Settings switches light/dark theme; the app remembers the selected view in the current browser session and uses clean navigation URLs.
+- Search and filter by status and media type; expand **More filters** for rating, priority, category, watching experience and the missing-details count. On narrow screens the same **Filters & sort** disclosure also contains Sort by; the chosen order and active filter summaries stay visible when it is closed. Clear filters resets the view without changing your file. Settings switches light/dark theme; the app remembers the selected view in the current browser session and uses clean navigation URLs.
 
 ### Optional AI Sync (BYO-LLM)
 
 Use an AI tool you choose to suggest blank **Watch priority**, **Category** and **Watching experience** fields. No built-in AI service, key or automatic upload is required.
 
-1. Open **Files → AI Sync (Prompt & Merge)** (also available from Library filters). Use **Copy prompt + JSON**, or copy the prompt and download enrichment JSON separately. Share the export with your AI tool only if you choose.
-2. Select **Continue to import**. Paste the response JSON and **Review pasted JSON** or choose a response file.
-3. Select the fills you want and separately approve any novel tags they require. **Apply approved fills** saves only those blank fields through the verified linked-file path. Existing values, ratings, viewing progress and notes are preserved.
+**What leaves the app:** only when you share the export, your chosen AI service receives every title, not only those with blank fields: names, types, release years, ratings, priorities, tags, vocabulary lists and matching IDs. Notes, timestamps, viewing progress and archived history are omitted. Check the service’s privacy policy before sharing.
+
+1. **Export and prompt.** Open **Files → AI Sync (Prompt & Merge)** (also available from Library filters). Use **Copy prompt + JSON**, or copy the prompt and download enrichment JSON separately. Share the export with your AI tool only if you choose.
+2. **Import and review.** Select **Continue to import**. Paste the response JSON and **Review pasted JSON** or choose a response file. Select the fills you want and separately approve any novel tags they require. **Apply approved fills** saves only those blank fields through the verified linked-file path. Existing values, ratings, viewing progress and notes are preserved.
 4. Keep your library unchanged until reviewing the response. A saved pending export resumes in the same browser/profile after dialog closure, refresh and restart; reconnect the unchanged file first. **Start new export**, a committed library edit or different data invalidates older responses. A different profile/device needs a fresh export. Do not edit export IDs to bypass a mismatch.
 
 The enrichment export may include titles, ratings, priorities and tags, but omits personal notes, viewing progress, timestamps and archived history. Only export identifiers and a library fingerprint are stored to resume an export, not prompts, responses or approvals. If a storage warning says the export is page-only, keep that page open. Applying still requires a working recovery journal and verified writable file. A failed file write pauses editing and keeps recovery without a success receipt.

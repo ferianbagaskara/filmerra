@@ -159,24 +159,27 @@ export function EnrichmentDialog({doc, session, pendingNotice, preparing, fileWr
           <div className="editor-wide grid min-w-0 gap-4">
           {stale ? <p role="alert">{fileWritable ? 'The library changed. Create a fresh export to continue.' : 'File editing is paused. Close AI Sync and follow the recovery instructions before continuing.'}</p> :
           step === 'export' ? <>
-            <h3 className="font-semibold">Export and prompt</h3>
+            <h3 className="font-semibold">Step 1 of 2: Export and prompt</h3>
             <p>{eligibleTitles.length} eligible {eligibleTitles.length === 1 ? 'title' : 'titles'} · {fieldCount} blank {fieldCount === 1 ? 'field' : 'fields'}</p>
             {fieldCount > 0 ? <>
-              <p>The export includes title names, ratings, priorities and tags. If you share it, the external service can read that information. Notes, timestamps, viewing progress and archived history are omitted.</p>
+              <p>Copy the prompt and JSON into an AI chat you choose. Filmerra does not send it for you.</p>
+              <p><strong>What you share:</strong> the AI service receives every title, not only those with blank fields: names, types, release years, ratings, priorities, tags, vocabulary lists and matching IDs. Notes, timestamps, viewing progress and archived history are omitted.</p>
+              <div className="actions">
+                <button className="primary" disabled={busy} onClick={() => void copy(true)}>Copy prompt + JSON</button>
+                <button disabled={busy} onClick={() => void copy(false)}>Copy prompt</button>
+                <button disabled={busy} onClick={() => void downloadEnrichment()}>Download enrichment JSON</button>
+              </div>
+              {notice && <p role="status">{notice}</p>}
               <p role="status">{pendingNotice}</p>
+              <p>Keep this library unchanged while the AI works. Return to import its response; review and approve before anything is saved.</p>
               <label className="editor-field">
                 <span id="ai-prompt-label" className="font-semibold">Enrichment prompt</span>
                 <textarea aria-labelledby="ai-prompt-label" readOnly rows={7} value={session.prompt}/>
               </label>
-              <div className="actions">
-                <button disabled={busy} onClick={() => void copy(false)}>Copy prompt</button>
-                <button disabled={busy} onClick={() => void downloadEnrichment()}>Download enrichment JSON</button>
-                <button className="primary" disabled={busy} onClick={() => void copy(true)}>Copy prompt + JSON</button>
-              </div>
-              {notice && <p role="status">{notice}</p>}
             </> : <p>There are no blank priorities, categories or watching experiences to fill.</p>}
           </> : <>
-            <h3 className="font-semibold">Import and review</h3>
+            <h3 className="font-semibold">Step 2 of 2: Import and review</h3>
+            <p>Use the response from your current export. Reviewing does not change your library; only approved blank fields can be saved.</p>
             <label className="editor-field">
               <span id="ai-paste-label" className="font-semibold">Paste response JSON</span>
               <textarea aria-labelledby="ai-paste-label" ref={paste} rows={4} value={pasted} disabled={busy}

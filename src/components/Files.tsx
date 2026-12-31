@@ -85,8 +85,8 @@ export function Files({library:l, welcome=false, switching=false, onResume}: {
       {(welcome || !doc) && <button ref={freshTrigger} className="gap-2" disabled={!l.directSupported || l.busy || !!l.editor}
         aria-describedby={entryHelp} onClick={startFresh}><FilePlus size={16} aria-hidden/>Create new file</button>}
     </div>
-    {firstVisit && <p id="file-start-help" className="gate-start-help">Open a saved JSON file or create a new empty file and choose its location.</p>}
-    {!l.directSupported && <p id="file-access-help" role="status" className={welcome ? "gate-access-help" : "mt-3"}>This browser cannot save directly to a local file. Use a browser with direct file access, such as Chrome or Edge on a computer, to create or edit a file. You can still try the read-only demo. If a recovery copy exists, you can download it.</p>}
+    {firstVisit && <p id="file-start-help" className="gate-start-help">New here? Create new file and choose where to save it. Returning? Open your latest JSON file.</p>}
+    {!l.directSupported && <p id="file-access-help" role="status" className={welcome ? "gate-access-help" : "mt-3"}>This browser cannot save directly to a local file. Use a supported desktop Chrome or Edge browser to save changes. Here, you can try the read-only demo and download any recovery copy.</p>}
   </>
   return <section className={welcome ? 'file-controls' : 'panel'} aria-label={switching ? 'Switch library actions' : undefined}>
     {entryFirst && entryActions}
@@ -105,9 +105,9 @@ export function Files({library:l, welcome=false, switching=false, onResume}: {
       <div className="actions"><button className="primary" disabled={!l.canEdit} onClick={onResume}>Resume current library</button>
         <button onClick={l.exportJSON}>Download backup JSON</button><button disabled={l.busy} onClick={l.createLinked}>Save as new file</button></div></div>}
     {!entryFirst && entryActions}
-    <button ref={previousTrigger} className="gate-link gap-1 mt-2" disabled={l.busy || l.dirty || !!l.editor} onClick={() => void l.preview()}><History size={16} aria-hidden/>Recover previous copy</button>
+    <button ref={previousTrigger} className="gate-link gap-1 mt-2" disabled={l.busy || l.dirty || !!l.editor} onClick={() => void l.preview()}><History size={16} aria-hidden/>Check for previous copy</button>
     {l.message && <p role="alert">{l.message}</p>}
     {l.downloadPrevious && <button className={welcome ? "editor-secondary" : undefined} onClick={l.downloadPrevious}>Download unreadable previous copy</button>}
-    {!welcome && <p className="mt-3 text-xs text-ink-muted">Changes must be saved to your linked JSON file. After refresh, reopen the file to continue editing. Recovery copies are only a safety net.</p>}
+    {!welcome && <p className="mt-3 text-sm text-ink-muted">Changes must be saved to your linked JSON file. After refresh, reopen the file to continue editing. Recovery copies are only a safety net.</p>}
   </section>
 }
